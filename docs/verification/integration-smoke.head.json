@@ -1,0 +1,398 @@
+{
+  "executed_at": "2026-12-23T14:26:55.898520+00:00",
+  "mode": "unified_entrypoint_http_loopback_with_local_stub_models",
+  "note": "模型服务为本地 OpenAI 兼容测试桩（tests/ai/stub_provider_server.py），不是真实厂商 API。",
+  "database": "hairbee_v1_smoke",
+  "init_database": {
+    "database": "hairbee_v1_smoke",
+    "database_step": "database hairbee_v1_smoke �Ѵ��ڣ������п�����������",
+    "vector": "pgvector 0.6.2",
+    "alembic": "alembic upgrade head ���",
+    "reco": {
+      "newly_applied": [],
+      "already_applied": [
+        "0001_reco_init"
+      ],
+      "server": {
+        "connected": true,
+        "postgres_version": "16.2",
+        "pgvector_version": "0.6.2",
+        "pg_trgm_version": null,
+        "error": null
+      }
+    },
+    "ai": "�����׶� 8 �ű� init_schema ���",
+    "uc": "����׶� 22 �� uc_ �� init_schema ���",
+    "status": {
+      "database": "hairbee_v1_smoke",
+      "total_tables": 75,
+      "foundation": [
+        "admin_users",
+        "alembic_version",
+        "audit_logs",
+        "deletion_requests",
+        "permissions",
+        "refresh_tokens",
+        "role_permissions",
+        "roles",
+        "system_settings",
+        "user_consents",
+        "user_identities",
+        "user_preferences",
+        "user_profiles",
+        "users"
+      ],
+      "ai": [
+        "agent_runs",
+        "ai_calls",
+        "analyses",
+        "knowledge_chunks",
+        "photos",
+        "questionnaires",
+        "reports",
+        "state_events"
+      ],
+      "reco": [
+        "reco_dataset_versions",
+        "reco_feedback",
+        "reco_index_meta",
+        "reco_kb_chunk_embeddings",
+        "reco_kb_chunks",
+        "reco_kb_documents",
+        "reco_pipeline_runs",
+        "reco_product_embeddings",
+        "reco_product_ingredients",
+        "reco_products",
+        "reco_recommendations",
+        "reco_review_records",
+        "reco_schema_migrations"
+      ],
+      "uc": [
+        "uc_account_deletion_audit",
+        "uc_care_plans",
+        "uc_care_tasks",
+        "uc_checkins",
+        "uc_coupon_templates",
+        "uc_data_deletion_requests",
+        "uc_favorites",
+        "uc_feedback",
+        "uc_invite_codes",
+        "uc_invite_records",
+        "uc_membership_plans",
+        "uc_memberships",
+        "uc_notifications",
+        "uc_point_accounts",
+        "uc_point_ledger",
+        "uc_privacy_consents",
+        "uc_reports",
+        "uc_streak_reward_claims",
+        "uc_tokens",
+        "uc_user_coupons",
+        "uc_users",
+        "uc_verification_codes"
+      ]
+    }
+  },
+  "steps": {
+    "auth_me": {
+      "user": {
+        "id": "1ae48075-5aa0-4fc1-96aa-1bacc0e55515",
+        "username": "HXP6P2Z49C",
+        "nickname": "冒烟用户A",
+        "avatar": "sprout",
+        "gender": "secret",
+        "gender_label": "保密",
+        "birthday": null,
+        "hair_type": "",
+        "hair_type_label": "未填写",
+        "scalp_type": "",
+        "scalp_type_label": "未填写",
+        "bio": "",
+        "phone_masked": "",
+        "phone_bound": false,
+        "phone_bound_at": null,
+        "status": "active",
+        "created_at": "2026-12-23T14:27:03Z"
+      }
+    },
+    "created": {
+      "id": "0b176774-6e33-4e05-94bd-968277f6b3ff",
+      "state": "draft"
+    },
+    "observed_progress": [
+      {
+        "state": "planning",
+        "percent": 42
+      },
+      {
+        "state": "vision_analysis",
+        "percent": 56
+      },
+      {
+        "state": "profile_building",
+        "percent": 70
+      },
+      {
+        "state": "recommending",
+        "percent": 82
+      },
+      {
+        "state": "content_generating",
+        "percent": 93
+      },
+      {
+        "state": "completed",
+        "percent": 100
+      }
+    ],
+    "personal_center_report": {
+      "id": "1273feb4-b661-4c2b-b7fa-b25f08c09273",
+      "title": "发小蜜 · 专属头皮发质分析报告",
+      "overall_score": 66,
+      "metrics": {
+        "moisture": 65,
+        "elasticity": 65,
+        "density": 72,
+        "scalp_health": 65,
+        "shine": 65,
+        "frizz_control": 65
+      },
+      "recommendations": 0,
+      "projection": {
+        "formula": "deterministic-projection/v1",
+        "assumptions": []
+      }
+    },
+    "my_analyses_total": 1,
+    "health_ready_status": 200,
+    "recommendation_status": {
+      "module": "recommendation",
+      "phase": "phase-4",
+      "engine_version": "reco-1.0.0",
+      "auth": {
+        "mode": "standalone_admin_token",
+        "header": "X-Admin-Token",
+        "configured": true,
+        "note": "独立开发模式使用环境变量 RECO_ADMIN_TOKEN 保护管理端接口；合并后应替换为基础域统一 JWT/权限中间件"
+      },
+      "database": {
+        "connected": true,
+        "postgres_version": "16.2",
+        "pgvector_version": "0.6.2",
+        "pg_trgm_version": null,
+        "error": null
+      },
+      "cache": {
+        "enabled": true,
+        "status": "connected",
+        "available": true
+      },
+      "embedding": {
+        "provider": "local_hash",
+        "model": "hash-ngram-1024-v1",
+        "dimension": 1024,
+        "semantic": false,
+        "is_demo_vector": true,
+        "recall_mode": "vector_local_hash_demo",
+        "notice": "向量召回使用本地哈希向量（local_hash / hash-ngram-1024-v1），仅用于离线演示与测试，不具备真实语义理解能力，不代表 Embedding 模型效果；配置 RECO_EMBEDDING_PROVIDER=openai_compatible 后可切换为真实向量模型。"
+      },
+      "product_dataset": {
+        "published": false,
+        "version": null,
+        "counts": null,
+        "index_meta": null
+      },
+      "knowledge_dataset": {
+        "published": false,
+        "version": null,
+        "counts": null,
+        "index_meta": null
+      },
+      "dimensions": [
+        {
+          "key": "efficacy_match",
+          "label": "功效匹配",
+          "default_weight": 0.28,
+          "description": "产品功效标签/核心成分与用户护理目标的吻合程度"
+        },
+        {
+          "key": "scalp_fit",
+          "label": "头皮适配",
+          "default_weight": 0.18,
+          "description": "目标头皮类型、去屑/控油/舒缓方向与用户头皮状态的吻合程度"
+        },
+        {
+          "key": "hair_type_fit",
+          "label": "发质适配",
+          "default_weight": 0.1,
+          "description": "目标发质与用户发质、染烫受损史的吻合程度"
+        },
+        {
+          "key": "safety_fit",
+          "label": "安全与温和",
+          "default_weight": 0.12,
+          "description": "刺激风险、香精等级、特殊人群注意事项与用户敏感度/偏好的匹配度"
+        },
+        {
+          "key": "ingredient_pref",
+          "label": "成分偏好",
+          "default_weight": 0.08,
+          "description": "偏好成分命中与无添加（free-from）声明覆盖度"
+        },
+        {
+          "key": "price_fit",
+          "label": "预算匹配",
+          "default_weight": 0.08,
+          "description": "价格相对用户预算区间的贴合度"
+        },
+        {
+          "key": "feedback_affinity",
+          "label": "历史反馈",
+          "default_weight": 0.03,
+          "description": "基于该用户历史反馈计算的品牌/品类/功效亲和度"
+        },
+        {
+          "key": "semantic_relevance",
+          "label": "语义/检索相关",
+          "default_weight": 0.08,
+          "description": "混合召回（向量 + 词法 RRF）归一化得分"
+        },
+        {
+          "key": "evidence_quality",
+          "label": "信息完整度",
+          "default_weight": 0.05,
+          "description": "成分表、用法、注意事项、功效说明等字段的完整与合规程度"
+        }
+      ],
+      "demo_data_notice": "当前商品数据来自独立演示数据集 synthetic_demo_dataset_v1：所有品牌、商品、价格、功效均为虚构，仅用于演示与测试推荐流程；不包含任何真实品牌信息或购买链接。",
+      "data_policy": {
+        "recommendation_source": "reco_products（当前已发布版本 + 审核通过 + 上架）",
+        "knowledge_source": "reco_kb_chunks / reco_kb_documents（当前已发布版本 + 审核通过）",
+        "llm_generates_products": false,
+        "demo_products_have_purchase_url": false
+      }
+    },
+    "overview": {
+      "server_date": "2026-12-23",
+      "user": {
+        "id": "1ae48075-5aa0-4fc1-96aa-1bacc0e55515",
+        "username": "HXP6P2Z49C",
+        "nickname": "冒烟用户A",
+        "avatar": "sprout",
+        "gender": "secret",
+        "gender_label": "保密",
+        "birthday": null,
+        "hair_type": "",
+        "hair_type_label": "未填写",
+        "scalp_type": "",
+        "scalp_type_label": "未填写",
+        "bio": "",
+        "phone_masked": "",
+        "phone_bound": false,
+        "phone_bound_at": null,
+        "status": "active",
+        "created_at": "2026-12-23T14:27:03Z"
+      },
+      "stats": {
+        "favorites": 0,
+        "reports": 1,
+        "points_balance": 100,
+        "coupons_usable": 1,
+        "unread_notifications": 1,
+        "invited_count": 0,
+        "checkin_days": 0
+      },
+      "plan": null,
+      "checkin": {
+        "checked_in_today": false,
+        "today_checkin": null,
+        "current_streak": 0,
+        "base_points": 5,
+        "claimable_milestones": [],
+        "claimable_points_total": 0
+      },
+      "membership": {
+        "active": false,
+        "plan_code": "free",
+        "plan_name": "免费用户",
+        "expires_at": null,
+        "days_remaining": 0
+      },
+      "rewards": {
+        "claimable_milestones": [],
+        "claimable_points_total": 0,
+        "tiers": [
+          {
+            "milestone": 3,
+            "points": 10,
+            "status": "locked",
+            "status_label": "未达成",
+            "claimed_at": null,
+            "progress": 0,
+            "remaining": 3
+          },
+          {
+            "milestone": 7,
+            "points": 20,
+            "status": "locked",
+            "status_label": "未达成",
+            "claimed_at": null,
+            "progress": 0,
+            "remaining": 7
+          },
+          {
+            "milestone": 14,
+            "points": 40,
+            "status": "locked",
+            "status_label": "未达成",
+            "claimed_at": null,
+            "progress": 0,
+            "remaining": 14
+          },
+          {
+            "milestone": 21,
+            "points": 80,
+            "status": "locked",
+            "status_label": "未达成",
+            "claimed_at": null,
+            "progress": 0,
+            "remaining": 21
+          }
+        ]
+      },
+      "integrations": {
+        "wechat": {
+          "key": "wechat",
+          "name": "微信服务",
+          "configured": false,
+          "status": "unconfigured",
+          "code": "WECHAT_NOT_CONFIGURED",
+          "message": "微信服务尚未接入（未配置公众号 / 开放平台凭据），暂不支持微信绑定与微信登录"
+        },
+        "payment": {
+          "key": "payment",
+          "name": "支付服务",
+          "configured": false,
+          "status": "unconfigured",
+          "code": "PAYMENT_NOT_CONFIGURED",
+          "message": "支付服务尚未接入（未配置商户号与支付密钥），暂不支持会员购买与优惠券核销"
+        },
+        "invite_reward": {
+          "key": "invite_reward",
+          "name": "邀请奖励服务",
+          "configured": false,
+          "status": "unconfigured",
+          "code": "INVITE_REWARD_NOT_CONFIGURED",
+          "message": "邀请奖励服务尚未接入（未配置奖励规则与发放通道），邀请记录正常保留，奖励暂不可领取"
+        },
+        "sms": {
+          "provider": "local",
+          "configured": true,
+          "mode": "local_dev",
+          "message": "本地开发短信适配器：验证码仅返回给开发环境，不发送真实短信"
+        }
+      }
+    }
+  },
+  "passed": true
+}

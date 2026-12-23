@@ -109,3 +109,20 @@ powershell -ExecutionPolicy Bypass -File scripts\start-unified.ps1 -InitDb -Buil
 services\api\.venv\Scripts\python.exe services\api\scripts\integration_smoke.py
 services\api\.venv\Scripts\python.exe services\api\scripts\integration_static_check.py
 ```
+
+## 8. 干净检出（HEAD）独立复验
+
+- **方法**：`git archive HEAD`（`4fb48a0`）解压到临时目录 `integration/_head_check`（不含工作区任何未提交改动），用集成 venv（Python 3.13.15）以 `_head_check/services/api` 为 cwd 实跑；**未修改任何阶段测试**。环境：PG `127.0.0.1:55432`、Redis `127.0.0.1:56379`（本机 `%LOCALAPPDATA%/HairBee/pgdata`），无任何真实模型密钥。
+- **测试结果（全部本机真实执行）**：
+
+| 套件 | 命令 | 结果 |
+|---|---|---|
+| 阶段一 foundation | `HAIRBEE_MODULES=foundation pytest tests/foundation -q` | **23 passed** |
+| 阶段四 recommendation | `pytest tests/recommendation -q` | **124 passed** |
+| 阶段五 user_center | `pytest tests/test_user_center.py -q` | **24 passed** |
+| 阶段三 ai | `TEST_DATABASE_URL=postgresql+psycopg://hairbee@127.0.0.1:55432/hairbee_test TEST_REDIS_URL=redis://127.0.0.1:56379/15 pytest tests/ai -q` | **51 passed / 1 failed** |
+| 核心链路 smoke | `python scripts/integration_smoke.py`（隔离库 `hairbee_v1_smoke`，本地 stub provider） | **passed: true** |
+
+- **AI 套件那 1 项失败**：`tests/ai/test_gateway.py::test_auth_error_is_not_retried`（`tests\ai\test_gateway.py:106: AssertionError`，对 `ai_calls` 日志行数的断言期望 2 行，实际含前序用例留下的 `VisionAgent` 等行）。属于**阶段三测试共享同一测试库导致的顺序/残留依赖**，不是集成层缺陷；原始 worktree 基线更差（3 failed / 49 passed）。未改阶段测试，列为待阶段三负责人修的事项（`REMAINING_TASKS.md` 第 8 行）。
+- **默认模块说明**：干净 HEAD 的 `services/api/app/main.py` 为 `f28f8e1` 写入的 369 行干净版，不含第七阶段 ops 启动钩子；工作区版本带该钩子，其对默认模块下第一阶段测试 setup 的影响见第 6 节与 `REMAINING_TASKS.md` 第 0 节。
+- **产物**：`docs/verification/head-clean-check.json`（本案汇总）、`docs/verification/integration-smoke.head.json`（干净检出实跑 smoke 输出）。

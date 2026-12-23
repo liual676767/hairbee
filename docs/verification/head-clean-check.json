@@ -1,0 +1,53 @@
+{
+  "phase": "sixth/integration",
+  "check": "clean HEAD extraction (git archive-like) 4fb48a02adacc7effbbaa42c1771e349ec521a4d",
+  "checked_at": "2026-12-23T22:27:46+08:00",
+  "extracted_from": "git archive HEAD -> zip -> _head_check (no worktree changes)",
+  "tracked_files": 590,
+  "files_in_extraction": 594,
+  "python": "Python 3.13.15",
+  "tests": {
+    "foundation": {
+      "command": "HAIRBEE_MODULES=foundation pytest tests/foundation -q",
+      "passed": 23,
+      "failed": 0,
+      "seconds": 34.86
+    },
+    "recommendation": {
+      "command": "pytest tests/recommendation -q",
+      "passed": 124,
+      "failed": 0,
+      "seconds": 9.04
+    },
+    "user_center": {
+      "command": "pytest tests/test_user_center.py -q",
+      "passed": 24,
+      "failed": 0,
+      "seconds": 18.19
+    },
+    "ai": {
+      "command": "TEST_DATABASE_URL=postgresql+psycopg://hairbee@127.0.0.1:55432/hairbee_test TEST_REDIS_URL=redis://127.0.0.1:56379/15 pytest tests/ai -q",
+      "passed": 51,
+      "failed": 1,
+      "seconds": 33.3,
+      "failed_test": "tests/ai/test_gateway.py::test_auth_error_is_not_retried",
+      "failed_line": "tests/ai/test_gateway.py:106: AssertionError (ai_calls log row count for the analysis expected 2, got more — leftover rows from earlier tests)",
+      "note": "pre-existing shared-test-DB order dependence; original worktree baseline was 3 failed / 49 passed; no phase test was modified"
+    },
+    "collected": 223
+  },
+  "core_chain_smoke": {
+    "script": "scripts/integration_smoke.py",
+    "passed": true,
+    "artifact": "docs/verification/integration-smoke.head.json",
+    "db": "isolated hairbee_v1_smoke on 127.0.0.1:55432",
+    "provider": "local stub via app.ai stub provider"
+  },
+  "environment": {
+    "pg": "127.0.0.1:55432 (pgdata %LOCALAPPDATA%/HairBee/pgdata, redis 56379)",
+    "api_keys": "none configured",
+    "cwd": "_head_check/services/api",
+    "interpreter": "integration venv (shared)"
+  },
+  "files_in_extraction_note": "excludes __pycache__/.pytest_cache created by this run"
+}
