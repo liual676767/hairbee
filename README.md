@@ -3,6 +3,17 @@
 > 懂你的发质，选对每一次洗护。
 > 首届宁夏智能体创新应用大赛 · 面向个人的 OPC 轻创孵化赛道参赛项目。
 
+## 🌐 在线体验（GitHub Pages 静态演示版）
+
+**访问地址：<https://liual676767.github.io/hairbee/>**
+
+- 由 GitHub Actions 自动构建并发布 `apps/web`（发小蜜用户端 H5，Vue 3 + Vite）。
+- 静态演示版使用浏览器端内置的 mock 适配层（`VITE_API_MODE=mock`），**无需任何本地或云端服务器**，打开即可完整体验：首页、拍照检测（可跳过照片）、8 题发质问卷、分析过程与发质报告、产品推荐/详情、成分速查、AI 顾问对话、历史报告、21 天养护打卡、收藏与个人中心演示数据。
+- 数据保存在浏览器本地（localStorage），仅用于演示，不代表真实 AI 分析；**真实的 AI 图像分析、DeepSeek 调用、PostgreSQL/pgvector、Redis 队列、管理后台与智能体监控需要部署服务端**（见 `docs/`），不属于 GitHub Pages 能力范围。
+- 部署工作流：`.github/workflows/deploy-pages.yml`（`main` 分支 `apps/web/**` 变更自动触发，也可手动 `workflow_dispatch`）。
+
+---
+
 本仓库当前处于 **第一阶段（工程基座与全栈通信）**，开发分支：`feature/01-foundation`。
 第一阶段交付完整的工程骨架、统一设计令牌与组件库、42 个用户端页面路由与五栏导航、JWT 认证与权限、Alembic 数据库迁移、PostgreSQL + pgvector + Redis 接入、独立演示模式、Vue3 管理后台基座，以及 Windows / Docker 启动与部署配置。
 
