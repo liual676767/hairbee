@@ -10,6 +10,7 @@
 | 维度 | 状态 |
 |---|---|
 | 五阶段代码是否全部保留 | ✅ 全部保留（阶段三 `app/models.py` 仅**原样移动**为 `app/models/ai_models.py`；其余源文件零改写或仅最小适配） |
+| 版本库入库 | ✅ 已补全：提交 `3cf1007` 将三/四/五阶段的源码、测试、迁移（原始内容）并入 Git（`git ls-files` 590 个文件）；⚠️ 并发工作流的在途改动与阶段七/八/十新模块（22 个修改 + 54 个未跟踪条目）仍为工作区未提交状态，HEAD 干净检出不含这些在途模块（见 `REMAINING_TASKS.md` §0「22:10 关键处置」） |
 | 统一后端入口 | ✅ `services/api/app/main.py`（`create_app` + `HAIRBEE_MODULES` 选择性挂载；单模块委托原入口） |
 | 统一认证 | ✅ 第一阶段权威 + 第五阶段桥接（`dependency_overrides`），第五阶段自身认证保留在独立入口 |
 | 统一错误信封 | ✅ 双形态（`{code,message,data,request_id}` + `{"error":{code,message,details}}`） |

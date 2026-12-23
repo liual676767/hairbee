@@ -16,6 +16,8 @@
 
 **22:05 复查**：并发工作流仍在写入（`app/ops/service.py` 21:50、`apps/admin` 21:49、`apps/web-admin` 21:43、`apps/web` 21:31、`apps/client` 20:48），`app/main.py` 自 21:20 起未再变化；再次以默认 `all` 跑 `tests/foundation` 仍为 **1 passed / 22 errors（exit 1）**。该工作流尚未提交任何文件（`git log` 仍只有第六阶段三个提交）。**不提交并发工作流的未提交文件**（见第 13 项）。
 
+**22:10 关键处置（源码入库缺口）**：核对 `git ls-files` 发现此前三个提交只入库了基础层、集成层、前端与文档，**第三/四/五阶段的源码、测试与迁移从未真正入库**（`services/api/app` 仅 54 个 tracked 文件）。已用「原始 blob 直入 index + 工作区保持现状」的方式补提交 `3cf1007`（131 个文件：阶段三 `app/{ai,domain,services,api,engine,config,runtime}.py|main_ai.py|models/ai_models.py` 与 `tests/ai/*`（9 个文件仅把 import 从 `tests.*` 改为 `tests.ai.*`）、阶段四/五 `app/{recommendation,user_center}`、`tests/{recommendation,test_user_center.py}`、`migrations/{reco,uc}`、`requirements-*.txt`、`.env.*.example`、`docs/recommendation/*`，以及本次新增的 unified E2E 用例/脚本与本轮文档）。**并发工作流的在途改动未提交**：22 个已跟踪文件的工作区修改（`ai/{errors,gateway,knowledge}`、`config.py`、`engine.py`、`runtime.py`、`api/router.py`、`domain/schemas.py`、`services/{analysis_service,reports,store}`、`recommendation/engine.py`、`user_center/schemas.py`、`apps/admin/*`、`apps/web/src/styles/editorial.css`、`docs/verification/integration-smoke.json`）与 54 个未跟踪条目（`app/{ops,products,evaluation,tuning}`、`app/api/phase10.py`、`app/models/phase10.py`、`registry.py`、`ai/cross_validation.py`、`tests/phase10_api.py`、`tests/phase8_e2e/*`、`apps/web-admin/`、`apps/admin` 新文件、`docs/phase8/*`、`docs/visual-upgrade/*`、`docs/verification/*` 截图/探针、`data/*probe*`、`data/phase8_e2e/`、`data/tuning/`、`services/api/.env.live`、`services/api/.phase8_tmp` 等）仍留在工作区。因此 **HEAD 的干净检出包含完整的三/四/五阶段原始成果，但不包含第七/八/十阶段在途模块**；这些模块需由其作者提交。
+
 **建议**：两条工作流不要共享同一目录；或由第七阶段负责人修正其启动钩子在缺少 `reco_*` 表的库中的行为（例如先判断表是否存在）。
 
 ## 1. 未合并 / 部分合并（按优先级）
