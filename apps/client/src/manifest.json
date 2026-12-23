@@ -1,0 +1,35 @@
+{
+  "name": "发小蜜",
+  "appid": "__UNI__HAIRBEE",
+  "description": "发小蜜 HairBee：懂你的发质，选对每一次洗护。",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "app-plus": {
+    "usingComponents": true,
+    "nvueStyleCompiler": "uni-app",
+    "compilerVersion": 3
+  },
+  "quickapp": {},
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": true,
+      "minified": true
+    },
+    "usingComponents": true,
+    "lazyCodeLoading": "requiredComponents",
+    "permission": {},
+    "requiredPrivateInfos": []
+  },
+  "h5": {
+    "title": "发小蜜 HairBee",
+    "router": {
+      "mode": "hash",
+      "base": "/"
+    }
+  }
+}

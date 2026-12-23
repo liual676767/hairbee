@@ -1,0 +1,30 @@
+{
+  "name": "@hairbee/admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "发小蜜智能运营管理中心（Vue3 + TypeScript + Element Plus）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --port 5174",
+    "type-check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.1",
+    "axios": "1.7.9",
+    "echarts": "5.6.0",
+    "element-plus": "2.14.10",
+    "pinia": "2.2.6",
+    "vue": "3.5.13",
+    "vue-router": "4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.1",
+    "@types/node": "20.14.10",
+    "sass": "1.77.8",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vue-tsc": "2.1.10"
+  }
+}

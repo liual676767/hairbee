@@ -1,0 +1,46 @@
+# 环境变量与密钥
+.env
+.env.local
+.env.*.local
+services/api/.env
+*.pem
+*.key
+
+# Python
+services/api/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# uni-app 构建产物
+apps/client/unpackage/
+apps/client/dist/
+
+# 运行时本地数据
+tools/
+services/api/uploads/*
+!services/api/uploads/.gitkeep
+data/runtime/
+*.log
+*.pid
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 测试与临时截图（可在本地保留，不纳入仓库）
+docs/screenshots/storage_state.json
+.pytest_cache/

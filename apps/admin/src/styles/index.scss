@@ -1,0 +1,77 @@
+@import './tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font-family: var(--hb-font);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --el-color-primary: #ef627d;
+  --el-color-primary-light-3: #f38a9e;
+  --el-color-primary-light-5: #f7a9b7;
+  --el-color-primary-light-7: #fbc8d1;
+  --el-color-primary-light-8: #fdd9df;
+  --el-color-primary-light-9: #fef0f2;
+  --el-color-primary-dark-2: #c84262;
+  --el-color-success: #398f71;
+  --el-color-warning: #aa6b12;
+  --el-color-danger: #c93d4f;
+  --el-border-radius-base: 10px;
+  --el-font-family: var(--hb-font);
+}
+
+.page-card {
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
+  padding: 20px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--hb-text);
+}
+
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--hb-text-3);
+}
+
+.muted {
+  color: var(--hb-text-3);
+  font-size: 12px;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hb-text);
+  margin: 0 0 12px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d9cec7;
+  border-radius: 999px;
+}

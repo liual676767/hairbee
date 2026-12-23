@@ -1,0 +1,65 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  },
+  "pages": [
+    { "path": "pages/launch/index", "style": { "navigationBarTitleText": "发小蜜" } },
+    { "path": "pages/onboarding/index", "style": { "navigationBarTitleText": "欢迎使用发小蜜" } },
+    { "path": "pages/legal/privacy-consent", "style": { "navigationBarTitleText": "隐私政策与授权确认" } },
+    { "path": "pages/auth/login", "style": { "navigationBarTitleText": "登录注册" } },
+    { "path": "pages/auth/bind-phone", "style": { "navigationBarTitleText": "绑定手机号" } },
+    { "path": "pages/home/index", "style": { "navigationBarTitleText": "首页" } },
+    { "path": "pages/detect/index", "style": { "navigationBarTitleText": "AI 拍照检测" } },
+    { "path": "pages/detect/upload-quality", "style": { "navigationBarTitleText": "图片上传与质量检查" } },
+    { "path": "pages/detect/questionnaire", "style": { "navigationBarTitleText": "发质问卷" } },
+    { "path": "pages/detect/progress", "style": { "navigationBarTitleText": "AI 分析进度" } },
+    { "path": "pages/report/index", "style": { "navigationBarTitleText": "发质报告" } },
+    { "path": "pages/report/deep-care", "style": { "navigationBarTitleText": "深度洗护建议" } },
+    { "path": "pages/recommend/index", "style": { "navigationBarTitleText": "个性化推荐" } },
+    { "path": "pages/products/category", "style": { "navigationBarTitleText": "商品分类" } },
+    { "path": "pages/products/search", "style": { "navigationBarTitleText": "商品搜索" } },
+    { "path": "pages/products/detail", "style": { "navigationBarTitleText": "商品详情" } },
+    { "path": "pages/products/compare", "style": { "navigationBarTitleText": "商品对比" } },
+    { "path": "pages/ingredients/index", "style": { "navigationBarTitleText": "成分查询" } },
+    { "path": "pages/ingredients/detail", "style": { "navigationBarTitleText": "成分详情" } },
+    { "path": "pages/advisor/index", "style": { "navigationBarTitleText": "小蜜 AI 洗护顾问" } },
+    { "path": "pages/report/history", "style": { "navigationBarTitleText": "历史报告" } },
+    { "path": "pages/report/compare", "style": { "navigationBarTitleText": "报告对比" } },
+    { "path": "pages/report/trend", "style": { "navigationBarTitleText": "发质趋势" } },
+    { "path": "pages/report/poster", "style": { "navigationBarTitleText": "分享海报" } },
+    { "path": "pages/mine/index", "style": { "navigationBarTitleText": "我的发小蜜" } },
+    { "path": "pages/mine/profile", "style": { "navigationBarTitleText": "个人资料" } },
+    { "path": "pages/mine/favorites", "style": { "navigationBarTitleText": "我的收藏" } },
+    { "path": "pages/mine/points", "style": { "navigationBarTitleText": "我的蜜豆" } },
+    { "path": "pages/mine/coupons", "style": { "navigationBarTitleText": "优惠券" } },
+    { "path": "pages/mine/membership", "style": { "navigationBarTitleText": "会员中心" } },
+    { "path": "pages/care/plan", "style": { "navigationBarTitleText": "21 天养护计划" } },
+    { "path": "pages/care/checkin", "style": { "navigationBarTitleText": "每日打卡" } },
+    { "path": "pages/care/calendar", "style": { "navigationBarTitleText": "打卡日历" } },
+    { "path": "pages/mine/invite", "style": { "navigationBarTitleText": "邀请好友" } },
+    { "path": "pages/mine/notifications", "style": { "navigationBarTitleText": "消息通知" } },
+    { "path": "pages/mine/subscribe", "style": { "navigationBarTitleText": "订阅提醒" } },
+    { "path": "pages/support/help", "style": { "navigationBarTitleText": "帮助与客服" } },
+    { "path": "pages/support/feedback", "style": { "navigationBarTitleText": "意见反馈" } },
+    { "path": "pages/mine/settings", "style": { "navigationBarTitleText": "设置与安全" } },
+    { "path": "pages/mine/privacy", "style": { "navigationBarTitleText": "隐私与授权管理" } },
+    { "path": "pages/mine/delete-account", "style": { "navigationBarTitleText": "账号注销" } },
+    { "path": "pages/mine/about", "style": { "navigationBarTitleText": "关于发小蜜" } }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "发小蜜",
+    "navigationBarBackgroundColor": "#FFF9F5",
+    "backgroundColor": "#FFF9F5",
+    "backgroundColorTop": "#FFF9F5",
+    "backgroundColorBottom": "#FFF9F5",
+    "app-plus": {
+      "animationType": "fade-in",
+      "animationDuration": 200
+    }
+  }
+}

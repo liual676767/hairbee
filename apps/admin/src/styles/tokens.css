@@ -1,0 +1,21 @@
+/* 发小蜜管理后台设计令牌（与 packages/design-tokens/tokens.json 同步） */
+:root {
+  --hb-primary: #ef627d;
+  --hb-primary-dark: #c84262;
+  --hb-secondary: #f59b82;
+  --hb-accent: #f3b84b;
+  --hb-bg: #f6f3f1;
+  --hb-surface: #ffffff;
+  --hb-text: #292421;
+  --hb-text-2: #716963;
+  --hb-text-3: #8d837c;
+  --hb-line: #eee7e2;
+  --hb-success: #398f71;
+  --hb-warning: #aa6b12;
+  --hb-danger: #c93d4f;
+  --hb-sidebar: #25211f;
+  --hb-sidebar-soft: #302b28;
+  --hb-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --hb-radius-card: 16px;
+  --hb-shadow-card: 0 6px 22px rgba(41, 36, 33, 0.05);
+}

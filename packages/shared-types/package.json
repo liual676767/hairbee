@@ -1,0 +1,8 @@
+{
+  "name": "@hairbee/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "发小蜜 HairBee 前后端共享数据契约（与 FastAPI Pydantic Schema 对齐）",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

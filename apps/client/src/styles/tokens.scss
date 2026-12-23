@@ -1,0 +1,34 @@
+/* 发小蜜 HairBee 设计令牌 —— 与 packages/design-tokens/tokens.json 保持同步 */
+:root {
+  --hb-primary: #ef627d;
+  --hb-primary-dark: #c84262;
+  --hb-secondary: #f59b82;
+  --hb-accent: #f3b84b;
+  --hb-bg: #fff9f5;
+  --hb-surface: #ffffff;
+  --hb-text: #292421;
+  --hb-text-2: #716963;
+  --hb-text-3: #8d837c;
+  --hb-line: #f0e8e3;
+  --hb-success: #398f71;
+  --hb-warning: #aa6b12;
+  --hb-danger: #c93d4f;
+  --hb-gradient-brand: linear-gradient(135deg, #f7a6b4 0%, #ef627d 48%, #f59b82 100%);
+  --hb-gradient-warm: linear-gradient(135deg, #ffe9ec 0%, #ffdccb 100%);
+  --hb-gradient-honey: linear-gradient(135deg, #fff7e3 0%, #fdecc8 100%);
+  --hb-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+  --hb-radius-sm: 10px;
+  --hb-radius-md: 14px;
+  --hb-radius-card: 18px;
+  --hb-radius-lg: 20px;
+  --hb-radius-pill: 999px;
+  --hb-shadow-card: 0 6px 24px rgba(41, 36, 33, 0.05);
+  --hb-shadow-float: 0 10px 28px rgba(239, 98, 125, 0.24);
+  --hb-tabbar-height: 62px;
+  --hb-max-width: 430px;
+  --hb-page-padding: 16px;
+  --hb-motion-fast: 150ms;
+  --hb-motion-base: 220ms;
+  --hb-motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}

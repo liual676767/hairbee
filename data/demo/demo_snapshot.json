@@ -1,0 +1,139 @@
+{
+  "notice": "以下内容全部为演示数据，仅用于展示发小蜜界面结构与产品流程，不代表真实发质检测结果、真实商品信息或真实 AI 分析结论。",
+  "demonstration_only": true,
+  "profile": {
+    "scalp_tendency": "头皮偏油倾向",
+    "hair_feature": "发尾偏干",
+    "main_needs": ["温和清洁", "头皮控油护理", "发尾保湿"],
+    "summary": "演示档案：发根容易出现贴伏感，发尾偏干，日常洗护可重点关注适度清洁与发尾护理。",
+    "last_detected_at": "2026-12-20 20:30",
+    "tags": ["头皮偏油", "发尾偏干", "容易扁塌", "温和清洁需求"]
+  },
+  "report": {
+    "report_no": "DEMO-RPT-20261220-001",
+    "title": "我的专属发质分析报告",
+    "generated_at": "2026-12-20 20:31",
+    "analysis_mode": "演示数据（非真实 AI 分析）",
+    "image_count": 2,
+    "questionnaire_version": "v1.0",
+    "version": "demo-1.0",
+    "ai_generated_label": "演示数据 · 非真实 AI 生成",
+    "core_summary": "从演示问卷与示例照片表现来看，你的头皮偏油、发尾偏干，发根容易贴伏，发尾存在一定毛躁表现。日常洗护可以重点关注温和清洁与发尾护理。",
+    "tags": ["头皮偏油", "发尾偏干", "容易扁塌", "烫染护理需求", "温和清洁需求"],
+    "features": [
+      {"key": "oiliness", "label": "出油倾向", "score": 72, "note": "演示相对特征评分"},
+      {"key": "dryness", "label": "干燥倾向", "score": 58, "note": "演示相对特征评分"},
+      {"key": "frizz", "label": "毛躁表现", "score": 46, "note": "演示相对特征评分"},
+      {"key": "flatness", "label": "扁塌表现", "score": 64, "note": "演示相对特征评分"},
+      {"key": "dye_care", "label": "烫染护理需求", "score": 55, "note": "演示相对特征评分"},
+      {"key": "sensitivity", "label": "敏感倾向", "score": null, "note": "演示数据：暂无数据"}
+    ],
+    "evidence": {
+      "questionnaire": [
+        "演示回答：洗完头 12 至 24 小时开始感觉发根油腻",
+        "演示回答：头皮容易出油，发丝容易扁塌、发尾分叉明显",
+        "演示回答：过去半年染发一次"
+      ],
+      "image": [
+        "演示观察：发根区域贴伏表现较明显",
+        "演示观察：发尾可见一定毛躁表现"
+      ],
+      "knowledge": [
+        "演示知识引用：偏油头皮可关注温和表活与适度清洁频率",
+        "演示知识引用：发尾偏干可搭配护发素并避开头皮涂抹"
+      ],
+      "unknown": [
+        "演示数据：头皮真实含水率无法通过普通照片判断",
+        "演示数据：毛囊健康程度需专业机构检查，本报告不作判断"
+      ]
+    },
+    "care_advice": {
+      "cleansing": "根据出油情况每 1 至 2 天清洁一次，水温接近体温，避免用力抓挠头皮。",
+      "conditioner": "护发素仅涂抹于发中至发尾，停留 1 至 2 分钟后冲洗。",
+      "ends_care": "洗发后及时吹干发尾，可少量使用护发精油减少毛躁。",
+      "daily_habits": "减少高温吹风与频繁拉扯，染烫后加强发尾保湿护理。",
+      "avoid": "避免过度清洁、指甲抓挠头皮以及湿发直接入睡。"
+    },
+    "ingredient_focus": [
+      {"name": "温和表面活性剂", "reason": "帮助清洁油脂同时减少过度脱脂感（演示数据）"},
+      {"name": "阳离子调理成分", "reason": "改善发尾毛躁与打结（演示数据）"},
+      {"name": "水杨酸（已排除）", "reason": "用户演示偏好中明确标记为希望避开，推荐时已过滤"}
+    ],
+    "next_actions": ["保存报告", "加入养护计划", "咨询 AI 顾问", "查看推荐商品", "查看历史报告", "生成分享海报"],
+    "disclaimer": "本报告为演示数据，由页面预置内容展示，并非真实 AI 分析结果。发小蜜提供的分析仅供日常洗护参考，不能替代专业医疗诊断；如有持续或明显头皮不适，请寻求正规专业帮助。"
+  },
+  "recommendations": [
+    {
+      "rank": 1,
+      "brand": "演示品牌 A",
+      "name": "温和控油洗发水（演示商品）",
+      "spec": "400ml",
+      "price_cents": 8900,
+      "price_per_100ml_cents": 2225,
+      "match_score": 88,
+      "match_label": "演示匹配分",
+      "reason": "演示理由：以温和清洁为主，贴合头皮偏油与发根扁塌的展示需求，不含演示偏好中排除的成分。",
+      "match_basis": ["头皮偏油倾向", "温和清洁需求", "预算 50 至 150 元"],
+      "cautions": "演示提示：发尾偏干，建议搭配护发素使用。",
+      "demo": true
+    },
+    {
+      "rank": 2,
+      "brand": "演示品牌 B",
+      "name": "发尾保湿修护洗发水（演示商品）",
+      "spec": "500ml",
+      "price_cents": 11900,
+      "price_per_100ml_cents": 2380,
+      "match_score": 84,
+      "match_label": "演示匹配分",
+      "reason": "演示理由：侧重发尾保湿与烫染后护理，贴合发尾偏干、毛躁的展示需求。",
+      "match_basis": ["发尾偏干", "烫染护理需求", "发尾保湿"],
+      "cautions": "演示提示：控油表现相对温和，头皮出油明显时可与清爽型交替使用。",
+      "demo": true
+    },
+    {
+      "rank": 3,
+      "brand": "演示品牌 C",
+      "name": "蓬松轻盈洗发水（演示商品）",
+      "spec": "300ml",
+      "price_cents": 6900,
+      "price_per_100ml_cents": 2300,
+      "match_score": 81,
+      "match_label": "演示匹配分",
+      "reason": "演示理由：主打轻盈蓬松，贴合发根贴伏与扁塌表现的展示需求，价格在演示预算范围内。",
+      "match_basis": ["发根扁塌", "温和清洁需求", "预算内"],
+      "cautions": "演示提示：发尾偏干人群建议重点护理发尾。",
+      "demo": true
+    }
+  ],
+  "care_plan": {
+    "plan_id": "demo-plan-21",
+    "title": "21 天温和养护计划",
+    "subtitle": "演示数据 · 建立日常洗护习惯",
+    "current_day": 5,
+    "total_days": 21,
+    "streak_days": 4,
+    "completed_days": 4,
+    "progress_percent": 19,
+    "today_task": {
+      "title": "温和清洁 + 发尾保湿",
+      "description": "按演示建议完成一次温和清洁，护发素只涂抹发中至发尾。",
+      "points_reward": 5
+    },
+    "today_checked_in": false,
+    "stages": [
+      {"name": "第一阶段", "range": "第 1 至 7 天", "goal": "建立日常护理习惯", "done": false},
+      {"name": "第二阶段", "range": "第 8 至 14 天", "goal": "记录使用体验", "done": false},
+      {"name": "第三阶段", "range": "第 15 至 21 天", "goal": "回顾与调整护理方案", "done": false}
+    ],
+    "points_balance": 120,
+    "stage_rewards": "完成每日打卡 +5 蜜豆；连续 7 天额外 +20；连续 14 天额外 +40；连续 21 天额外 +80（演示规则）"
+  },
+  "stats": {
+    "reports": 2,
+    "favorites": 3,
+    "coupons": 2,
+    "points": 120,
+    "invitations": 0
+  }
+}

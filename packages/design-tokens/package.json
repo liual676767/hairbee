@@ -1,0 +1,7 @@
+{
+  "name": "@hairbee/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "发小蜜 HairBee 统一设计令牌（颜色 / 字体 / 间距 / 圆角 / 阴影 / 动效）",
+  "main": "tokens.json"
+}
