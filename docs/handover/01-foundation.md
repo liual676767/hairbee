@@ -442,4 +442,4 @@ docs/handover/01-foundation.md
 
 - 可交付完整源码位置（含全部测试与文档）：`D:\新建文件夹 (2)\2026-12-23-18-54-50\hairbee`（Git 分支 `feature/01-foundation`，提交记录可通过 `git log --oneline` 查看；提交哈希见本节下方补充）。
 - 其他任务可按 `git clone "D:/新建文件夹 (2)/2026-12-23-18-54-50/hairbee" -b feature/01-foundation` 获取本任务分支的干净源码（不含 `.env`、虚拟环境与 `node_modules`）。
-- 提交记录补充：COMMIT_PLACEHOLDER
+- 提交记录补充：首次完整交付提交 `ed2ded564565e954bd9def5bff0e47ef21d5f10f`（分支 `feature/01-foundation`，包含全部源码、测试与上述文档）；本行哈希记录由紧随其后的交接文档提交补充。
