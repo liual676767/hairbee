@@ -1,0 +1,55 @@
+{
+  "phase": "sixth/integration",
+  "check": "AI suite stability rerun on clean HEAD (detached git worktree of 69fc70c)",
+  "commit": "69fc70ce7f313d257abfd4d3bb2d13525f631400",
+  "ran_at": "2026-12-23T22:34:28+08:00",
+  "command": "TEST_DATABASE_URL=postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_test TEST_REDIS_URL=redis://127.0.0.1:56379/15 python -m pytest tests/ai -q -p no:cacheprovider (cwd = worktree/services/api)",
+  "runs": [
+    {
+      "run": 1,
+      "passed": 52,
+      "failed": 0,
+      "seconds": 34.17
+    },
+    {
+      "run": 2,
+      "passed": 52,
+      "failed": 0,
+      "seconds": 34.97
+    }
+  ],
+  "isolated_runs": [
+    {
+      "scope": "tests/ai/test_gateway.py",
+      "passed": 11,
+      "failed": 0,
+      "seconds": 4.82
+    },
+    {
+      "scope": "tests/ai/test_e2e_api.py + tests/ai/test_gateway.py",
+      "passed": 19,
+      "failed": 0,
+      "seconds": 16.44
+    },
+    {
+      "scope": "tests/ai/test_content_agent.py + tests/ai/test_gateway.py",
+      "passed": 16,
+      "failed": 0,
+      "seconds": 7.69
+    },
+    {
+      "scope": "tests/ai/test_domain.py + tests/ai/test_gateway.py",
+      "passed": 18,
+      "failed": 0,
+      "seconds": 12.76
+    },
+    {
+      "scope": "each of the 8 e2e_api tests + test_gateway.py::test_auth_error_is_not_retried",
+      "passed": 16,
+      "failed": 0,
+      "note": "8 pairs, 2 passed each (1.66s-2.97s)"
+    }
+  ],
+  "note": "同一提交在 22:23 的一次全量运行出现 1 failed：tests/ai/test_gateway.py::test_auth_error_is_not_retried（ai_calls 中多出一条 analysis_id 不属于本用例的 VisionAgent 记录）；随后连续 2 次全量 52/52 通过，且单文件/两文件组合均通过。该套件对共享测试库(同库并发写入)与时序敏感，属阶段三既有问题，非本次修改引入；本轮未改动任何阶段测试。",
+  "environment": "PG 127.0.0.1:55432 hairbee_test; Redis 127.0.0.1:56379/15; python 3.13.15"
+}
