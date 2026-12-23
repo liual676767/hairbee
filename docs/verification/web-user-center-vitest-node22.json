@@ -1,0 +1,21 @@
+{
+  "phase": "sixth/integration",
+  "check": "第五阶段前端单元测试（ Vitest ）在不同 Node 版本下的实跑对比",
+  "ran_at": "2026-12-23T22:39:43+08:00",
+  "app": "apps/web-user-center",
+  "command": "vitest run (node_modules/vitest/vitest.mjs)",
+  "node20": {
+    "version": "v20.18.1",
+    "result": "FAILED to run",
+    "error": "ERR_REQUIRE_ESM: require() of ES Module .../@exodus/bytes/encoding-lite.js from html-encoding-sniffer/lib/html-encoding-sniffer.js not supported (Node 20.18.1 + jsdom 26.1.0)"
+  },
+  "node22": {
+    "version": "v22.24.0",
+    "result": "passed",
+    "files": "2 passed (2)",
+    "tests": "8 passed (8)",
+    "seconds": 2.68,
+    "detail": "src/utils/format.spec.ts (4 tests) + src/api/http.spec.ts (4 tests); exit 0"
+  },
+  "conclusion": "第五阶段 8 个前端单测本身是通过的；失败仅因 Node 20 不支持 require(esm)（jsdom 26 的传递依赖 @exodus/bytes 为纯 ESM）。无需改动阶段五代码；把运行/CI 环境换到 Node 22（或降级 jsdom）即可。本次用临时安装的便携 Node v22.24.0 实跑，未改仓库依赖。"
+}
