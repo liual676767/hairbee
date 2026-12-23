@@ -45,15 +45,6 @@ from app.models.ai_models import (
     new_id,
     utcnow,
 )
-from app.models.phase10 import (
-    EvalRun,
-    EvalSample,
-    ModelVersion,
-    ProductFeedback,
-    TuningDataset,
-    TuningSample,
-)
-
 __all__ = [
     # 第一阶段（基础域，Base = app.core.database.Base）
     "AdminUser",
@@ -81,11 +72,4 @@ __all__ = [
     "StateEvent",
     "new_id",
     "utcnow",
-    # 第十阶段（AI 域 Base）
-    "EvalRun",
-    "EvalSample",
-    "ModelVersion",
-    "ProductFeedback",
-    "TuningDataset",
-    "TuningSample",
 ]

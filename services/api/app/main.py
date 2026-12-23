@@ -319,37 +319,6 @@ def create_app(
             hooks["startup"].append(_analysis_links_startup)
             app.include_router(build_analysis_router(), prefix="/api/v1")
 
-    # 第七阶段：OPC 智能运营中心（Vue3 管理后台 API）
-    if "foundation" in selected and "user_center" in selected and "recommendation" in selected:
-        from sqlalchemy import create_engine
-
-        from app.integration.env import resolve_database_urls
-        from app.ops.insights import InsightsService
-        from app.ops.router import configure as configure_ops_router
-        from app.ops.router import router as ops_router
-        from app.ops.schema import ensure_ops_schema
-        from app.ops.service import OpsService
-
-        _ops_sync_url, _ = resolve_database_urls()
-        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=4, max_overflow=6, future=True)
-        ops_service = OpsService(ops_engine)
-        ops_insights = InsightsService(ops_engine)
-
-        async def _ops_startup(_app: FastAPI) -> None:
-            from starlette.concurrency import run_in_threadpool
-
-            await run_in_threadpool(ensure_ops_schema, ops_engine)
-            configure_ops_router(ops_service, ops_insights)
-            _app.state.ops_service = ops_service
-            _app.state.ops_insights = ops_insights
-
-        async def _ops_shutdown(_app: FastAPI) -> None:
-            ops_engine.dispose()
-
-        hooks["startup"].append(_ops_startup)
-        hooks["shutdown"].append(_ops_shutdown)
-        app.include_router(ops_router, prefix="/api/v1")
-
     # ----------------------------- CORS（最外层） -----------------------------
     cors_origins: list[str]
     if "foundation" in selected:
@@ -380,9 +349,6 @@ def create_app(
         )
     )
     _mount_spa(app, uc_dist, prefix="/user-center", name="uc-web")
-
-    ops_dist = Path(os.getenv("HAIRBEE_OPS_WEB_DIST", str(PROJECT_ROOT / "apps" / "web-admin" / "dist")))
-    _mount_spa(app, ops_dist, prefix="/admin", name="ops-web")
 
     dist = web_dist if web_dist is not None else Path(os.getenv("HAIRBEE_WEB_DIST", str(PROJECT_ROOT / "apps" / "web" / "dist")))
     _mount_spa(app, dist)
