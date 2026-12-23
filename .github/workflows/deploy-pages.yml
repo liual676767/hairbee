@@ -1,0 +1,72 @@
+name: Deploy Client H5 to GitHub Pages (static demo)
+
+# 说明：
+# - 构建 apps/web（用户端 H5）的静态演示版本，发布到 GitHub Pages。
+# - 该版本使用项目自带的浏览器端 mock 适配层（VITE_API_MODE=mock），无需后端即可打开体验；
+#   AI 真实分析、管理后台、数据库与智能体监控不在 GitHub Pages 能力范围内（Pages 仅托管静态文件）。
+# - 真实服务端部署见 docs/PRODUCTION_DEPLOYMENT.md 与其余工作流（需云端凭据，未配置时不会运行）。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build static demo (relative base, hash router, mock adapter)
+        env:
+          VITE_API_MODE: mock
+          NODE_ENV: production
+        run: npm run build
+
+      - name: Disable Jekyll processing
+        run: touch dist/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
