@@ -1,4 +1,4 @@
-"""pytest 全局配置：使用第一阶段专用测试库 hairbee_foundation_test，只清理本模块表与 hairbee:rl: 限流键，不重置共享库。"""
+﻿"""pytest 全局配置：使用第一阶段专用测试库 hairbee_foundation_test，只清理本模块表与 hairbee:rl: 限流键，不重置共享库。"""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,7 @@ import psycopg
 import pytest
 import redis as sync_redis
 
-SERVICE_DIR = Path(__file__).resolve().parents[1]
+SERVICE_DIR = Path(__file__).resolve().parents[2]
 if str(SERVICE_DIR) not in sys.path:
     sys.path.insert(0, str(SERVICE_DIR))
 

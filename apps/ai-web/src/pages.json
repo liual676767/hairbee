@@ -1,0 +1,21 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "发小蜜 · AI 头皮发质分析",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": false
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "发小蜜 HairBee",
+    "navigationBarBackgroundColor": "#F7F1E7",
+    "backgroundColor": "#F7F1E7",
+    "app-plus": {
+      "background": "#F7F1E7"
+    }
+  }
+}

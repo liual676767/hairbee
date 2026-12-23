@@ -1,19 +1,41 @@
-# 发小蜜 HairBee 服务端运行依赖（版本已锁定验证）
+# 发小蜜 HairBee 服务端运行依赖（第六阶段合并：取五个阶段依赖的并集，版本保持各阶段锁定值）
+#
+# 合并说明（冲突 C-08）：
+# - 第一阶段 requirements.txt（asyncpg / alembic / pyjwt / bcrypt / email-validator / uvicorn[standard]）
+# - 第三阶段 requirements.txt（psycopg / pgvector / pillow / python-multipart）
+# - 第四阶段 requirements-recommendation.txt（psycopg[binary] / pgvector / redis）
+# - 第五阶段 requirements-user-center.txt（无新增三方包，密码与 JWT 用标准库实现）
+# 五个阶段锁定的版本号完全一致，无版本冲突。
+
+# --- Web 框架 ---
 fastapi==0.168.4
 uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+
+# --- 数据校验与配置 ---
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+python-dotenv==1.2.4
+
+# --- 数据库 ---
+SQLAlchemy==2.1.10
 sqlalchemy[asyncio]==2.1.10
 asyncpg==0.32.0
 psycopg[binary]==3.3.10
+psycopg-binary==3.3.10
 alembic==1.20.1
-pydantic==2.14.4
-pydantic-settings==2.16.4
-pyjwt==2.15.1
-bcrypt==5.1.0
-redis==8.2.1
-python-multipart==0.0.37
-email-validator==2.4.0
 pgvector==0.5.1
-httpx==0.29.0
 greenlet==3.5.6
 tzdata==2026.6
-python-dotenv==1.2.4
+
+# --- 缓存 ---
+redis==8.2.1
+
+# --- 安全 ---
+pyjwt==2.15.1
+bcrypt==5.1.0
+
+# --- HTTP / 图像 ---
+httpx==0.29.0
+pillow==13.0.0

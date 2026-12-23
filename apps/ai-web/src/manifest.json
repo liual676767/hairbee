@@ -1,0 +1,16 @@
+{
+  "name": "发小蜜 HairBee",
+  "appid": "__UNI__HAIRBEE3",
+  "description": "发小蜜 AI 头皮发质分析（第三阶段联调前端）",
+  "versionName": "3.0.0",
+  "versionCode": "300",
+  "transformPx": false,
+  "vueVersion": "3",
+  "h5": {
+    "title": "发小蜜 HairBee · AI 头皮发质分析",
+    "router": {
+      "mode": "hash",
+      "base": "./"
+    }
+  }
+}

@@ -1,6 +1,11 @@
 # 开发 / 测试依赖（生产镜像不安装）
+# 第六阶段合并：第一阶段 + 第三阶段 dev 依赖并集
 -r requirements.txt
 pytest==9.2.0
 pytest-asyncio==1.5.0
 psutil==7.2.2
-pgserver==0.1.4
+# pgserver==0.1.4 已从集成依赖中移除（冲突 C-10）：
+# 该包只被 scripts/local_services.py 用于在本机拉起嵌入式 PostgreSQL，
+# 在 Python 3.13 + 阿里云镜像下无可用发行版；集成环境直接使用已运行的
+# PostgreSQL 16 + pgvector（127.0.0.1:55432 / 55433），不需要该包。
+# 如需在无外部 PG 的机器上自举，请改用 Docker Compose（deploy/）。

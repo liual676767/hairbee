@@ -1,0 +1,49 @@
+{
+  "dataset_id": "hairbee-reco-demo-products",
+  "version_tag": "demo-products-2026.12-v1",
+  "data_source": "synthetic_demo_dataset_v1",
+  "is_demo": true,
+  "usage_scope": "仅用于第四阶段推荐引擎演示、单元测试与答辩展示；不得作为真实商品信息使用。",
+  "disclaimers": [
+    "所有品牌、商品名称、价格、净含量、功效描述均为虚构演示数据，不代表任何真实在售商品；如与真实品牌名称巧合，纯属无意。",
+    "所有商品均不含购买链接（purchase_url = null），数据库约束强制演示商品 purchase_url 必须为 NULL。",
+    "成分表中的 INCI 名称为公开化妆品原料通用名称，仅用于演示成分解析、排除与解释逻辑；配方顺序与添加量均为虚构，不代表任何真实产品配方。",
+    "功效宣称仅使用普通化妆品可宣称方向（控油、去屑、蓬松、修护、舒缓、保湿等）；DEMO-P-016 为“防脱”特殊化妆品宣称的违规/待核验样本，注册编号为 DEMO 占位符，将被审核规则拦截，不进入推荐。",
+    "DEMO-P-031 为绝对化/医疗化违禁文案的违规样本，用于演示审核拦截，不会进入推荐。"
+  ],
+  "files": {
+    "products.v1.jsonl": {
+      "records": 31,
+      "expected_approved": 29,
+      "expected_rejected": 2,
+      "rejected_examples": [
+        "DEMO-P-016（特殊化妆品宣称缺少可核验注册信息：SPECIAL_CLAIM_UNVERIFIED）",
+        "DEMO-P-031（绝对化/医疗化违禁文案：PROHIBITED_ADVERTISING_TERM）"
+      ],
+      "brands": [
+        "chengxi",
+        "chuhe",
+        "lanxu",
+        "luming",
+        "muye",
+        "nanzhi",
+        "qimu",
+        "qingyu",
+        "suer",
+        "tinglan",
+        "weiyang",
+        "yunqi"
+      ],
+      "categories": [
+        "conditioner",
+        "hair_mask",
+        "scalp_serum",
+        "shampoo"
+      ]
+    },
+    "products_dirty_edgecases.jsonl": {
+      "records": 10,
+      "note": "清洗/校验单元测试样例：包含可归一化修复、可清洗告警与必须拒绝三类记录。"
+    }
+  }
+}

@@ -1,0 +1,395 @@
+/* =========================================================
+   Fa Xiao Mi · Editorial layer
+   Flat brand colour, generous negative space, porcelain surfaces.
+   Loaded after the foundation styles; no layout or logic is removed.
+   ========================================================= */
+
+.app-frame {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* The old simulation grain and milky glass read as decoration. Keep the
+   paper clean; legibility comes from tonal contrast and hairlines. */
+.hero {
+  background: #FBEDE6 !important;
+  border: 1px solid rgba(200, 66, 98, 0.08) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 20px 44px -38px rgba(111, 62, 51, 0.45) !important;
+}
+
+.hero__comb {
+  color: rgba(239, 98, 125, 0.11) !important;
+}
+
+.hero__underline {
+  color: var(--rose) !important;
+  opacity: 1 !important;
+}
+
+.hero__score {
+  background: #FFFDFB !important;
+  border: 1px solid rgba(200, 66, 98, 0.1) !important;
+  box-shadow: 0 12px 24px -18px rgba(88, 52, 40, 0.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.hero__cta {
+  background: var(--rose-deep) !important;
+  color: #FFF9F5 !important;
+  box-shadow: 0 12px 22px -16px rgba(200, 66, 98, 0.6) !important;
+}
+
+.hero__cta-arrow {
+  background: rgba(255, 249, 245, 0.14) !important;
+  color: #FFF9F5 !important;
+}
+
+/* Report and membership are the two editorial covers of the product. */
+.report .hero-card,
+.profile .mcard {
+  background: #C84262 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 20px 42px -32px rgba(126, 36, 58, 0.7) !important;
+}
+
+.report .hero-card__comb,
+.profile .mcard__comb {
+  color: rgba(255, 249, 245, 0.12) !important;
+}
+
+.hero-card__meta span {
+  border-radius: 6px !important;
+  background: rgba(255, 249, 245, 0.11) !important;
+  border-color: rgba(255, 249, 245, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.hero-card__fresh {
+  color: #FFE8D8 !important;
+}
+
+.mcard__assets {
+  background: rgba(41, 36, 33, 0.16) !important;
+  border-radius: 14px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.mcard__bind,
+.mcard__assets-head button {
+  border-radius: 10px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Quiet action bars: opaque porcelain, not floating glass. */
+.tabbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.topbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.photo .frame__hint,
+.detail .actionbar,
+.advisor .composer,
+.quiz .footer-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.photo .frame__hint {
+  background: rgba(41, 36, 33, 0.82) !important;
+  border-radius: 9px !important;
+}
+
+/* Use square-ish controls for tags while retaining the single signature
+   action pill where the tab bar already has one. */
+.hero__score,
+.hero-card__meta span,
+.insight,
+.tipbar,
+.tools {
+  outline-color: rgba(239, 98, 125, 0.35);
+}
+
+/* Buttons and links share the same rose state language. */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+
+.btn--soft {
+  background: var(--rose-soft) !important;
+  color: var(--rose-deep) !important;
+}
+
+.text-link,
+.sec-head__action {
+  color: var(--rose-deep);
+}
+
+/* Desktop: one coherent atelier shell instead of a blown-up phone. */
+@media (min-width: 1024px) {
+  body {
+    background: #F2E8E2;
+  }
+
+  .app-frame {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr);
+    align-items: start;
+    max-width: 1200px;
+    min-height: 100vh;
+    padding-left: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 1px rgba(41, 36, 33, 0.04), 0 30px 90px -58px rgba(68, 46, 42, 0.45);
+  }
+
+  .app-frame > :not(.tabbar) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .tabbar {
+    position: sticky !important;
+    left: auto !important;
+    top: 0 !important;
+    bottom: auto !important;
+    transform: none !important;
+    grid-column: 1;
+    grid-row: 1 / span 100;
+    align-self: start;
+    width: 212px;
+    max-width: none;
+    height: 100vh;
+    min-height: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 170px 18px 28px;
+    background: #292421;
+    border-top: 0;
+    border-right: 1px solid rgba(255, 249, 245, 0.08);
+    box-shadow: none;
+    z-index: 60;
+  }
+
+  .tabbar::before {
+    content: "发小蜜\A FA XIAO MI";
+    white-space: pre;
+    position: absolute;
+    left: 26px;
+    top: 46px;
+    font-family: var(--font-serif);
+    font-size: 25px;
+    line-height: 1.55;
+    letter-spacing: 0.035em;
+    color: #FFF9F5;
+  }
+
+  .tabbar::after {
+    content: "头皮护理 · 从理解开始";
+    position: absolute;
+    left: 26px;
+    bottom: 36px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: rgba(255, 249, 245, 0.46);
+  }
+
+  .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 50px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: rgba(255, 249, 245, 0.6);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+
+  .tab__icon {
+    width: 26px;
+    height: 28px;
+    background: transparent;
+  }
+
+  .tab.is-active {
+    color: #FFF9F5;
+    background: rgba(239, 98, 125, 0.2);
+  }
+
+  .tab.is-active .tab__icon {
+    background: transparent;
+    color: #F890A5;
+  }
+
+  .tab--scan {
+    order: 0;
+  }
+
+  .tab--scan .tab__scan {
+    width: 32px;
+    height: 32px;
+    margin-top: 0;
+    background: var(--rose);
+    box-shadow: none;
+  }
+
+  .tab--scan .tab__label {
+    margin-top: 0;
+    color: #FFF9F5;
+  }
+
+  .page--tab {
+    padding-bottom: 56px;
+  }
+
+  .topbar {
+    padding: 20px 36px 16px;
+    min-height: 74px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar__title {
+    font-size: 22px;
+  }
+
+  .page-pad {
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+
+  .home-top {
+    padding: 22px 40px 16px;
+  }
+
+  .home-top .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+
+  .home .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      "copy stage"
+      "actions stage"
+      "trust stage";
+    align-content: start;
+    column-gap: 24px;
+    min-height: 428px;
+    margin: 8px 40px 0;
+    padding: 38px 40px 28px;
+  }
+
+  .hero__copy {
+    grid-area: copy;
+  }
+
+  .hero .hero__title {
+    margin-top: 16px;
+    font-size: clamp(42px, 4.4vw, 56px);
+    line-height: 1.22;
+  }
+
+  .hero .hero__lead {
+    max-width: 450px;
+    margin-top: 18px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .hero__stage {
+    grid-area: stage;
+    height: auto;
+    min-height: 300px;
+    margin: 0;
+  }
+
+  .hero__bee {
+    left: 12%;
+    top: 42%;
+    transform: scale(1.18);
+    transform-origin: left center;
+  }
+
+  .hero__bottle--back {
+    left: 34%;
+    top: 83px;
+    width: 112px;
+    height: 166px;
+  }
+
+  .hero__bottle--front {
+    right: 3%;
+    top: 20px;
+    width: 150px;
+    height: 210px;
+  }
+
+  .hero__score {
+    left: 27%;
+    bottom: 6px;
+  }
+
+  .hero__actions {
+    grid-area: actions;
+    margin-top: 24px;
+  }
+
+  .hero__trust {
+    grid-area: trust;
+    margin-top: 14px;
+  }
+
+  .home-tools {
+    padding-top: 24px;
+  }
+
+  .home-tools .tools {
+    max-width: 100%;
+  }
+
+  .home > .section {
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+
+  .home .tipbar {
+    margin-left: 40px;
+    margin-right: 40px;
+  }
+
+  .report .hero-card,
+  .profile .mcard {
+    padding: 28px 30px 24px !important;
+  }
+
+  /* The shelf is a collection, not a receipt: two balanced columns on desktop. */
+  .products .products-list .products-rows {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .products .products-list .products-rows > * {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+}

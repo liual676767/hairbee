@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const [,, url='http://127.0.0.1:5188/#/home', out='artifacts/home-390.png', width='390', height='844', full='1'] = process.argv;
+const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const ctx = await browser.newContext({ viewport: { width: +width, height: +height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+await page.waitForTimeout(2000);
+await page.screenshot({ path: out, fullPage: full === '1' });
+const info = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, sh: document.documentElement.scrollHeight, title: document.title, body: document.body.innerText.slice(0, 120) }));
+console.log(JSON.stringify({ info, errors }, null, 2));
+await browser.close();

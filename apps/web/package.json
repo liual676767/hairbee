@@ -1,0 +1,29 @@
+{
+  "name": "faxiaomi-hairlab",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "发小蜜 Stage 2 — 精品洗护品牌级 AI 发质检测与精准洗护用户体验",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5188",
+    "typecheck": "vue-tsc --noEmit",
+    "qa:capture": "node scripts/qa-capture.mjs 390 844 && node scripts/qa-capture.mjs 375 812 && node scripts/qa-capture.mjs 430 932",
+    "qa:e2e": "node scripts/e2e.mjs",
+    "qa:extra": "node scripts/e2e-extra.mjs"
+  },
+  "dependencies": {
+    "lucide-vue-next": "^0.468.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "playwright-core": "^1.49.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.5",
+    "vue-tsc": "^2.2.12"
+  }
+}

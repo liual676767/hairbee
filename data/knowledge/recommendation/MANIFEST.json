@@ -1,0 +1,29 @@
+{
+  "dataset_id": "hairbee-reco-knowledge-demo",
+  "version_tag": "knowledge-2026.12-v1",
+  "content_origin": "project_curated",
+  "description": "第四阶段四大专业知识库原始数据集（成分 / 头皮与发质护理 / 法规与合规 / 洗护方法与功效证据）。",
+  "disclaimers": [
+    "条目为项目组面向科普与推荐解释整理的通用知识，引用公开法规与行业共识名称，未逐条附原文链接；不替代法规原文、医生诊断或产品标签。",
+    "知识条目不含任何真实品牌、真实商品推荐或购买链接。",
+    "所有文档需经审核（auto_check + 人工确认）后才会随知识库版本发布并可被检索。"
+  ],
+  "files": {
+    "ingredients.jsonl": {
+      "documents": 20,
+      "kb_code": "ingredient"
+    },
+    "scalp_hair.jsonl": {
+      "documents": 11,
+      "kb_code": "scalp_hair"
+    },
+    "regulation.jsonl": {
+      "documents": 10,
+      "kb_code": "regulation"
+    },
+    "care_routine.jsonl": {
+      "documents": 12,
+      "kb_code": "care_routine"
+    }
+  }
+}
