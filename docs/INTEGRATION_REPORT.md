@@ -37,12 +37,15 @@
 | `scripts/start-unified.ps1` | 一键启动（初始化 / 构建 / 统一 API + 前端托管 / 可选 dev server） |
 | `apps/web-user-center/src/api/foundationAuth.ts` | 第一阶段认证适配层（`VITE_AUTH_MODE=foundation` 时启用） |
 | `apps/web-user-center/.env.unified` | 统一模式构建环境（`VITE_AUTH_MODE=foundation`） |
+| `apps/web-user-center/playwright.unified.config.ts` | 统一模式 E2E 配置（独立 `tests/e2e-unified/` 目录，不干扰默认 9 条独立模式用例） |
+| `apps/web-user-center/tests/e2e-unified/unified-mode.spec.ts` | 统一模式浏览器 E2E：U1 重定向/账号规则/邮箱注册/桥接开通、U2 错误密码与重新登录、U3 清令牌后重新拦截 |
+| `services/api/scripts/integration_ui_e2e.py` | 统一模式 E2E 编排器（独立库 `hairbee_v1_ui_e2e`、Redis DB 8、端口 8138，不触碰开发库） |
 
 ### 2.2 保留的原始入口（内容零改动）
 `services/api/app/main_foundation.py`（第一阶段）、`app/main_ai.py`（第三阶段）、`app/main_user_center.py`（第五阶段，仅 `WEB_DIST_DIR` 增加 `UC_WEB_DIST_DIR` 覆盖且默认值不变）。
 
 ### 2.3 最小适配（逐项记录在 `MERGE_CONFLICTS.md`）
-`app/models/ai_models.py`（原 `app/models.py` 移动）、`app/models/__init__.py`、`app/recommendation/__init__.py`、`migrations/env.py`、`pytest.ini`、`requirements*.txt`、`tests/**`（按阶段分目录）、`apps/web-user-center/{src/router.ts, src/api/index.ts, package.json, tests/e2e/serve.mjs}`。
+`app/models/ai_models.py`（原 `app/models.py` 移动）、`app/models/__init__.py`、`app/recommendation/__init__.py`、`migrations/env.py`、`pytest.ini`、`requirements*.txt`、`tests/**`（按阶段分目录）、`apps/web-user-center/{src/router.ts, src/api/index.ts, src/views/LoginView.vue, package.json, tests/e2e/serve.mjs}`（`LoginView.vue` 仅按 `AUTH_MODE` 切换账号规则/演示账号/邀请码，默认分支零变化，见冲突 C-18）。
 
 ### 2.4 文档
 `docs/INTEGRATION_REPORT.md`（本文）、`docs/MERGE_CONFLICTS.md`、`docs/UNIFIED_API.md`、`docs/DATABASE_MERGE.md`、`docs/REMAINING_TASKS.md`；并补齐 `docs/handover/03-ai-agents.md`、`docs/handover/04-recommendation.md`（原集成目录缺失）。
@@ -63,11 +66,13 @@
 | 第一阶段后端测试（默认 `all`） | `pytest tests/foundation` | ❌ 22 errors —— 由**并发第七阶段 ops 启动钩子**导致（见第 6 节），非第六阶段改动 |
 | 第四阶段推荐测试 | `pytest tests/recommendation` | ✅ **124 passed** |
 | 第五阶段个人中心测试 | `pytest tests/test_user_center.py` | ✅ **24 passed** |
-| 第三阶段 AI 测试 | `pytest tests/ai` | ⚠️ **48 passed / 4 failed**；原始 worktree 基线为 3 failed / 49 passed；4 个失败中 `test_missing_embedding_degrades_to_lexical_retrieval_without_faking`、`test_failed_planning_can_be_retried_and_keeps_audit_history` **单独运行均通过** → 顺序/状态依赖，非集成回归 |
+| 第三阶段 AI 测试 | `pytest tests/ai` | ⚠️ **不稳定（run-to-run 变化）**：原始 worktree 基线 **3 failed / 49 passed**；集成目录独占运行三次结果各不相同 —— **48 passed / 4 failed** 两次、**50 passed / 1 failed / 1 error** 一次（同一份代码，同一命令）。失败集中在 `test_gateway.py::test_invalid_json_is_repaired_once_and_both_calls_are_billed`、`test_orchestrator_agent.py::test_orchestrator_failure_is_logged_and_raises`、`test_missing_embedding_degrades_to_lexical_retrieval_without_faking`、`test_failed_planning_can_be_retried_and_keeps_audit_history` 等；其中多条单独运行通过 → 顺序/状态依赖 + 1s 超时时序敏感，属第三阶段既有测试缺陷，非集成回归。详见 `REMAINING_TASKS.md` 第 8 项 |
 | 集成冒烟（核心链路） | `scripts/integration_smoke.py` | ✅ **passed**（21:14、21:21 两次，`docs/verification/integration-smoke.json`） |
 | 静态挂载自检 | `scripts/integration_static_check.py` | ✅ **6/6 PASS**（`/user-center/`、`/user-center`、`/user-center/assets/*`、history fallback、`/`、未知 API 404 双形态） |
 | 第二阶段前端 | `npm run typecheck` / `build` / `qa:e2e` / `qa:extra` | ✅ typecheck **0 错误**；build 成功；E2E **30/30**、**13/13**（Console errors: none） |
 | 第五阶段前端 | `vue-tsc --noEmit` / `npm run build` / `npm run build:unified` / `npx playwright test` | ✅ typecheck **0 错误**；两种构建均成功；独立模式 E2E **9 passed**；❌ Vitest 失败（`ERR_REQUIRE_ESM`，**原始目录同样失败**，属环境/依赖问题） |
+| 第五阶段前端 · 统一模式浏览器 E2E | `scripts/integration_ui_e2e.py`（`npx playwright test --config playwright.unified.config.ts`） | ✅ **3 passed**（`docs/verification/integration-ui-e2e.json`、`docs/verification/logs/integration-ui-e2e-playwright.log`）：注册（邮箱）→ 桥接开通个人中心 → 报告页 → 首页资料/统计/通知 → 登出/错误密码/重新登录 → 清令牌拦截；过程中修复冲突 C-18（账号规则） |
+| 数据库已有库升级幂等 | `integration_init_db.py`（不带 `--create-db`，指向已存在的 `hairbee_v1_ui_e2e`） | ✅ exit 0，再次 `--status` 全部 `ok`（同库 13 张基础表 + 22 张 `uc_*` + 8 张阶段三表 + 13 张 `reco_*` 保持完整，仅新增缺项） |
 | 一键启动脚本 | 语法解析 + `-NoApi` dry run | ✅ syntax OK / exit 0 |
 
 ### 4.1 冒烟覆盖的真实链路（HTTP + stub provider，非真实模型）

@@ -14,6 +14,8 @@
 
 **影响**：`HAIRBEE_MODULES=all` 时，第七阶段 ops 启动钩子会在第一阶段测试库中执行 `ensure_ops_schema` 回填（`INSERT INTO ops_brands ... FROM reco_products`），导致 `tests/foundation` 在默认模块下 **22 个用例 setup 报错**；设置 `HAIRBEE_MODULES=foundation` 后第一阶段 **23 项全部通过**（已实测）。该问题属于第七阶段在途代码，第六阶段未修改其任何文件。
 
+**22:05 复查**：并发工作流仍在写入（`app/ops/service.py` 21:50、`apps/admin` 21:49、`apps/web-admin` 21:43、`apps/web` 21:31、`apps/client` 20:48），`app/main.py` 自 21:20 起未再变化；再次以默认 `all` 跑 `tests/foundation` 仍为 **1 passed / 22 errors（exit 1）**。该工作流尚未提交任何文件（`git log` 仍只有第六阶段三个提交）。**不提交并发工作流的未提交文件**（见第 13 项）。
+
 **建议**：两条工作流不要共享同一目录；或由第七阶段负责人修正其启动钩子在缺少 `reco_*` 表的库中的行为（例如先判断表是否存在）。
 
 ## 1. 未合并 / 部分合并（按优先级）
@@ -32,11 +34,12 @@
 
 | # | 任务 | 现状 | 下一步 |
 |---|---|---|---|
-| 8 | 第三阶段测试套件顺序/状态依赖 | 原始 worktree 基线 **3 failed / 49 passed**（`test_full_business_chain_with_real_progress_and_logs`、`test_content_failure_degrades_but_preserves_core_report`、`test_photo_quality_rejections_delete_and_conflicts`）；集成目录全量 **4 failed / 48 passed**，其中 `test_missing_embedding_degrades_to_lexical_retrieval_without_faking`、`test_failed_planning_can_be_retried_and_keeps_audit_history` **单独运行均通过**（已实测），说明是顺序/状态依赖而非集成回归 | 修 `tests/ai/conftest.py` 的状态清理（每个用例独立库或独立 analysis），使全量可重复 |
+| 8 | 第三阶段测试套件顺序依赖 + 时序敏感（flaky） | 原始 worktree 基线 **3 failed / 49 passed**（`test_full_business_chain_with_real_progress_and_logs`、`test_content_failure_degrades_but_preserves_core_report`、`test_photo_quality_rejections_delete_and_conflicts`）；集成目录独占运行三次：两次 **4 failed / 48 passed**（另含 `test_missing_embedding_degrades_to_lexical_retrieval_without_faking`、`test_failed_planning_can_be_retried_and_keeps_audit_history`），一次 **1 failed / 50 passed / 1 error**（`test_gateway.py::test_invalid_json_is_repaired_once_and_both_calls_are_billed`、`test_orchestrator_agent.py::test_orchestrator_failure_is_logged_and_raises`）。同一份代码同一命令三次结果各不相同，且多条用例单独运行通过 → 顺序/状态依赖 + 1s 超时时序敏感，属第三阶段既有测试缺陷，非集成回归 | 修 `tests/ai/conftest.py` 的状态清理（每个用例独立库或独立 analysis）并把 stub provider 的时延/超时放宽，使全量可重复 |
 | 9 | 第五阶段 Vitest 在本机失败 | `npm run test` 报 `ERR_REQUIRE_ESM`：`require() of ES Module .../node_modules/@exodus/bytes/encoding-lite.js from .../html-encoding-sniffer/lib/html-encoding-sniffer.js not supported`（Node v20.18.1 + jsdom 27）。**原始目录 `spaces\2026_12_23_18-57-46\hairbee\apps\web` 同样失败**，属环境/依赖问题，非集成引入 | 升级/固定 `jsdom` 与 `html-encoding-sniffer`，或把 Vitest 环境从 `jsdom` 换成 `happy-dom` |
-| 10 | 第五阶段前端统一模式缺浏览器级 E2E | 已验证：typecheck 0 错误、`dist` 与 `dist-unified` 构建成功、`/user-center` 静态挂载与 history fallback 自检通过、API 冒烟全链路通过、独立模式 Playwright **9 passed**；**统一模式（`VITE_AUTH_MODE=foundation`）尚无 Playwright 用例** | 新增统一模式 E2E：注册→登录→个人中心概览→我的分析→报告详情（走 `/api/v1/auth/*` + `/api/v1/user-center/*`） |
+| 10 | 第五阶段前端统一模式浏览器 E2E | ✅ **已完成**：`apps/web-user-center/playwright.unified.config.ts` + `tests/e2e-unified/unified-mode.spec.ts`（用例放在独立目录，默认配置 `testDir: './tests/e2e'` 不会扫到它；含 U1 受保护路由重定向/账号规则/邮箱注册/桥接开通、U2 错误密码提示与重新登录、U3 清令牌后重新拦截），由 `services/api/scripts/integration_ui_e2e.py` 编排（独立库 `hairbee_v1_ui_e2e`、Redis DB 8、`HAIRBEE_MODULES=foundation,user_center`，不触碰开发库）。实测 **3 passed**（证据：`docs/verification/integration-ui-e2e.json`、`docs/verification/logs/integration-ui-e2e-playwright.log`）。过程中发现并修复真实缺陷：统一模式下第五阶段「用户名」规则与第一阶段「邮箱/手机号」规则冲突，导致注册必然失败（见冲突 C-18） | 可扩展覆盖：我的分析列表 / 报告详情 / 越权访问 / 未配置服务弹窗 |
 | 11 | 第二阶段三档宽度 QA 截图未在集成目录复跑 | 集成目录已实测：typecheck 0 错误、build 成功、`npm run qa:e2e` **30/30**、`npm run qa:extra` **13/13**（mock 模式，Console errors: none） | 复跑 `npm run qa:capture`（375/390/430 三档截图与溢出报告） |
-| 12 | 一键启动未做端到端实跑 | `scripts/start-unified.ps1` 已通过语法校验与 `-NoApi` dry run；`scripts/integration_static_check.py` 静态挂载自检全部 PASS | 实跑一次「起 PG/Redis → `-InitDb -Build` → 打开 `/` 与 `/user-center/`」 |
+| 12 | 一键启动未做端到端实跑 | `scripts/start-unified.ps1` 已通过语法校验，并用 `-NoApi -Port 8131` 实跑过（API `/health/live` 200、`/` 与 `/user-center/` 静态页 200）；`scripts/integration_static_check.py` 静态挂载自检全部 PASS | 实跑一次完整链路：「起 PG/Redis → `-InitDb -Build` → 浏览器打开 `/` 与 `/user-center/`」 |
+| 13 | 并发工作流的未提交文件未纳入提交 | 第七阶段在途文件（`services/api/app/ops/*`、`scripts/run_eval.py`、`apps/admin`/`apps/web-admin`/`apps/client` 改动、`tests/phase8_e2e/`、`data/phase8_e2e/`）在工作区未提交，也不应被第六阶段提交 | 由该工作流负责人自行提交并修复其 ops 启动钩子对第一阶段测试库的影响 |
 
 ## 3. 明确未配置 / 明确不可用（符合设计，不伪造）
 

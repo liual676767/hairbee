@@ -1,0 +1,279 @@
+"""隐私授权管理、数据删除与账号注销。"""
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session
+
+from .constants import CONSENT_DEFS, DATA_SCOPES
+from .errors import UCError
+from .models import (
+    UCAccountDeletionAudit,
+    UCCarePlan,
+    UCCareTask,
+    UCCheckin,
+    UCDataDeletionRequest,
+    UCFavorite,
+    UCFeedback,
+    UCInviteCode,
+    UCInviteRecord,
+    UCMembership,
+    UCNotification,
+    UCPointAccount,
+    UCPointLedger,
+    UCPrivacyConsent,
+    UCReport,
+    UCStreakRewardClaim,
+    UCToken,
+    UCUser,
+    UCUserCoupon,
+    UCVerificationCode,
+    new_id,
+)
+from .security import verify_password
+from .timeutil import iso_utc, utcnow
+
+CONSENT_MAP = {str(item["type"]): item for item in CONSENT_DEFS}
+
+
+def _consent_state(definition: dict[str, object], stored: UCPrivacyConsent | None) -> dict[str, Any]:
+    current_version = str(definition["version"])
+    stored_granted = bool(stored and stored.granted)
+    effective = bool(stored_granted and stored.version == current_version)
+    return {
+        "type": str(definition["type"]),
+        "title": str(definition["title"]),
+        "description": str(definition["description"]),
+        "required": bool(definition["required"]),
+        "current_version": current_version,
+        "version": stored.version if stored else current_version,
+        "granted": effective,
+        "needs_reconsent": bool(stored_granted and stored.version != current_version),
+        "granted_at": iso_utc(stored.granted_at) if stored else None,
+        "revoked_at": iso_utc(stored.revoked_at) if stored else None,
+        "updated_at": iso_utc(stored.updated_at) if stored else None,
+    }
+
+
+def consents_payload(session: Session, user_id: str) -> dict[str, Any]:
+    rows = session.scalars(select(UCPrivacyConsent).where(UCPrivacyConsent.user_id == user_id)).all()
+    stored = {row.consent_type: row for row in rows}
+    items = [_consent_state(definition, stored.get(str(definition["type"]))) for definition in CONSENT_DEFS]
+    return {
+        "items": items,
+        "granted_count": sum(1 for item in items if item["granted"]),
+        "required_granted": all(item["granted"] for item in items if item["required"]),
+    }
+
+
+def update_consent(session: Session, user_id: str, consent_type: str, granted: bool) -> dict[str, Any]:
+    definition = CONSENT_MAP.get(consent_type)
+    if definition is None:
+        raise UCError("CONSENT_TYPE_NOT_FOUND", "授权项不存在", 404)
+    if bool(definition["required"]) and not granted:
+        raise UCError("REQUIRED_CONSENT", "《隐私政策》与《用户协议》为使用服务所必需，不能撤回", 409)
+    now = utcnow()
+    version = str(definition["version"])
+    row = session.scalar(
+        select(UCPrivacyConsent).where(
+            UCPrivacyConsent.user_id == user_id, UCPrivacyConsent.consent_type == consent_type
+        )
+    )
+    if row is None:
+        row = UCPrivacyConsent(
+            user_id=user_id,
+            consent_type=consent_type,
+            version=version,
+            granted=granted,
+            granted_at=now if granted else None,
+            revoked_at=None if granted else now,
+            updated_at=now,
+        )
+        session.add(row)
+    else:
+        row.version = version
+        row.granted = granted
+        if granted:
+            row.granted_at = now
+            row.revoked_at = None
+        else:
+            row.revoked_at = now
+        row.updated_at = now
+    session.commit()
+    session.refresh(row)
+    return {
+        "message": "授权设置已更新",
+        "consent": _consent_state(definition, row),
+        "summary": consents_payload(session, user_id),
+    }
+
+
+# ----------------------------- 数据删除 -----------------------------
+def _count(session: Session, model, user_id: str) -> int:
+    return int(session.scalar(select(func.count()).select_from(model).where(model.user_id == user_id)) or 0)
+
+
+def data_summary(session: Session, user_id: str) -> dict[str, Any]:
+    checkins = _count(session, UCCheckin, user_id)
+    plans = _count(session, UCCarePlan, user_id)
+    counts = {
+        "reports": _count(session, UCReport, user_id),
+        "favorites": _count(session, UCFavorite, user_id),
+        "checkins": checkins,
+        "notifications": _count(session, UCNotification, user_id),
+        "feedback": _count(session, UCFeedback, user_id),
+    }
+    items = [
+        {
+            "key": "reports",
+            "label": DATA_SCOPES["reports"],
+            "count": counts["reports"],
+            "description": "删除后「我的报告」、历史报告对比与发质趋势将不再包含这些数据",
+        },
+        {
+            "key": "favorites",
+            "label": DATA_SCOPES["favorites"],
+            "count": counts["favorites"],
+            "description": "删除后收藏列表将清空，不影响已发布的护理内容",
+        },
+        {
+            "key": "checkins",
+            "label": DATA_SCOPES["checkins"],
+            "count": counts["checkins"],
+            "description": f"将同时删除 {plans} 个养护计划与 21 天任务进度；已领取的积分与奖励记录保留",
+        },
+        {
+            "key": "notifications",
+            "label": DATA_SCOPES["notifications"],
+            "count": counts["notifications"],
+            "description": "删除后站内通知与未读提醒将清空",
+        },
+        {
+            "key": "feedback",
+            "label": DATA_SCOPES["feedback"],
+            "count": counts["feedback"],
+            "description": "删除后已提交的反馈及回复记录将无法恢复",
+        },
+    ]
+    return {
+        "items": items,
+        "plans_count": plans,
+        "all_count": sum(counts.values()),
+        "note": "数据删除立即生效且不可恢复；蜜豆积分、优惠券与会员权益记录不在本页删除范围。",
+    }
+
+
+def delete_user_data(session: Session, user_id: str, scopes: list[str]) -> dict[str, Any]:
+    allowed = set(DATA_SCOPES)
+    expanded: list[str] = []
+    if "all" in scopes:
+        expanded = list(DATA_SCOPES)
+    else:
+        for scope in scopes:
+            if scope not in allowed:
+                raise UCError("INVALID_DATA_SCOPE", f"不支持的数据类别：{scope}", 400)
+            if scope not in expanded:
+                expanded.append(scope)
+    if not expanded:
+        raise UCError("EMPTY_SCOPE", "请选择至少一项要删除的数据", 400)
+
+    deleted: dict[str, int] = {}
+    for scope in expanded:
+        if scope == "reports":
+            result = session.execute(delete(UCReport).where(UCReport.user_id == user_id))
+            deleted["reports"] = int(result.rowcount or 0)
+        elif scope == "favorites":
+            result = session.execute(delete(UCFavorite).where(UCFavorite.user_id == user_id))
+            deleted["favorites"] = int(result.rowcount or 0)
+        elif scope == "notifications":
+            result = session.execute(delete(UCNotification).where(UCNotification.user_id == user_id))
+            deleted["notifications"] = int(result.rowcount or 0)
+        elif scope == "feedback":
+            result = session.execute(delete(UCFeedback).where(UCFeedback.user_id == user_id))
+            deleted["feedback"] = int(result.rowcount or 0)
+        elif scope == "checkins":
+            plan_ids = session.scalars(select(UCCarePlan.id).where(UCCarePlan.user_id == user_id)).all()
+            if plan_ids:
+                session.execute(delete(UCCareTask).where(UCCareTask.plan_id.in_(plan_ids)))
+            checkin_result = session.execute(delete(UCCheckin).where(UCCheckin.user_id == user_id))
+            plan_result = session.execute(delete(UCCarePlan).where(UCCarePlan.user_id == user_id))
+            deleted["checkins"] = int(checkin_result.rowcount or 0)
+            deleted["plans"] = int(plan_result.rowcount or 0)
+
+    now = utcnow()
+    request = UCDataDeletionRequest(
+        user_id=user_id,
+        scopes=expanded,
+        deleted_counts=deleted,
+        status="completed",
+        created_at=now,
+        completed_at=now,
+    )
+    session.add(request)
+    session.commit()
+    return {
+        "message": "所选数据已删除，且不可恢复",
+        "request_id": request.id,
+        "scopes": expanded,
+        "deleted_counts": deleted,
+        "completed_at": iso_utc(now),
+    }
+
+
+# ----------------------------- 账号注销 -----------------------------
+def delete_account(session: Session, user: UCUser, password: str, confirmation: str) -> dict[str, Any]:
+    if confirmation.strip() != "确认注销":
+        raise UCError("CONFIRMATION_MISMATCH", "请输入「确认注销」以确认操作", 400)
+    if not verify_password(password, user.password_hash):
+        raise UCError("INVALID_PASSWORD", "登录密码不正确，无法注销账号", 400)
+    uid = user.id
+    now = utcnow()
+    counts: dict[str, int] = {}
+
+    # 邀请关系：注销者作为邀请人时的记录删除；作为被邀请人时匿名保留在邀请人的记录中。
+    invitee_rows = session.scalars(select(UCInviteRecord).where(UCInviteRecord.invitee_user_id == uid)).all()
+    for record in invitee_rows:
+        record.invitee_user_id = None
+        record.invitee_label = "已注销用户"
+    result = session.execute(delete(UCInviteRecord).where(UCInviteRecord.inviter_id == uid))
+    counts["invite_records"] = int(result.rowcount or 0)
+
+    plan_ids = session.scalars(select(UCCarePlan.id).where(UCCarePlan.user_id == uid)).all()
+    if plan_ids:
+        session.execute(delete(UCCareTask).where(UCCareTask.plan_id.in_(plan_ids)))
+
+    # 按依赖顺序逐表删除该用户全部数据。
+    table_order: list[tuple[str, Any]] = [
+        ("user_coupons", UCUserCoupon),
+        ("streak_reward_claims", UCStreakRewardClaim),
+        ("point_ledger", UCPointLedger),
+        ("point_account", UCPointAccount),
+        ("notifications", UCNotification),
+        ("feedback", UCFeedback),
+        ("privacy_consents", UCPrivacyConsent),
+        ("data_deletion_requests", UCDataDeletionRequest),
+        ("favorites", UCFavorite),
+        ("reports", UCReport),
+        ("checkins", UCCheckin),
+        ("care_plans", UCCarePlan),
+        ("membership", UCMembership),
+        ("verification_codes", UCVerificationCode),
+        ("tokens", UCToken),
+        ("invite_code", UCInviteCode),
+    ]
+    for key, model in table_order:
+        result = session.execute(delete(model).where(model.user_id == uid))
+        counts[key] = int(result.rowcount or 0)
+    result = session.execute(delete(UCUser).where(UCUser.id == uid))
+    counts["user"] = int(result.rowcount or 0)
+
+    audit = UCAccountDeletionAudit(id=new_id(), deleted_counts=counts, created_at=now)
+    session.add(audit)
+    session.commit()
+    return {
+        "message": "账号已注销，全部个人数据已删除。感谢你曾使用发小蜜。",
+        "request_id": audit.id,
+        "deleted_counts": counts,
+        "completed_at": iso_utc(now),
+    }

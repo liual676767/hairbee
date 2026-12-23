@@ -1,4 +1,5 @@
 # 第六阶段集成：统一模式构建产物（由 npm run build:unified 生成，可随时重建）
 dist-unified/
 tests/e2e/test-results/
+tests/e2e-unified/test-results/
 

@@ -1,0 +1,16 @@
+{
+  "executed_at": "2026-12-23T14:06:38.621304+00:00",
+  "mode": "unified_entrypoint_browser_e2e",
+  "note": "真实浏览器（msedge）+ 真实 HTTP；模块仅 foundation,user_center；无 mock、无 stub 模型。",
+  "database": "hairbee_v1_ui_e2e",
+  "redis_db": 8,
+  "app_base": "http://127.0.0.1:8138",
+  "app_path": "/user-center/",
+  "playwright": {
+    "returncode": 0,
+    "duration_s": 16.5,
+    "stdout_tail": "\nRunning 3 tests using 1 worker\n\n  ok 1 [edge-mobile] › tests\\e2e-unified\\unified-mode.spec.ts:34:1 › U1 统一模式：受保护路由重定向、账号规则、邮箱注册与桥接开通个人中心 (4.4s)\n  ok 2 [edge-mobile] › tests\\e2e-unified\\unified-mode.spec.ts:83:1 › U2 统一模式：错误密码提示与邮箱密码重新登录 (2.2s)\n  ok 3 [edge-mobile] › tests\\e2e-unified\\unified-mode.spec.ts:104:1 › U3 统一模式：清除令牌后受保护路由重新拦截 (1.8s)\n\n  3 passed (10.9s)\n",
+    "stderr_tail": ""
+  },
+  "passed": true
+}

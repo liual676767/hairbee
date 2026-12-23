@@ -30,6 +30,12 @@
 
 桥接语义（`app/integration/auth_bridge.py`）：校验第一阶段 access token → 同步查 `users` 确认 `status=active` → 以 `users.id` 作为 `uc_users.id` **幂等开通**个人中心档案（积分账户 / 必需授权 / 邀请码 / 新客券 / 100 蜜豆见面礼 / 欢迎通知）→ 返回第五阶段 `AuthContext`。**统一入口不挂载第五阶段 `auth_router`**；第五阶段自身认证（PBKDF2 + `uc_tokens`，含手机号登录、邀请码注册）完整保留在独立入口 `app/main_user_center.py`。
 
+**统一模式账号规则（冲突 C-18）**：第一阶段 `classify_account` 只接受**手机号**（`^1[3-9]\d{9}$`）或**邮箱**（`^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`），因此第五阶段前端在 `VITE_AUTH_MODE=foundation` 时：
+- 注册/登录的「用户名」输入框改为「邮箱或手机号」，前端校验同步切换；
+- 隐藏第五阶段专属的「一键填入演示账号」与「邀请码」输入（第一阶段账号体系无这两项；邀请码在统一入口下被忽略）；
+- 账号统一小写归一（`account = username.trim().toLowerCase()`）；
+- `uc_users.username` 取第一阶段 `users.user_no`（第一阶段无 username 概念，语义差异已在文档标注）。
+
 ## 3. 响应信封
 
 - **成功响应不做统一包装**（各阶段业务契约差异属于业务语义，强行统一会破坏已验证功能）：

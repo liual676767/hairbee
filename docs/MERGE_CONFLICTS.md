@@ -26,13 +26,14 @@
 | C-15 | 第五阶段前端使用根路径 `createWebHistory()`，与统一入口子路径部署冲突 | 二 / 五 | 路由 base 改为 `createWebHistory(import.meta.env.BASE_URL)`（默认 `/`，独立模式与 E2E 行为不变）；统一模式用 `npm run build:unified`（`--mode unified --base=/user-center/ --outDir dist-unified`）产出第二份产物，统一入口把 `dist-unified` 挂到 `/user-center`（子路径挂载**先于**根 SPA 注册） | `apps/web-user-center/src/router.ts`、`package.json`、`.env.unified`、`app/main.py::_mount_spa` | 已合并 |
 | C-16 | 第五阶段 E2E 依赖原入口 `app.main:create_app` 与原前端路径 `apps/web/dist` | 二 / 五 | 集成目录中 `apps/web` 归第二阶段，故第五阶段原入口的 `WEB_DIST_DIR` 增加 `UC_WEB_DIST_DIR` 覆盖（未设置时保持原默认值）；E2E `serve.mjs` 指向 `app.main_user_center:create_app` 并注入 `UC_WEB_DIST_DIR`，Python 解释器按 `HAIRBEE_PYTHON` → `services/api/.venv` → `<root>/.venv` 顺序解析 | `app/main_user_center.py`、`apps/web-user-center/tests/e2e/serve.mjs` | 已合并 |
 | C-17 | 第五阶段前端登录接口在统一模式下不可用（统一入口不挂第五阶段 `auth_router`） | 一 / 五 | 新增 `src/api/foundationAuth.ts`（第一阶段认证适配层），`api/index.ts` 按 `VITE_AUTH_MODE` 选择实现：默认 `user_center`（保持第五阶段已验证行为与 E2E 不变），`foundation` 时改用 `/api/v1/auth/register|login|logout` + `GET /api/v1/auth/me`；`stores/auth.ts` 与全部 22 个页面**零改动** | `apps/web-user-center/src/api/foundationAuth.ts`、`src/api/index.ts`、`.env.unified` | 已合并 |
+| C-18 | 账号规则冲突：第五阶段前端强制「用户名」`^[A-Za-z][A-Za-z0-9_]{2,19}$`，第一阶段 `classify_account` 只接受**手机号或邮箱**（`PHONE_RE=^1[3-9]\d{9}$` / `EMAIL_RE`），统一模式下注册必然失败 | 一 / 五 | `LoginView.vue` 改为**模式感知**（`UNIFIED = AUTH_MODE === 'foundation'`）：统一模式用邮箱/手机号正则与提示文案，并隐藏第五阶段专属的「一键填入演示账号」与「邀请码」输入（第一阶段账号体系无这两项）；默认模式规则与文案**完全不变**，第五阶段既有 9 条 E2E 继续通过 | `apps/web-user-center/src/views/LoginView.vue` | 已合并 |
 
 ## 明确未做的合并（避免越界）
 
 1. **未改写任何阶段的业务实现**：所有冲突都通过「新增集成层文件 + `dependency_overrides` + 路由挂载 + 环境变量」解决；第三/四/五阶段源文件除下述最小适配外保持原样：
    - `app/models.py` → `app/models/ai_models.py`（纯移动，内容零改动）；
    - `app/main_user_center.py` 的 `WEB_DIST_DIR` 增加环境变量覆盖（默认值不变）；
-   - `apps/web-user-center` 的 `router.ts`（base 取 `BASE_URL`）、`api/index.ts`（认证实现按环境选择）、`package.json`（新增 `build:unified`）、`tests/e2e/serve.mjs`（入口与解释器路径）。
+   - `apps/web-user-center` 的 `router.ts`（base 取 `BASE_URL`）、`api/index.ts`（认证实现按环境选择）、`views/LoginView.vue`（账号规则/演示账号/邀请码按 `AUTH_MODE` 分支，默认分支零变化）、`package.json`（新增 `build:unified`）、`tests/e2e/serve.mjs`（入口与解释器路径）。
 2. **未做数据迁移**：`users` ↔ `uc_users`、`reports` ↔ `uc_reports` 仍为两套表；统一入口只保证「同一 `users.id` 在个人中心自动开通并可读写」，不搬运历史数据。
 3. **未合并知识库**（C-08）、**未把第二阶段前端接入统一认证**（C-09/C-10）、**未接线第一阶段 uni-app 与第三阶段联调前端**。
 4. **未执行任何 DROP / TRUNCATE / 库重置**；所有验证都在独立库（`hairbee_v1_smoke`、`hairbee_phase8_e2e`、各阶段测试库）中执行。

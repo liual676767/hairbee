@@ -1,0 +1,7 @@
+# 第四阶段（推荐引擎 / 知识库 / 商品库）新增运行时依赖
+# 说明：在工作区 .venv 中已安装并验证；合并到主服务时与主 requirements 合并去重即可。
+# 现有项目已包含 fastapi / pydantic / sqlalchemy / pytest / httpx，不在本文件重复声明。
+psycopg[binary]==3.3.10
+pgvector==0.5.1
+redis==8.2.1
+# 说明：psycopg[binary] 会连带安装 psycopg-binary==3.3.10 与 tzdata==2026.6

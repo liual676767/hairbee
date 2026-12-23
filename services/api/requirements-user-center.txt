@@ -1,0 +1,10 @@
+# 第五阶段个人中心后端依赖（与当前工作区 .venv 已安装版本一致）
+# 本阶段未新增任何第三方后端包；psycopg 驱动用于 PostgreSQL 连接，SQLite 为 Python 内置。
+fastapi==0.168.4
+uvicorn==0.58.0
+SQLAlchemy==2.1.10
+pydantic==2.14.4
+pydantic-settings==2.16.4
+psycopg[binary]==3.3.10
+httpx==0.29.0
+pytest==9.2.0

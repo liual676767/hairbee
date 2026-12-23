@@ -63,6 +63,9 @@ services\api\.venv\Scripts\python.exe scripts\integration_init_db.py --status
 | 第一阶段测试 | `hairbee_foundation_test` | `tests/foundation/conftest.py` |
 | 第三阶段测试 | `hairbee` / `hairbee_test` / `hairbee_live_verify`（嵌入式 PG 55433） | `tests/ai/conftest.py` |
 | 第五阶段测试 | SQLite（默认隔离） | `tests/test_user_center.py`；生产走 `UC_DATABASE_URL` |
+| 统一模式浏览器 E2E | `hairbee_v1_ui_e2e` | `scripts/integration_ui_e2e.py` 自动创建并初始化（Redis DB 8） |
+
+**已有库升级幂等（实测）**：对已初始化的 `hairbee_v1_ui_e2e` 再次执行 `integration_init_db.py`（不带 `--create-db`，默认升级路径）→ exit 0；随后 `--status` 全部 `ok`（13 张基础表 + 22 张 `uc_*` + 8 张阶段三表 + 13 张 `reco_*` 保持完整，仅补齐缺失对象，无 DROP/TRUNCATE）。全新初始化路径见 `integration_smoke.py` 对 `hairbee_v1_smoke` 的建库过程（同样实测通过）。
 
 ## 6. 明确禁止（继续生效）
 

@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import AppModal from '../components/AppModal.vue'
+import { AUTH_MODE } from '../api/foundationAuth'
 import { errorText } from '../api/http'
 import { login, register } from '../stores/auth'
 import { toast } from '../stores/ui'
@@ -17,6 +18,15 @@ const docModal = ref<{ open: boolean; title: string; body: string[] }>({ open: f
 
 const loginForm = reactive({ username: '', password: '' })
 const registerForm = reactive({ username: '', nickname: '', password: '', invite_code: '', agreed: false })
+
+// 第六阶段集成：统一模式（VITE_AUTH_MODE=foundation）下账号由第一阶段权威认证管理，
+// 只接受邮箱或手机号；默认模式保持第五阶段原有「用户名」规则，行为不变。
+const UNIFIED = AUTH_MODE === 'foundation'
+const usernameRule = UNIFIED
+  ? /^(1[3-9]\d{9}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/
+  : /^[A-Za-z][A-Za-z0-9_]{2,19}$/
+const usernameError = UNIFIED ? '请输入邮箱或手机号' : '用户名需以字母开头，3–20 位字母、数字或下划线'
+const loginEmptyError = UNIFIED ? '请输入邮箱/手机号和密码' : '请输入用户名和密码'
 
 if (route.query.expired) {
   toast('登录已过期，请重新登录', 'info')
@@ -48,7 +58,7 @@ async function submitLogin() {
   if (busy.value) return
   error.value = ''
   if (!loginForm.username.trim() || !loginForm.password) {
-    error.value = '请输入用户名和密码'
+    error.value = loginEmptyError
     return
   }
   busy.value = true
@@ -66,8 +76,8 @@ async function submitLogin() {
 async function submitRegister() {
   if (busy.value) return
   error.value = ''
-  if (!/^[A-Za-z][A-Za-z0-9_]{2,19}$/.test(registerForm.username.trim())) {
-    error.value = '用户名需以字母开头，3–20 位字母、数字或下划线'
+  if (!usernameRule.test(registerForm.username.trim())) {
+    error.value = usernameError
     return
   }
   if (registerForm.password.length < 8 || !/[A-Za-z]/.test(registerForm.password) || !/\d/.test(registerForm.password)) {
@@ -172,14 +182,14 @@ function openDoc(kind: 'privacy' | 'terms') {
 
       <form v-if="mode === 'login'" class="stack" novalidate @submit.prevent="submitLogin">
         <div class="field">
-          <label for="login-username">用户名或手机号</label>
+          <label for="login-username">{{ UNIFIED ? '邮箱或手机号' : '用户名或手机号' }}</label>
           <input
             id="login-username"
             v-model="loginForm.username"
             class="input"
             name="username"
             autocomplete="username"
-            placeholder="请输入用户名或已绑定手机号"
+            :placeholder="UNIFIED ? '请输入注册邮箱或手机号' : '请输入用户名或已绑定手机号'"
             data-testid="login-username"
           />
         </div>
@@ -201,7 +211,7 @@ function openDoc(kind: 'privacy' | 'terms') {
           <span v-if="busy" class="spinner" />
           {{ busy ? '正在登录…' : '登录发小蜜' }}
         </button>
-        <button type="button" class="demo-fill" data-testid="fill-demo" @click="fillDemo">
+        <button v-if="!UNIFIED" type="button" class="demo-fill" data-testid="fill-demo" @click="fillDemo">
           <span class="icon-tile" style="width: 34px; height: 34px; border-radius: 11px"><AppIcon name="sparkle" :size="17" /></span>
           <span class="grow">
             <span class="strong" style="display: block; font-size: 13px">一键填入演示账号</span>
@@ -213,14 +223,14 @@ function openDoc(kind: 'privacy' | 'terms') {
 
       <form v-else class="stack" novalidate @submit.prevent="submitRegister">
         <div class="field">
-          <label for="reg-username">用户名</label>
+          <label for="reg-username">{{ UNIFIED ? '邮箱或手机号' : '用户名' }}</label>
           <input
             id="reg-username"
             v-model="registerForm.username"
             class="input"
             name="username"
             autocomplete="username"
-            placeholder="字母开头，3–20 位字母、数字或下划线"
+            :placeholder="UNIFIED ? '请输入邮箱或手机号' : '字母开头，3–20 位字母、数字或下划线'"
             data-testid="register-username"
           />
         </div>
@@ -249,7 +259,7 @@ function openDoc(kind: 'privacy' | 'terms') {
             data-testid="register-password"
           />
         </div>
-        <div class="field">
+        <div v-if="!UNIFIED" class="field">
           <label for="reg-invite">邀请码（选填）</label>
           <input
             id="reg-invite"
