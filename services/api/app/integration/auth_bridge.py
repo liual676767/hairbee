@@ -86,6 +86,22 @@ def resolve_foundation_user(token: str) -> dict[str, Any]:
     }
 
 
+def verify_foundation_password(user_id: str, password: str) -> bool:
+    """校验基础账号密码（统一入口下个人中心不持有可用密码，注销确认需回查 users 表）。"""
+    if not password:
+        return False
+    from app.core.security import verify_password as verify_bcrypt
+
+    with _foundation_engine().connect() as conn:
+        row = conn.execute(text("SELECT password_hash FROM users WHERE id = :id"), {"id": user_id}).fetchone()
+    if row is None or not row.password_hash:
+        return False
+    try:
+        return bool(verify_bcrypt(password, row.password_hash))
+    except Exception:  # noqa: BLE001 - 哈希格式异常时按校验失败处理
+        return False
+
+
 def _provision_uc_user(session: Session, user_id: str, username: str, nickname: str) -> Any:
     """按第五阶段 register_user 的开通步骤补齐个人中心档案（幂等）。"""
     from app.user_center.auth_service import _grant_welcome_coupon, ensure_invite_code
@@ -203,6 +219,11 @@ def make_unified_require_auth():
             raise UCError("TOKEN_INVALID", message, 401) from exc
 
         user = _provision_uc_user(session, identity["id"], identity["user_no"], identity["nickname"])
+        # 第八阶段：基础域资料变更后，个人中心读取前把共享字段同步进 uc_users
+        # （否则 PUT /users/me 已落库、个人中心仍显示旧昵称/旧签名）。
+        from app.integration.profile_bridge import sync_foundation_to_uc
+
+        sync_foundation_to_uc(session, user)
         token_row = _ensure_uc_token(session, user.id, identity["jti"], identity["exp"])
         session.commit()
         session.refresh(user)

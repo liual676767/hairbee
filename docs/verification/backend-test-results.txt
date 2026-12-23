@@ -1,0 +1,11 @@
+....................................................                     [100%]
+============================= slowest 8 durations =============================
+4.02s call     tests/test_domain.py::test_cache_service_degrades_without_raising
+2.74s setup    tests/test_content_agent.py::test_content_prompt_is_independent
+2.73s setup    tests/test_vision_agent.py::test_missing_image_payload_raises_before_model_call
+2.65s setup    tests/test_content_agent.py::test_content_failure_is_logged
+2.62s setup    tests/test_e2e_api.py::test_failed_planning_can_be_retried_and_keeps_audit_history
+2.54s setup    tests/test_e2e_api.py::test_content_failure_degrades_but_preserves_core_report
+2.53s setup    tests/test_gateway.py::test_5xx_exhausts_retries_and_raises_upstream_error
+2.25s setup    tests/test_content_agent.py::test_content_success_logs_and_uses_text_model
+52 passed, 1 warning in 127.53s (0:02:07)

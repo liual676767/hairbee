@@ -7,13 +7,16 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import re
+import time
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
@@ -147,6 +150,9 @@ class KnowledgeBase:
         self.top_k = max(1, top_k)
         self.batch_size = max(1, batch_size)
         self._lock = asyncio.Lock()
+        # 非敏感公共知识缓存：相同归一化查询直接复用上次检索结果（内存 LRU + TTL）
+        self._query_cache: dict[str, tuple[float, RetrievalResult]] = {}
+        self._vectors_checked_at: float = 0.0
 
     # ------------------------------------------------------------------ seed / cache
     def ensure_seeded(self) -> int:
@@ -186,6 +192,9 @@ class KnowledgeBase:
 
     async def _ensure_doc_vectors(self, ctx: CallContext) -> None:
         key = self._embedding_key()
+        # 30 秒内已确认过向量完整性，避免每次检索都做一次全表扫描
+        if time.monotonic() - self._vectors_checked_at < 30.0:
+            return
         with self.session_factory() as session:
             rows = session.scalars(select(KnowledgeChunk).order_by(KnowledgeChunk.id)).all()
             missing = [r.id for r in rows if r.embedding is None or r.embedding_model != key]
@@ -196,6 +205,7 @@ class KnowledgeBase:
                 rows = session.scalars(select(KnowledgeChunk).order_by(KnowledgeChunk.id)).all()
                 stale = [r.id for r in rows if r.embedding is None or r.embedding_model != key]
             if not stale:
+                self._vectors_checked_at = time.monotonic()
                 return
             docs = self._load_all_docs()
             by_id = {d["id"]: d for d in docs}
@@ -221,6 +231,7 @@ class KnowledgeBase:
                     row.embedding_model = key
                     row.updated_at = now
                 session.commit()
+            self._vectors_checked_at = time.monotonic()
 
     # ------------------------------------------------------------------ retrieval
     def lexical_search(self, query: str, docs: list[dict[str, Any]] | None = None) -> list[RetrievedDoc]:
@@ -253,10 +264,122 @@ class KnowledgeBase:
                     positive.append(extra)
         return positive
 
+    # ------------------------------------------------------------------ published reco knowledge bridge
+    def _published_reco_docs(self, query: str, limit: int = 2) -> list[RetrievedDoc]:
+        """从推荐引擎已发布知识库补充「审核通过」的运营资料，让后台导入并审核的知识进入报告引用。
+
+        OPC 运营后台把知识资料写入 reco_kb_documents / reco_kb_chunks（审核→分块→向量化），
+        与阶段三内置的 knowledge_chunks 是两套存储。这里按词面覆盖度做一次轻量补充召回：
+        只读当前已发布版本中审核通过且启用的文档分块，标签命中优先，其次看标题/正文与
+        报告检索词的字面重合。该表在阶段三单测环境可能不存在，缺失时静默跳过。
+        """
+        if limit <= 0:
+            return []
+        q = (query or "").lower()
+        if not q:
+            return []
+        q_grams = _char_ngrams(query)
+        try:
+            with self.session_factory() as session:
+                rows = session.execute(
+                    text(
+                        "SELECT c.id AS chunk_id, c.doc_uid AS doc_uid, c.chunk_index AS chunk_index, "
+                        "       d.title AS title, d.tags AS tags, c.content AS content, d.section AS section "
+                        "FROM reco_kb_chunks c "
+                        "JOIN reco_kb_documents d ON d.id = c.document_id "
+                        "JOIN reco_dataset_versions v ON v.id = c.dataset_version_id "
+                        "WHERE v.dataset_type = 'knowledge' AND v.is_current = TRUE AND v.status = 'published' "
+                        "  AND c.dataset_version_id = d.dataset_version_id "
+                        "  AND c.review_status = 'approved' AND c.is_active = TRUE "
+                        "  AND d.review_status = 'approved' AND d.is_active = TRUE "
+                        "ORDER BY c.id"
+                    )
+                ).mappings().all()
+        except SQLAlchemyError:
+            return []
+        if not rows:
+            return []
+        scored: list[tuple[float, str, RetrievedDoc]] = []
+        seen_docs: set[str] = set()
+        for row in rows:
+            doc_uid = str(row["doc_uid"] or "")
+            # 同一文档只取与检索词最贴合的一个分块，避免一份资料占满引用名额
+            title = str(row["title"] or "")
+            content = str(row["content"] or "")
+            raw_tags = row["tags"]
+            if isinstance(raw_tags, str):
+                try:
+                    raw_tags = json.loads(raw_tags)
+                except (TypeError, ValueError):
+                    raw_tags = [raw_tags]
+            tags = [str(t) for t in (raw_tags or []) if str(t).strip()]
+            score = 0.0
+            for tag in tags:
+                tl = tag.lower()
+                if len(tl) >= 2 and tl in q:
+                    score += 3.0
+            title_grams = _char_ngrams(title)
+            body_grams = _char_ngrams(title + " " + " ".join(tags) + " " + content)
+            score += 4.0 * (len(q_grams & title_grams) / max(1, len(title_grams)))
+            score += 2.0 * (len(q_grams & body_grams) / max(1, len(body_grams)))
+            if score <= 0:
+                continue
+            if doc_uid in seen_docs:
+                continue
+            seen_docs.add(doc_uid)
+            doc_id = doc_uid or f"reco-kb-{row['chunk_id']}"
+            scored.append(
+                (
+                    score,
+                    doc_id,
+                    RetrievedDoc(
+                        id=doc_id,
+                        title=title or doc_id,
+                        tags=tags,
+                        content=content,
+                        score=round(score, 4),
+                    ),
+                )
+            )
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return [item[2] for item in scored[:limit]]
+
+    def _merge_published_reco(self, result: RetrievalResult, query: str) -> RetrievalResult:
+        """把已发布知识库的补充引用并入检索结果；总量不超过契约允许的 6 条。"""
+        try:
+            room = min(2, max(0, 6 - len(result.docs)))
+            extra = self._published_reco_docs(query, limit=room)
+        except Exception:  # noqa: BLE001 — 补充引用失败不应让报告生成失败
+            extra = []
+        if not extra:
+            return result
+        known = {d.id for d in result.docs}
+        merged = list(result.docs) + [d for d in extra if d.id not in known]
+        meta = dict(result.meta or {})
+        meta["published_knowledge"] = {"reco_sources": len(extra), "reco_ids": [d.id for d in extra]}
+        return RetrievalResult(
+            docs=merged,
+            mode=result.mode,
+            degraded=result.degraded,
+            fallback_reason=result.fallback_reason,
+            meta=meta,
+        )
+
     async def retrieve(self, query: str, ctx: CallContext | None = None) -> RetrievalResult:
         ctx = ctx or CallContext()
         if not query.strip():
             query = "日常头皮与头发护理"
+        settings = self.gateway.settings
+        ttl = float(getattr(settings, "knowledge_cache_ttl_seconds", 1800) or 0)
+        max_entries = int(getattr(settings, "knowledge_cache_max_entries", 256) or 0)
+        cache_key = re.sub(r"\s+", " ", query.strip().lower())[:400] + f"|{self.top_k}"
+        if ttl > 0 and cache_key in self._query_cache:
+            cached_at, cached = self._query_cache[cache_key]
+            if time.monotonic() - cached_at < ttl:
+                result = deepcopy(cached)
+                result.meta = dict(result.meta or {}) | {"knowledge_cache": "hit"}
+                return self._merge_published_reco(result, query)
+            self._query_cache.pop(cache_key, None)
         try:
             await self._ensure_doc_vectors(ctx)
             q_result = await self.gateway.embed([query], ctx)
@@ -283,20 +406,27 @@ class KnowledgeBase:
                 )
             if not docs:
                 raise RuntimeError("pgvector 中暂无可用知识向量")
-            return RetrievalResult(
+            result = RetrievalResult(
                 docs=docs,
                 mode="embedding",
                 degraded=False,
                 fallback_reason=None,
-                meta=q_result.meta.to_dict() | {"vector_store": "pgvector"},
+                meta=q_result.meta.to_dict() | {"vector_store": "pgvector", "knowledge_cache": "miss"},
             )
+            if ttl > 0 and max_entries > 0:
+                if len(self._query_cache) >= max_entries:
+                    oldest = min(self._query_cache, key=lambda k: self._query_cache[k][0])
+                    self._query_cache.pop(oldest, None)
+                self._query_cache[cache_key] = (time.monotonic(), deepcopy(result))
+            return self._merge_published_reco(result, query)
         except (AIError, SQLAlchemyError, RuntimeError, ValueError) as exc:
             code = getattr(exc, "code", None) or "EMBEDDING_RETRIEVAL_ERROR"
             message = getattr(exc, "message", None) or str(exc)
-            return RetrievalResult(
+            fallback = RetrievalResult(
                 docs=self.lexical_search(query),
                 mode="lexical_fallback",
                 degraded=True,
                 fallback_reason=f"{code}: {message}",
                 meta={"embedding_error_code": code},
             )
+            return self._merge_published_reco(fallback, query)

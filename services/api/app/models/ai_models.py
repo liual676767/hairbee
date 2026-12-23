@@ -27,6 +27,10 @@ class Analysis(Base):
     """一次完整的发质分析任务。state 字段由显式状态机驱动。"""
 
     __tablename__ = "analyses"
+    __table_args__ = (
+        Index("ix_analyses_created_at", "created_at"),
+        Index("ix_analyses_state_updated_at", "state", "updated_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     nickname: Mapped[str] = mapped_column(String(60), default="")
@@ -137,6 +141,8 @@ class AICall(Base):
     __table_args__ = (
         Index("ix_ai_calls_analysis_created", "analysis_id", "created_at"),
         Index("ix_ai_calls_modality_status", "modality", "status"),
+        Index("ix_ai_calls_created_at", "created_at"),
+        Index("ix_ai_calls_analysis_status", "analysis_id", "status"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -185,6 +191,7 @@ class StateEvent(Base):
 
 class Report(Base):
     __tablename__ = "reports"
+    __table_args__ = (Index("ix_reports_created_at", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     analysis_id: Mapped[str] = mapped_column(

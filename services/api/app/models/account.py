@@ -17,6 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -175,6 +176,11 @@ class UserConsent(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "consent_type", "version", name="uq_user_consent_type_version"),
         Index("ix_user_consents_user_type", "user_id", "consent_type"),
+        Index(
+            "ix_user_consents_granted_active",
+            "granted",
+            postgresql_where=text("granted = true AND revoked_at IS NULL"),
+        ),
     )
 
 

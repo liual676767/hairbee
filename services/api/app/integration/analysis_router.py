@@ -95,6 +95,9 @@ def build_analysis_router() -> APIRouter:
 
     @router.post("", status_code=201, summary="创建分析任务并绑定到当前账号")
     def create(payload: AnalysisCreate, request: Request, ctx=Depends(require_auth)):
+        from app.integration.ai_access import assert_sensitive_consent
+
+        assert_sensitive_consent(ctx.user.id)
         snapshot = ai_create(payload, request)
         _link(snapshot["id"], ctx.user.id)
         return snapshot
@@ -129,6 +132,9 @@ def build_analysis_router() -> APIRouter:
         file: UploadFile = File(...),
         ctx=Depends(require_auth),
     ):
+        from app.integration.ai_access import assert_sensitive_consent
+
+        assert_sensitive_consent(ctx.user.id)
         _owned(analysis_id, ctx.user.id)
         return await ai_upload(analysis_id, request, view_type, file)
 
@@ -144,6 +150,9 @@ def build_analysis_router() -> APIRouter:
 
     @router.post("/{analysis_id}/start", status_code=202, summary="启动分析（模型未配置时进入 blocked_config）")
     async def start(analysis_id: str, request: Request, ctx=Depends(require_auth)):
+        from app.integration.ai_access import assert_sensitive_consent
+
+        assert_sensitive_consent(ctx.user.id)
         _owned(analysis_id, ctx.user.id)
         return await ai_start(analysis_id, request)
 

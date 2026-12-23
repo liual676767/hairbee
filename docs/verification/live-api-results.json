@@ -1,0 +1,186 @@
+{
+  "executed_at": "2026-12-23T11:59:05.136446+00:00",
+  "mode": "live_http_loopback_with_local_stub_models",
+  "note": "模型已配置进程使用本地 OpenAI 兼容测试桩（tests/stub_provider_server.py）验证真实 HTTP 链路；未配置进程显式清空密钥，验证 blocked_config 不伪造结果。两者都不是真实厂商模型 API。",
+  "database": {
+    "name": "hairbee_live_verify",
+    "server": "PostgreSQL + pgvector (embedded local instance)"
+  },
+  "redis_url": "redis://127.0.0.1:6380/3",
+  "scenarios": {
+    "configured_full_chain": {
+      "scenario": "configured_full_chain_with_local_stub_models",
+      "passed": true,
+      "base_url": "http://127.0.0.1:18282",
+      "analysis_id": "16af6de6-5cc5-4257-aab6-00d32f353394",
+      "observed_progress": [
+        {
+          "state": "planning",
+          "percent": 42
+        },
+        {
+          "state": "vision_analysis",
+          "percent": 56
+        },
+        {
+          "state": "profile_building",
+          "percent": 70
+        },
+        {
+          "state": "recommending",
+          "percent": 82
+        },
+        {
+          "state": "content_generating",
+          "percent": 93
+        },
+        {
+          "state": "completed",
+          "percent": 100
+        }
+      ],
+      "final_state": "completed",
+      "final_percent": 100,
+      "report_id": "69d8b292-3e4e-4105-872f-2ee95a227221",
+      "report_status": "final",
+      "report_version": 1,
+      "markdown_chars": 3379,
+      "seven_day_plan_days": 7,
+      "agents": [
+        {
+          "agent": "OrchestratorAgent",
+          "status": "success",
+          "latency_ms": 652,
+          "model": "deepseek-v4-flash"
+        },
+        {
+          "agent": "VisionAgent",
+          "status": "success",
+          "latency_ms": 267,
+          "model": "qwen-vl-max"
+        },
+        {
+          "agent": "HairProfileAgent",
+          "status": "success",
+          "latency_ms": 248,
+          "model": "deepseek-v4-flash"
+        },
+        {
+          "agent": "RecommendationAgent",
+          "status": "success",
+          "latency_ms": 248,
+          "model": "deepseek-v4-flash"
+        },
+        {
+          "agent": "ContentAgent",
+          "status": "success",
+          "latency_ms": 278,
+          "model": "deepseek-v4-flash"
+        }
+      ],
+      "retrieval": {
+        "mode": "embedding",
+        "sources": [
+          "warning-signs",
+          "hair-loss-daily",
+          "oily-scalp",
+          "nutrition-hair"
+        ]
+      },
+      "ai_calls": {
+        "count": 8,
+        "success": 8,
+        "total_tokens": 2916,
+        "cost_cny": 0.013158
+      },
+      "state_events": [
+        "draft->draft",
+        "draft->photos_ready",
+        "photos_ready->ready",
+        "ready->queued",
+        "queued->planning",
+        "planning->vision_analysis",
+        "vision_analysis->profile_building",
+        "profile_building->recommending",
+        "recommending->content_generating",
+        "content_generating->completed"
+      ],
+      "stub_provider_requests": 8,
+      "stub_provider_models": [
+        "deepseek-v4-flash",
+        "qwen-vl-max",
+        "text-embedding-v3"
+      ]
+    },
+    "unconfigured_blocks": {
+      "scenario": "unconfigured_external_models_must_block",
+      "passed": true,
+      "base_url": "http://127.0.0.1:18283",
+      "analysis_id": "e5a6901f-b5af-49f5-a5c5-bfeade4d2784",
+      "final_state": "blocked_config",
+      "missing_services": [
+        "text",
+        "vision"
+      ],
+      "missing_service_labels": [
+        "DeepSeek 文本模型",
+        "独立视觉理解模型"
+      ],
+      "progress_steps": [
+        {
+          "key": "upload",
+          "status": "done"
+        },
+        {
+          "key": "questionnaire",
+          "status": "done"
+        },
+        {
+          "key": "planning",
+          "status": "blocked"
+        },
+        {
+          "key": "vision",
+          "status": "pending"
+        },
+        {
+          "key": "profile",
+          "status": "pending"
+        },
+        {
+          "key": "recommendation",
+          "status": "pending"
+        },
+        {
+          "key": "content",
+          "status": "pending"
+        },
+        {
+          "key": "report",
+          "status": "pending"
+        }
+      ],
+      "runs_count": 0,
+      "ai_calls_count": 0,
+      "report_http_status": 409
+    }
+  },
+  "external_providers": {
+    "deepseek_v4_flash": {
+      "env": "DEEPSEEK_API_KEY",
+      "configured_in_environment": false,
+      "status": "待接入（本环境未配置真实密钥）"
+    },
+    "qwen_vl_max": {
+      "env": "VISION_API_KEY",
+      "configured_in_environment": false,
+      "status": "待接入（本环境未配置真实密钥）"
+    },
+    "text_embedding_v3": {
+      "env": "EMBEDDING_API_KEY",
+      "configured_in_environment": false,
+      "status": "待接入（本环境未配置真实密钥）"
+    }
+  },
+  "passed": true
+}

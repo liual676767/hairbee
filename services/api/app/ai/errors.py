@@ -103,3 +103,13 @@ class AIEmbeddingError(AIError):
 
     def __init__(self, message: str = "Embedding 服务返回了无效向量", **kwargs: Any):
         super().__init__(message, **kwargs)
+
+
+class AIBudgetExceededError(AIError):
+    """单次分析或单次调用的费用 / 调用次数预算已用尽，后续模型调用被中止。"""
+
+    code = "AI_BUDGET_EXCEEDED"
+    retryable = False
+
+    def __init__(self, message: str = "本次分析已达到 AI 费用或调用次数预算上限，已停止后续模型调用", **kwargs: Any):
+        super().__init__(message, **kwargs)

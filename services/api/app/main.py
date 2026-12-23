@@ -126,6 +126,12 @@ def create_app(
 
     logger.info("构建统一应用 modules=%s", ",".join(selected))
     hooks: dict[str, list[Any]] = {"startup": [], "shutdown": []}
+    # 第十一阶段：正式环境关闭交互式 API 文档，避免公开暴露全部接口与参数结构
+    _docs_enabled = True
+    if "foundation" in selected:
+        from app.core.config import settings as _doc_settings_probe
+
+        _docs_enabled = not _doc_settings_probe.is_production
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -141,9 +147,9 @@ def create_app(
         title="发小蜜 HairBee API（统一入口）",
         version=UNIFIED_VERSION,
         description=DESCRIPTION,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if _docs_enabled else None,
+        redoc_url="/redoc" if _docs_enabled else None,
+        openapi_url="/openapi.json" if _docs_enabled else None,
         lifespan=lifespan,
     )
     app.state.modules = selected
@@ -206,16 +212,22 @@ def create_app(
 
         @app.get("/health/ready", tags=["健康检查"], summary="就绪检查（数据库/pgvector/Redis）")
         async def health_ready() -> JSONResponse:
+            import asyncio
+
             from sqlalchemy import text as sa_text
 
             checks: dict[str, dict] = {}
             overall_ok = True
             try:
-                async with AsyncSessionLocal() as session:
-                    await session.execute(sa_text("SELECT 1"))
-                    vector_version = await session.scalar(
-                        sa_text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
-                    )
+                async def _probe_db() -> Any:
+                    async with AsyncSessionLocal() as session:
+                        await session.execute(sa_text("SELECT 1"))
+                        return await session.scalar(
+                            sa_text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+                        )
+
+                # 第十一阶段：健康探测必须有界超时，数据库半死时不能拖死探针本身
+                vector_version = await asyncio.wait_for(_probe_db(), timeout=5.0)
                 checks["database"] = {"ok": True, "engine": "PostgreSQL"}
                 checks["pgvector"] = {"ok": bool(vector_version), "version": vector_version}
                 if not vector_version:
@@ -226,12 +238,15 @@ def create_app(
 
             from app.core.redis_client import ping_redis
 
-            redis_ok = await ping_redis()
+            redis_ok = False
+            try:
+                redis_ok = await asyncio.wait_for(ping_redis(), timeout=2.0)
+            except Exception:  # noqa: BLE001 - Redis 仅作缓存/限流/锁，降级不应摘除可服务的实例
+                redis_ok = False
             checks["redis"] = {"ok": redis_ok, "message": "PONG" if redis_ok else "连接失败"}
-            if not redis_ok:
-                overall_ok = False
 
-            body = {"status": "ok" if overall_ok else "degraded", "checks": checks, "modules": list(selected)}
+            status = "ok" if (overall_ok and redis_ok) else ("degraded" if overall_ok else "down")
+            body = {"status": status, "checks": checks, "modules": list(selected)}
             return JSONResponse(status_code=200 if overall_ok else 503, content=body)
 
     # ----------------------------- 第三阶段 -----------------------------
@@ -248,6 +263,9 @@ def create_app(
             runtime = Runtime(ai_settings, http_transport=http_transport)
             _app.state.runtime = runtime
             _app.state.ai_runtime = runtime
+            from app.integration.account_purge import register_runtime
+
+            register_runtime(runtime)
             await runtime.startup()
 
         async def _ai_shutdown(_app: FastAPI) -> None:
@@ -261,12 +279,20 @@ def create_app(
         from app.api.router import router as ai_router
 
         app.include_router(ai_router)
+        if "foundation" in selected:
+            # 第十一阶段：统一入口下 AI 分析接口必须登录且按归属校验；
+            # 单模块 AI 部署（无 foundation）保持第三阶段匿名会话契约。
+            app.state.ai_require_auth = True
 
     # ----------------------------- 第四阶段 -----------------------------
     if "recommendation" in selected:
         from app.recommendation.api import router as recommendation_router
 
         app.include_router(recommendation_router)
+        if "foundation" in selected:
+            # 第十一阶段：统一入口下推荐/反馈接口必须登录，且 user_key 绑定为登录用户 ID，
+            # 防止匿名 user_key 被客户端伪造后越权读他人推荐/反馈或冒名写入。
+            app.state.reco_require_identity = True
 
     # ----------------------------- 第五阶段 -----------------------------
     if "user_center" in selected:
@@ -319,6 +345,37 @@ def create_app(
             hooks["startup"].append(_analysis_links_startup)
             app.include_router(build_analysis_router(), prefix="/api/v1")
 
+    # 第七阶段：OPC 智能运营中心（Vue3 管理后台 API）
+    if "foundation" in selected and "user_center" in selected and "recommendation" in selected:
+        from sqlalchemy import create_engine
+
+        from app.integration.env import resolve_database_urls
+        from app.ops.insights import InsightsService
+        from app.ops.router import configure as configure_ops_router
+        from app.ops.router import router as ops_router
+        from app.ops.schema import ensure_ops_schema
+        from app.ops.service import OpsService
+
+        _ops_sync_url, _ = resolve_database_urls()
+        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=4, max_overflow=6, future=True)
+        ops_service = OpsService(ops_engine)
+        ops_insights = InsightsService(ops_engine)
+
+        async def _ops_startup(_app: FastAPI) -> None:
+            from starlette.concurrency import run_in_threadpool
+
+            await run_in_threadpool(ensure_ops_schema, ops_engine)
+            configure_ops_router(ops_service, ops_insights)
+            _app.state.ops_service = ops_service
+            _app.state.ops_insights = ops_insights
+
+        async def _ops_shutdown(_app: FastAPI) -> None:
+            ops_engine.dispose()
+
+        hooks["startup"].append(_ops_startup)
+        hooks["shutdown"].append(_ops_shutdown)
+        app.include_router(ops_router, prefix="/api/v1")
+
     # ----------------------------- CORS（最外层） -----------------------------
     cors_origins: list[str]
     if "foundation" in selected:
@@ -329,10 +386,13 @@ def create_app(
         cors_origins = app.state.settings.cors_origin_list
     else:
         cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+    # 第十一阶段：浏览器禁止 `Access-Control-Allow-Origin: *` 与 credentials 同用；
+    # 若配置为通配符则关闭 credentials，避免任意站点携带凭据跨域读取。
+    _allow_credentials = "*" not in cors_origins
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        allow_credentials=True,
+        allow_credentials=_allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["X-Request-ID", "X-Request-Id"],
@@ -349,6 +409,9 @@ def create_app(
         )
     )
     _mount_spa(app, uc_dist, prefix="/user-center", name="uc-web")
+
+    ops_dist = Path(os.getenv("HAIRBEE_OPS_WEB_DIST", str(PROJECT_ROOT / "apps" / "web-admin" / "dist")))
+    _mount_spa(app, ops_dist, prefix="/admin", name="ops-web")
 
     dist = web_dist if web_dist is not None else Path(os.getenv("HAIRBEE_WEB_DIST", str(PROJECT_ROOT / "apps" / "web" / "dist")))
     _mount_spa(app, dist)

@@ -115,24 +115,77 @@ def derive_metrics(report: dict[str, Any]) -> dict[str, Any]:
     return {"metrics": ordered, "overall_score": overall, "assumptions": assumptions}
 
 
+def _text(value: Any) -> str:
+    return str(value).strip() if value is not None else ""
+
+
+def _join_list(value: Any, sep: str = "；") -> str:
+    if isinstance(value, (list, tuple)):
+        return sep.join(_text(x) for x in value if _text(x))
+    return _text(value)
+
+
 def derive_recommendations(report: dict[str, Any]) -> list[dict[str, str]]:
-    """把第三阶段 ``recommendations`` 压成第五阶段可直接展示的 ``[{title, content}]``。"""
+    """把第三阶段 ``recommendations`` 压成第五阶段可直接展示的 ``[{title, content}]``。
+
+    第三阶段真实结构（见 ``app/services/reports.py::render_markdown``）：
+    ``routine[]`` 为 ``{order,title,how_to[],timing,frequency,cautions[]}``，
+    ``ingredient_guidance[]`` 为 ``{goal,note,look_for[],avoid_or_limit[]}``，
+    另有 ``lifestyle_habits[]`` / ``avoid_list[]``。旧的 ``{detail/description}``
+    ``{ingredient/reason}`` 扁平字段仍作为兜底兼容，避免历史报告投影为空。
+    """
     recs = report.get("recommendations") or {}
+    if not isinstance(recs, dict):
+        return []
     items: list[dict[str, str]] = []
     for step in recs.get("routine") or []:
         if not isinstance(step, dict):
             continue
-        title = str(step.get("title") or step.get("action") or "护理步骤").strip()
-        content = str(step.get("detail") or step.get("description") or "").strip()
+        title = _text(step.get("title")) or _text(step.get("action")) or "护理步骤"
+        parts: list[str] = []
+        how_to = _join_list(step.get("how_to"))
+        legacy = _text(step.get("detail")) or _text(step.get("description"))
+        if how_to:
+            parts.append(how_to)
+        elif legacy:
+            parts.append(legacy)
+        timing = _text(step.get("timing"))
+        frequency = _text(step.get("frequency"))
+        meta = "，".join(x for x in (timing, frequency) if x)
+        if meta:
+            parts.append(f"（{meta}）")
+        cautions = _join_list(step.get("cautions"))
+        if cautions:
+            parts.append(f"注意：{cautions}")
+        content = " ".join(parts).strip()
         if content:
-            items.append({"title": title, "content": content})
+            items.append({"title": title[:60], "content": content[:500]})
     for guidance in recs.get("ingredient_guidance") or []:
         if not isinstance(guidance, dict):
             continue
-        name = str(guidance.get("ingredient") or guidance.get("name") or "成分建议").strip()
-        content = str(guidance.get("reason") or guidance.get("guidance") or "").strip()
+        title = (_text(guidance.get("goal")) or _text(guidance.get("ingredient"))
+                 or _text(guidance.get("name")) or "成分建议")
+        parts = []
+        note = _text(guidance.get("note")) or _text(guidance.get("reason")) or _text(guidance.get("guidance"))
+        if note:
+            parts.append(note)
+        look_for = _join_list(guidance.get("look_for"), "、")
+        if look_for:
+            parts.append(f"可关注成分：{look_for}")
+        avoid = _join_list(guidance.get("avoid_or_limit"), "、")
+        if avoid:
+            parts.append(f"避免/限制：{avoid}")
+        content = "；".join(parts).strip()
         if content:
-            items.append({"title": name, "content": content})
+            items.append({"title": title[:60], "content": content[:500]})
+    for habit in recs.get("lifestyle_habits") or []:
+        text = _text(habit)
+        if text:
+            items.append({"title": "生活习惯", "content": text[:500]})
+    for avoid in recs.get("avoid_list") or []:
+        text = _text(avoid)
+        if text:
+            items.append({"title": "需要避免", "content": text[:500]})
     return items[:12]
 
 

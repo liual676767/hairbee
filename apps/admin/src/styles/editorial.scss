@@ -1,0 +1,1054 @@
+/* HairBee Operations Atelier — Stage IX editorial layer.
+   Loaded after Element Plus and view styles; only visual rules live here. */
+
+body {
+  background: #FAF6F2;
+  color: var(--hb-text);
+  text-rendering: optimizeLegibility;
+}
+
+.admin-layout {
+  background: #FAF6F2;
+}
+
+.admin-layout .admin-aside {
+  width: 240px !important;
+  background: #292421;
+  color: #FFF9F5;
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.admin-layout .brand {
+  gap: 11px;
+  padding: 24px 18px 20px;
+}
+
+.admin-layout .brand__logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #FFF4E7;
+  box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.5);
+}
+
+.admin-layout .brand__name {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #FFF9F5;
+}
+
+.admin-layout .brand__sub {
+  margin-top: 3px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #A9988E;
+}
+
+.admin-layout .admin-menu.el-menu {
+  background: transparent !important;
+  border-right: 0;
+  padding: 8px 12px 4px;
+}
+
+.admin-layout .admin-menu .el-menu-item {
+  height: 43px;
+  line-height: 43px;
+  margin-bottom: 3px;
+  padding-left: 14px !important;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #CABCB4 !important;
+  background: transparent !important;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.admin-layout .admin-menu .el-menu-item:hover {
+  color: #FFF9F5 !important;
+  background: rgba(255, 249, 245, 0.06) !important;
+}
+
+.admin-layout .admin-menu .el-menu-item.is-active {
+  color: #FFF9F5 !important;
+  background: rgba(239, 98, 125, 0.17) !important;
+  box-shadow: inset 2px 0 0 #EF627D;
+  font-weight: 600;
+}
+
+.admin-layout .admin-menu .el-menu-item.is-disabled {
+  opacity: 0.42;
+}
+
+.admin-layout .admin-menu .menu-group {
+  padding: 25px 12px 8px;
+  color: #84736B;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+.admin-layout .admin-menu .menu-pending {
+  border-radius: 5px;
+  background: rgba(255, 249, 245, 0.06);
+  color: #9F8F86;
+  font-size: 9px;
+  padding: 1px 5px;
+}
+
+.admin-layout .aside-foot {
+  padding: 16px 20px 20px;
+  border-top: 1px solid rgba(255, 249, 245, 0.08);
+  color: #86756D;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-layout .admin-header {
+  height: 72px;
+  padding: 0 32px;
+  background: #FFF9F5;
+  border-bottom: 1px solid #EFE4DC;
+}
+
+.admin-layout .header-title {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #292421;
+}
+
+.admin-layout .header-left .muted {
+  color: #A09087;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.admin-layout .header-icon {
+  border-radius: 10px;
+  background: #FBF2EC;
+  color: #816E63;
+}
+
+.admin-layout .admin-user:hover {
+  background: #FBF2EC;
+}
+
+.admin-layout .admin-main {
+  padding: 28px 32px 44px;
+  background: #FAF6F2;
+}
+
+.admin-layout .el-tag {
+  border-radius: 6px;
+  font-size: 10px;
+  padding: 0 7px;
+}
+
+.el-button {
+  border-radius: 10px;
+  font-size: 12px;
+  --el-button-hover-bg-color: #FFF3F1;
+  --el-button-hover-border-color: #EFB8C1;
+  --el-button-hover-text-color: #C84262;
+}
+
+.el-button--primary {
+  --el-button-bg-color: #EF627D;
+  --el-button-border-color: #EF627D;
+  --el-button-hover-bg-color: #C84262;
+  --el-button-hover-border-color: #C84262;
+  --el-button-active-bg-color: #B83C5A;
+  --el-button-active-border-color: #B83C5A;
+  box-shadow: 0 6px 12px -9px rgba(200, 66, 98, 0.5);
+}
+
+.el-input__wrapper,
+.el-select__wrapper {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #E8DBD3 inset;
+  background: #FFFCFA;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px #DDB6B3 inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px #EF627D inset !important;
+}
+
+.el-radio-button__inner {
+  background: #FFFCFA;
+  border-color: #E8DBD3;
+  color: #6F6059;
+  font-size: 12px;
+}
+
+.el-radio-button:first-child .el-radio-button__inner {
+  border-radius: 9px 0 0 9px;
+}
+
+.el-radio-button:last-child .el-radio-button__inner {
+  border-radius: 0 9px 9px 0;
+}
+
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: #EF627D;
+  border-color: #EF627D;
+  color: #FFFFFF;
+  box-shadow: -1px 0 0 0 #EF627D;
+}
+
+.el-table {
+  --el-table-header-bg-color: #FFF9F5;
+  --el-table-border-color: #F2E8E1;
+  --el-table-row-hover-bg-color: #FFF8F3;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.el-table th.el-table__cell {
+  font-size: 11px;
+  font-weight: 600;
+  color: #76675F;
+  letter-spacing: 0.02em;
+  padding: 10px 0;
+}
+
+.el-table td.el-table__cell {
+  padding: 11px 0;
+  color: #544843;
+}
+
+.el-table .el-table__inner-wrapper::before {
+  display: none;
+}
+
+.admin-main .page-card {
+  background: #FFFFFF;
+  border: 1px solid #F0E6DF;
+  border-radius: 20px;
+  box-shadow: 0 12px 30px -27px rgba(72, 42, 37, 0.34);
+  padding: 22px 24px;
+}
+
+.admin-main .page-title {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: #292421;
+}
+
+.admin-main .page-subtitle {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #8B7C74;
+}
+
+.admin-main .section-title {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #292421;
+}
+
+.admin-main .muted {
+  color: #93857D;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Operations dashboard */
+.admin-main .dashboard {
+  gap: 18px;
+}
+
+.admin-main .dashboard .toolbar {
+  padding: 2px 2px 4px;
+  align-items: center;
+}
+
+.admin-main .dashboard .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0;
+  background: #EFE4DC;
+  border: 1px solid #EFE4DC;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px -27px rgba(72, 42, 37, 0.34);
+}
+
+.admin-main .dashboard .stat-card {
+  padding: 18px 22px 17px;
+  border: 0;
+  border-radius: 0;
+  background: #FFFFFF;
+  box-shadow: none;
+  gap: 5px;
+}
+
+.admin-main .dashboard .stat-card:first-child {
+  grid-column: span 2;
+  background: #C84262;
+  padding: 22px 26px;
+  justify-content: center;
+}
+
+.admin-main .dashboard .stat-card:nth-child(6) {
+  background: #FEF5DD;
+}
+
+.admin-main .dashboard .stat-card:last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 14px;
+  padding: 12px 22px;
+  background: #FFFCFA;
+}
+
+.admin-main .dashboard .stat-card:last-child .stat-card__value {
+  order: 2;
+  font-size: 21px;
+}
+
+.admin-main .dashboard .stat-card:last-child .stat-card__note {
+  order: 3;
+  margin-left: auto;
+}
+
+.admin-main .dashboard .stat-card--rose,
+.admin-main .dashboard .stat-card--gold {
+  border: 0;
+}
+
+.admin-main .dashboard .stat-card:first-child .stat-card__label {
+  color: rgba(255, 249, 245, 0.76);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.admin-main .dashboard .stat-card:first-child .stat-card__value {
+  color: #FFF9F5;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.admin-main .dashboard .stat-card:first-child .stat-card__note {
+  color: rgba(255, 249, 245, 0.64);
+  font-size: 10px;
+}
+
+.admin-main .dashboard .stat-card__label {
+  font-size: 11px;
+  color: #80716A;
+  letter-spacing: 0.03em;
+}
+
+.admin-main .dashboard .stat-card__value {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 31px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #292421;
+}
+
+.admin-main .dashboard .stat-card__note {
+  font-size: 10px;
+  color: #9C8D85;
+}
+
+.admin-main .dashboard .main-grid,
+.admin-main .dashboard .second-grid {
+  gap: 18px;
+}
+
+.admin-main .dashboard .chart-card {
+  padding-bottom: 10px;
+}
+
+.admin-main .dashboard .system-row {
+  border-bottom-color: #F3EAE3;
+  padding: 10px 0;
+  color: #6F6059;
+  font-size: 12px;
+}
+
+.admin-main .dashboard .module-row {
+  border-bottom-color: #F3EAE3;
+  padding: 9px 0;
+}
+
+.admin-main .dashboard .module-row__name {
+  font-size: 12px;
+}
+
+.admin-main .dashboard .module-row__note {
+  font-size: 10px;
+}
+
+.admin-main .dashboard .pending-card {
+  background: #FFFCFA;
+  border: 1px solid #F5E9E1;
+  box-shadow: none;
+}
+
+.admin-main .dashboard .pending-card .section-title {
+  font-family: var(--hb-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.admin-main .dashboard .pending-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #FBF4EE;
+  font-size: 11px;
+  color: #6F5F57;
+}
+
+/* Users */
+.admin-main .users-page .page-head {
+  padding: 2px 2px 4px;
+}
+
+.admin-main .users-page .filter-card {
+  padding: 16px 20px 2px;
+  background: #FFFCFA;
+}
+
+.admin-main .users-page .filter-card .el-form-item {
+  margin-bottom: 14px;
+  margin-right: 16px;
+}
+
+.admin-main .users-page .filter-card .el-form-item__label {
+  font-size: 11px;
+  color: #7D6E66;
+}
+
+/* System */
+.admin-main .system-page .page-head {
+  padding: 2px 2px 4px;
+}
+
+.admin-main .system-page .page-card {
+  background: #FFFFFF;
+}
+
+/* Login — an editorial brand cover, not a generic form split. */
+.login-page .login-brand {
+  flex: 1.08;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 64px 7vw;
+  background: #C84262 !important;
+  overflow: hidden;
+}
+
+.login-page .login-brand::after {
+  display: none;
+}
+
+.login-page .login-brand::before {
+  content: "H";
+  position: absolute;
+  right: -24px;
+  bottom: -205px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 600px;
+  line-height: 1;
+  font-weight: 400;
+  color: rgba(255, 249, 245, 0.06);
+  pointer-events: none;
+}
+
+.login-page .login-brand__content {
+  max-width: 500px;
+}
+
+.login-page .login-brand__bee {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  box-shadow: 0 16px 30px -18px rgba(41, 36, 33, 0.45);
+}
+
+.login-page .login-brand .login-brand__name {
+  margin-top: 24px;
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 58px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+  color: #FFF9F5 !important;
+}
+
+.login-page .login-brand .login-brand__en {
+  margin-top: 14px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: #F8D7A6 !important;
+  font-weight: 500;
+}
+
+.login-page .login-brand .login-brand__slogan {
+  margin-top: 42px;
+  max-width: 340px;
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.03em;
+  color: #FFF9F5 !important;
+}
+
+.login-page .login-brand .login-brand__points {
+  margin-top: 38px;
+  max-width: 410px;
+  gap: 0;
+  border-top: 1px solid rgba(255, 249, 245, 0.22);
+}
+
+.login-page .login-brand .login-brand__points li {
+  padding: 13px 0 13px 20px;
+  border-bottom: 1px solid rgba(255, 249, 245, 0.16);
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(255, 249, 245, 0.8) !important;
+}
+
+.login-page .login-brand .login-brand__points li::before {
+  top: 20px;
+  width: 5px;
+  height: 5px;
+  background: #F3B84B;
+}
+
+.login-page .login-panel {
+  flex: 1;
+  padding: 48px;
+  background: #FFF9F5 !important;
+}
+
+.login-page .login-card {
+  max-width: 392px;
+}
+
+.login-page .login-card::before {
+  content: "HAIRBEE · ADMINISTRATION";
+  display: block;
+  margin-bottom: 12px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #C84262;
+}
+
+.login-page .login-card__title {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 33px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #292421;
+}
+
+.login-page .login-card__sub {
+  margin: 12px 0 30px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #8B7C74;
+}
+
+.login-page .el-form-item__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52453F;
+  margin-bottom: 3px;
+}
+
+.login-page .login-submit {
+  height: 48px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.login-page .login-card__foot {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #F0E6DF;
+  font-size: 10px;
+  color: #A89991;
+}
+
+.login-page .login-mobile-brand {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .admin-layout .admin-main {
+    padding: 22px 22px 36px;
+  }
+  .admin-layout .admin-header {
+    padding: 0 22px;
+  }
+  .admin-main .dashboard .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-layout .admin-aside {
+    width: 76px !important;
+  }
+  .admin-main .dashboard .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    flex-direction: column;
+    background: #FFF9F5 !important;
+  }
+  .login-page .login-brand {
+    display: none;
+  }
+  .login-page .login-panel {
+    padding: 36px 24px;
+    align-items: flex-start;
+    background: #FFF9F5 !important;
+  }
+  .login-page .login-card {
+    max-width: 420px;
+    margin: 8vh auto 0;
+  }
+  .login-page .login-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 38px;
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #292421;
+  }
+  .login-page .login-mobile-brand img {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #FFF1E5;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-layout .admin-main {
+    padding: 18px 14px 30px;
+  }
+  .admin-layout .admin-header {
+    padding: 0 14px;
+  }
+  .admin-layout .admin-user__text,
+  .admin-layout .header-left .muted {
+    display: none;
+  }
+  .admin-main .page-card {
+    padding: 18px 15px;
+    border-radius: 16px;
+  }
+  .admin-main .page-title {
+    font-size: 25px;
+  }
+  .admin-main .dashboard .stat-card:first-child {
+    padding: 17px 18px;
+  }
+  .admin-main .dashboard .stat-card:first-child .stat-card__value {
+    font-size: 36px;
+  }
+  .admin-main .dashboard .stat-card {
+    padding: 15px 16px;
+  }
+  .admin-main .dashboard .stat-card__value {
+    font-size: 26px;
+  }
+  .admin-main .dashboard .toolbar__right {
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Small-screen operations desk ───────────────────────────────────────
+   A narrow phone gets the same promise as the desktop: a calm icon rail,
+   one clean header line, readable ledgers, and forms that never leave
+   their card. Tables remain genuinely swipeable instead of squeezing
+   every column into an unreadable strip. */
+@media (max-width: 760px) {
+  .admin-layout .admin-aside {
+    width: 60px !important;
+    flex: 0 0 60px;
+  }
+
+  .admin-layout .brand {
+    justify-content: center;
+    padding: 14px 8px !important;
+  }
+
+  .admin-layout .brand__logo {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+  }
+
+  .admin-layout .admin-menu.el-menu {
+    padding: 10px 8px !important;
+  }
+
+  .admin-layout .admin-menu .el-menu-item {
+    justify-content: center;
+    height: 42px !important;
+    line-height: 42px !important;
+    padding: 0 !important;
+    margin-bottom: 6px !important;
+    border-radius: 10px !important;
+    font-size: 18px;
+  }
+
+  .admin-layout .admin-menu .el-menu-item.is-disabled,
+  .admin-layout .admin-menu .menu-group {
+    display: none !important;
+  }
+
+  .admin-layout .admin-right {
+    min-width: 0;
+    width: calc(100vw - 60px);
+  }
+
+  .admin-layout .admin-header {
+    height: 58px !important;
+    padding: 0 16px !important;
+    gap: 8px;
+  }
+
+  .admin-layout .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .admin-layout .header-title {
+    font-size: 16px !important;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-layout .header-right {
+    flex: 0 0 auto;
+    gap: 8px !important;
+  }
+
+  .admin-layout .header-right > .el-tag,
+  .admin-layout .header-left .muted,
+  .admin-layout .admin-user__text {
+    display: none !important;
+  }
+
+  .admin-layout .header-icon,
+  .admin-layout .admin-user__avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .admin-layout .admin-user {
+    padding: 2px !important;
+  }
+
+  .admin-layout .admin-main {
+    padding: 16px 12px 30px !important;
+  }
+
+  .admin-main .page-title {
+    font-size: 25px;
+    line-height: 1.3;
+  }
+
+  .admin-main .page-card {
+    padding: 17px 15px;
+    border-radius: 17px;
+  }
+
+  /* Dashboard: keep the editorial ledger, lose cramped labels. */
+  .admin-main .dashboard {
+    gap: 14px;
+  }
+
+  .admin-main .dashboard .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 17px;
+  }
+
+  .admin-main .dashboard .stat-card {
+    min-width: 0;
+    padding: 15px 15px 14px !important;
+  }
+
+  .admin-main .dashboard .stat-card:first-child {
+    padding: 18px 18px 16px !important;
+  }
+
+  .admin-main .dashboard .stat-card:last-child {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 12px 15px !important;
+  }
+
+  .admin-main .dashboard .stat-card:last-child .stat-card__label {
+    white-space: nowrap;
+  }
+
+  .admin-main .dashboard .stat-card:last-child .stat-card__note {
+    margin-left: 0 !important;
+    text-align: right;
+    font-size: 9px !important;
+    line-height: 1.5;
+  }
+
+  .admin-main .dashboard .stat-card__note {
+    font-size: 10px;
+    line-height: 1.55;
+  }
+
+  .admin-main .dashboard .toolbar {
+    gap: 10px;
+  }
+
+  .admin-main .dashboard .chart {
+    height: 250px;
+  }
+
+  .admin-main .dashboard .system-row {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .admin-main .dashboard .system-row > span:first-child {
+    white-space: nowrap;
+  }
+
+  /* Users: one field per line, comfortable controls, swipeable records. */
+  .admin-main .users-page .page-head,
+  .admin-main .system-page .page-head {
+    gap: 10px;
+  }
+
+  .admin-main .users-page .filter-card {
+    padding: 16px 15px 6px !important;
+  }
+
+  .admin-main .users-page .filter-card .el-form {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .admin-main .users-page .filter-card .el-form-item {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    width: 100%;
+    margin: 0 0 12px !important;
+  }
+
+  .admin-main .users-page .filter-card .el-form-item__label {
+    justify-content: flex-start;
+    width: 100% !important;
+    height: auto !important;
+    line-height: 1.6 !important;
+    margin-bottom: 4px;
+    text-align: left !important;
+  }
+
+  .admin-main .users-page .filter-card .el-form-item__content {
+    flex: none;
+    width: 100% !important;
+    min-width: 0;
+    margin-left: 0 !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-main .users-page .filter-card .el-input,
+  .admin-main .users-page .filter-card .el-select {
+    width: 100% !important;
+  }
+
+  .admin-main .users-page .filter-card .el-form-item:last-child .el-form-item__content {
+    flex-wrap: nowrap;
+  }
+
+  .admin-main .users-page .filter-card .el-button + .el-button {
+    margin-left: 0;
+  }
+
+  .admin-main .users-page .table-card {
+    padding: 8px 12px 14px !important;
+    overflow: hidden;
+  }
+
+  .admin-main .page-card:has(.el-table)::after {
+    content: "左右滑动表格查看完整字段";
+    display: block;
+    padding: 8px 2px 0;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    color: #9A8A82;
+  }
+
+  /* On a phone the operation cell scrolls with the record instead of
+     floating over the nickname column. */
+  .admin-main .users-page .el-table .el-table-fixed-column--right {
+    position: static !important;
+    right: auto !important;
+  }
+
+  .el-drawer {
+    max-width: 100vw;
+  }
+
+  .admin-main .users-page .pager {
+    justify-content: flex-start;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+
+  .admin-main .users-page .pager .el-pagination {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    justify-content: flex-start;
+    padding: 0;
+  }
+
+  .admin-main .users-page .pager .el-pagination__total {
+    display: none;
+  }
+
+  .admin-main .users-page .pager .el-pagination__sizes {
+    display: none;
+  }
+
+  .admin-main .users-page .pager .el-pagination .btn-prev,
+  .admin-main .users-page .pager .el-pagination .btn-next {
+    min-width: 28px;
+  }
+
+  /* Agents: the telemetry cards are already fluid; tighten the heading. */
+  .admin-main .agents-page .monitor-head {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 2px 0 4px;
+  }
+
+  .admin-main .agents-page .eyebrow {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .admin-main .agents-page .display-title {
+    font-size: 27px;
+  }
+
+  .admin-main .agents-page .page-subtitle {
+    font-size: 11px;
+  }
+
+  .admin-main .agents-page .channel-head h4,
+  .admin-main .agents-page .channel-head p {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  /* System: never break a field label into single characters. */
+  .admin-main .system-page .grid-two {
+    gap: 14px;
+  }
+
+  .admin-main .system-page .kv,
+  .admin-main .system-page .feature-row {
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .admin-main .system-page .kv > span:first-child,
+  .admin-main .system-page .feature-row > span:first-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .admin-main .system-page .kv strong {
+    min-width: 0;
+    text-align: right;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-main .system-page .feature-row .el-tag {
+    flex: 0 0 auto;
+    max-width: 58%;
+    height: auto;
+    white-space: normal;
+    line-height: 1.55;
+    text-align: right;
+  }
+
+  .admin-main .system-page .feature-row .el-tag .el-tag__content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 359px) {
+  .admin-main .users-page .filter-card .el-input__inner::placeholder {
+    font-size: 10.5px;
+  }
+
+  .admin-main .system-page .feature-row > span:first-child {
+    flex: 1;
+    min-width: 0;
+    white-space: normal !important;
+  }
+
+  .admin-main .system-page .feature-row .el-tag {
+    max-width: 48% !important;
+  }
+
+  .admin-main .system-page .kv strong {
+    font-size: 11px;
+  }
+
+  .admin-main .dashboard .stat-card:last-child .stat-card__note {
+    font-size: 8.5px !important;
+  }
+}

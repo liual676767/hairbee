@@ -5,7 +5,7 @@ import secrets
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -125,10 +125,14 @@ def _grant_welcome_coupon(session: Session, user_id: str) -> None:
     )
     if exists is not None:
         return
-    if template.stock <= 0:
+    # 第十一阶段：条件 UPDATE 原子扣减库存，避免并发注册时 Python 读改写造成超发
+    result = session.execute(
+        update(UCCouponTemplate)
+        .where(UCCouponTemplate.id == template.id, UCCouponTemplate.stock > 0)
+        .values(stock=UCCouponTemplate.stock - 1, claimed_count=UCCouponTemplate.claimed_count + 1)
+    )
+    if result.rowcount == 0:
         return
-    template.stock -= 1
-    template.claimed_count += 1
     now = utcnow()
     session.add(
         UCUserCoupon(

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import * as echarts from 'echarts'
+import * as echarts from 'echarts/core'
+import { BarChart, LineChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import type { EChartsType } from 'echarts/core'
 import { Refresh } from '@element-plus/icons-vue'
+
+// 第十一阶段：按需注册图表模块（仅柱状图/折线图 + 网格/图例/提示），替代全量 echarts（约 1MB）
+echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 import { ElMessage } from 'element-plus'
 import { fetchDashboardApi } from '@/api/dashboard'
 import type { DashboardOverview } from '@/types'
@@ -10,7 +17,7 @@ const loading = ref(false)
 const rangeDays = ref(7)
 const overview = ref<DashboardOverview | null>(null)
 const chartRef = ref<HTMLDivElement | null>(null)
-let chart: echarts.ECharts | null = null
+let chart: EChartsType | null = null
 
 const stats = computed(() => overview.value?.stats)
 
@@ -18,7 +25,7 @@ const statCards = computed(() => {
   const s = stats.value
   if (!s) return []
   return [
-    { label: '累计用户', value: s.total_users, note: '含演示账号，不含已注销统计口径见下', tone: 'rose' },
+    { label: '累计用户', value: s.total_users, note: '含演示账号与已注销账号', tone: 'rose' },
     { label: '正式用户', value: s.formal_users, note: '不含演示账号与已注销账号', tone: 'plain' },
     { label: '今日新增用户', value: s.today_new_users, note: '按北京时间自然日统计', tone: 'plain' },
     { label: '今日登录活跃', value: s.today_active_users, note: '正式用户最近一次登录在今日', tone: 'plain' },
@@ -30,11 +37,11 @@ const statCards = computed(() => {
 })
 
 const pendingMetrics = [
-  { name: 'AI 调用次数 / Token 消耗 / AI 调用成本', phase: '第二阶段' },
-  { name: '检测完成率 / 平均与 P90 分析耗时', phase: '第二阶段' },
-  { name: '商品点击次数 / 收藏次数 / 点击率', phase: '第二阶段' },
-  { name: '会员人数 / 养护打卡人数 / 用户留存', phase: '第四阶段' },
-  { name: '已核实佣金收入 / 会员收入', phase: '商业化阶段' }
+  { name: '用户与授权：按数据库真实记录统计', phase: '真实口径' },
+  { name: '模型调用与降级：见智能体监控中心', phase: '实时遥测' },
+  { name: '演示账号与正式用户分开统计', phase: '已隔离' },
+  { name: '最近登录按北京时间自然日聚合', phase: '北京时间' },
+  { name: '未发生的调用不填充模拟数值', phase: '不虚构' }
 ]
 
 function formatBeijing(value: string | null | undefined): string {
@@ -230,8 +237,8 @@ watch(rangeDays, () => load())
     </div>
 
     <div class="page-card pending-card">
-      <h3 class="section-title">尚未接入的运营指标（不以 0 或演示数值代替）</h3>
-      <p class="muted">以下指标依赖后续阶段的业务表与日志表，对应模块上线后自动展示真实统计：</p>
+      <h3 class="section-title">数据口径与边界</h3>
+      <p class="muted">看板仅展示当前真实可核验的数据；模型调用的就绪状态、Token、耗时与降级记录统一在「智能体监控中心」查看。</p>
       <div class="pending-grid">
         <div v-for="item in pendingMetrics" :key="item.name" class="pending-item">
           <span>{{ item.name }}</span>

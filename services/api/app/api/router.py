@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
@@ -37,8 +37,15 @@ from ..services.analysis_service import (
 )
 from ..services.reports import get_report_payload
 from ..services.snapshots import get_snapshot
+from .phase10 import router as phase10_router
+from ..integration.ai_access import unified_ai_guard
 
-router = APIRouter(prefix="/api/v1")
+# 第十一阶段：统一入口下通过 app.state.ai_require_auth 开启认证与归属校验；
+# 单模块 AI 模式保持原匿名契约不变（见 integration/ai_access.py）。
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(unified_ai_guard)])
+
+# 第十阶段：模型版本管理 / 商品推荐反馈 / AI 评测 / 训练样本治理
+router.include_router(phase10_router)
 
 AUTH_NOTE = "当前阶段匿名会话（UUID 资源、无登录鉴权）；第五阶段用户中心接入后启用正式鉴权。"
 
@@ -117,7 +124,14 @@ def ai_calls(
     summary="创建分析任务（初始状态 draft）",
 )
 def create(payload: AnalysisCreate, request: Request) -> dict[str, Any]:
-    return create_analysis(_rt(request), payload.nickname)
+    snapshot = create_analysis(_rt(request), payload.nickname)
+    identity = getattr(request.state, "ai_identity", None)
+    if identity:
+        # 统一入口：把新任务归属到当前登录用户，供后续资源访问校验使用
+        from ..integration.ai_access import link_analysis
+
+        link_analysis(snapshot["id"], str(identity["id"]))
+    return snapshot
 
 
 @router.get(

@@ -48,8 +48,18 @@ def award_points(
     existing = session.scalar(select(UCPointLedger).where(UCPointLedger.idempotency_key == idempotency_key))
     if existing is not None:
         return existing, False
-    account = ensure_point_account(session, user_id)
-    # 原子余额更新，避免并发下的读改写丢失。
+    ensure_point_account(session, user_id)
+    # 第十一阶段：SELECT ... FOR UPDATE 行锁串行化同一账户的余额变更，
+    # 避免「打卡 + 连续奖励」等并发入账读同一余额后互相覆盖（流水两条、余额只加一次）。
+    # populate_existing 确保等锁后重新读取最新已提交的余额。
+    account = session.scalar(
+        select(UCPointAccount)
+        .where(UCPointAccount.user_id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if account is None:  # pragma: no cover - ensure_point_account 已保证存在
+        raise RuntimeError("积分账户初始化失败")
     account.balance = account.balance + amount
     if amount >= 0:
         account.total_earned = account.total_earned + amount

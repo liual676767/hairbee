@@ -108,11 +108,20 @@ def _active_plan_raw(session: Session, user_id: str, today: date) -> UCCarePlan 
     return plan
 
 
-def plan_detail(session: Session, plan: UCCarePlan, today: date) -> dict[str, Any]:
-    tasks = session.scalars(
-        select(UCCareTask).where(UCCareTask.plan_id == plan.id).order_by(UCCareTask.day_number.asc())
-    ).all()
-    checkin_map = _plan_checkin_map(session, plan.id)
+def plan_detail(
+    session: Session,
+    plan: UCCarePlan,
+    today: date,
+    *,
+    tasks: list[UCCareTask] | None = None,
+    checkin_map: dict[int, UCCheckin] | None = None,
+) -> dict[str, Any]:
+    if tasks is None:
+        tasks = session.scalars(
+            select(UCCareTask).where(UCCareTask.plan_id == plan.id).order_by(UCCareTask.day_number.asc())
+        ).all()
+    if checkin_map is None:
+        checkin_map = _plan_checkin_map(session, plan.id)
     end_date = plan.start_date + timedelta(days=plan.duration_days - 1)
     completed_days = len(checkin_map)
 
@@ -193,10 +202,35 @@ def list_plans(session: Session, user_id: str, today: date | None = None) -> dic
         select(UCCarePlan)
         .where(UCCarePlan.user_id == user_id, UCCarePlan.status != "active")
         .order_by(UCCarePlan.start_date.desc(), UCCarePlan.created_at.desc())
+        .limit(20)
     ).all()
+    # 第十一阶段：历史计划的任务与打卡一次性批量加载，避免每个历史计划 2 次额外查询（N+1）
+    tasks_by_plan: dict[str, list[UCCareTask]] = {}
+    checkins_by_plan: dict[str, dict[int, UCCheckin]] = {}
+    history_ids = [row.id for row in history_rows]
+    if history_ids:
+        for task in session.scalars(
+            select(UCCareTask)
+            .where(UCCareTask.plan_id.in_(history_ids))
+            .order_by(UCCareTask.day_number.asc())
+        ).all():
+            tasks_by_plan.setdefault(task.plan_id, []).append(task)
+        for ci in session.scalars(
+            select(UCCheckin).where(
+                UCCheckin.plan_id.in_(history_ids), UCCheckin.day_number.is_not(None)
+            )
+        ).all():
+            if ci.plan_id is not None and ci.day_number is not None:
+                checkins_by_plan.setdefault(ci.plan_id, {})[int(ci.day_number)] = ci
     history = []
     for row in history_rows:
-        detail = plan_detail(session, row, day)
+        detail = plan_detail(
+            session,
+            row,
+            day,
+            tasks=tasks_by_plan.get(row.id, []),
+            checkin_map=checkins_by_plan.get(row.id, {}),
+        )
         detail.pop("days", None)
         detail.pop("today_task", None)
         detail.pop("today_checkin_id", None)
@@ -255,7 +289,16 @@ def create_plan(session: Session, user_id: str, payload: PlanCreateIn, today: da
         link="/plan",
         created_at=now,
     )
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        # 第十一阶段：并发双击 / 重复提交时由 uq_uc_care_plans_active_user 唯一索引兜底
+        session.rollback()
+        raise UCError(
+            "ACTIVE_PLAN_EXISTS",
+            "你已有一个进行中的 21 天养护计划，完成或结束后才能开启新计划",
+            409,
+        ) from exc
     session.refresh(plan)
     return {"message": "21 天养护计划已开启", "plan": plan_detail(session, plan, day)}
 

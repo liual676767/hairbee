@@ -30,7 +30,6 @@ const pageTitle = computed(() => String(route.meta.title || '运营数据看板'
 const plannedModules = [
   { label: '商品管理', icon: Goods },
   { label: '知识库管理', icon: Collection },
-  { label: '智能体管理', icon: Cpu },
   { label: '推荐规则管理', icon: Operation },
   { label: '内容运营', icon: EditPen },
   { label: '会员与积分管理', icon: Medal },
@@ -88,6 +87,10 @@ async function handleLogout() {
         <el-menu-item index="/users">
           <el-icon><User /></el-icon>
           <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="/agents">
+          <el-icon><Cpu /></el-icon>
+          <span>智能体监控中心</span>
         </el-menu-item>
         <el-menu-item index="/system">
           <el-icon><Setting /></el-icon>

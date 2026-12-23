@@ -225,7 +225,13 @@ def delete_user_data(session: Session, user_id: str, scopes: list[str]) -> dict[
 def delete_account(session: Session, user: UCUser, password: str, confirmation: str) -> dict[str, Any]:
     if confirmation.strip() != "确认注销":
         raise UCError("CONFIRMATION_MISMATCH", "请输入「确认注销」以确认操作", 400)
-    if not verify_password(password, user.password_hash):
+    # 第十一阶段：统一入口下 uc_users 不持有可用密码（占位标记 external:foundation-jwt），
+    # 注销确认必须回查基础模块 users.password_hash 做 bcrypt 校验。
+    from app.integration.auth_bridge import EXTERNAL_AUTH_MARKER, verify_foundation_password
+
+    external_identity = user.password_hash == EXTERNAL_AUTH_MARKER
+    password_ok = verify_foundation_password(user.id, password) if external_identity else verify_password(password, user.password_hash)
+    if not password_ok:
         raise UCError("INVALID_PASSWORD", "登录密码不正确，无法注销账号", 400)
     uid = user.id
     now = utcnow()
@@ -271,6 +277,23 @@ def delete_account(session: Session, user: UCUser, password: str, confirmation: 
     audit = UCAccountDeletionAudit(id=new_id(), deleted_counts=counts, created_at=now)
     session.add(audit)
     session.commit()
+
+    if external_identity:
+        # 统一入口：联动清除基础账号、登录凭证、AI 分析任务与照片文件，
+        # 否则已注销账号仍可凭 JWT 访问且照片/报告遗留磁盘。
+        from app.integration.account_purge import purge_unified_identity
+
+        try:
+            extra = purge_unified_identity(uid)
+        except Exception as exc:  # noqa: BLE001 - uc_* 数据已删，明确报告未完成项
+            raise UCError(
+                "ACCOUNT_PURGE_INCOMPLETE",
+                "个人中心数据已删除，但关联账号/分析数据清理失败，请携带 request_id 联系管理员处理",
+                500,
+                {"request_id": audit.id, "detail": exc.__class__.__name__},
+            ) from exc
+        counts.update(extra)
+
     return {
         "message": "账号已注销，全部个人数据已删除。感谢你曾使用发小蜜。",
         "request_id": audit.id,

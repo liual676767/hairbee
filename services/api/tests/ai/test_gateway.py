@@ -139,7 +139,9 @@ async def test_invalid_json_is_repaired_once_and_both_calls_are_billed(runtime, 
     assert {c["status"] for c in calls} == {"invalid_output", "success"}
     assert sorted(c["total_tokens"] for c in calls) == [110, 340]
     assert all(c["cost_cny"] > 0 for c in calls)
-    assert meta.cost_cny == pytest.approx(0.00164, abs=1e-9)
+    # 第十阶段：CompletionMeta 聚合本次结构化补全内全部尝试（含校验失败后的修复重试）的用量与费用
+    assert meta.cost_cny == pytest.approx(0.00192, abs=1e-9)
+    assert meta.total_tokens == 450
     stats = telemetry.get_ai_stats(runtime.db)["totals"]
     assert stats["calls"] == 2 and stats["success_calls"] == 1 and stats["invalid_output_calls"] == 1
     assert stats["total_tokens"] == 450

@@ -27,6 +27,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '用户管理' }
       },
       {
+        path: 'agents',
+        name: 'agents',
+        component: () => import('@/views/Agents.vue'),
+        meta: { title: '智能体监控中心' }
+      },
+      {
         path: 'system',
         name: 'system',
         component: () => import('@/views/System.vue'),

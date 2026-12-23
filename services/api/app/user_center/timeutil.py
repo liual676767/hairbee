@@ -8,8 +8,12 @@ CN_TZ = ZoneInfo("Asia/Shanghai")
 
 
 def utcnow() -> datetime:
-    """返回无时区的 UTC 时间，便于 SQLite / PostgreSQL 行为一致。"""
-    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+    """返回无时区的 UTC 时间，便于 SQLite / PostgreSQL 行为一致。
+
+    保留微秒精度：同一秒内连续落库的多条业务记录（打卡 → 阶段奖励 → 流水）
+    必须能按 created_at 稳定区分先后，否则「最新一条流水」会因秒级并列而乱序。
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def local_now() -> datetime:

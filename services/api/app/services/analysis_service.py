@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import base64
+import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import selectinload
 
 from ..domain.quality import inspect_and_sanitize
@@ -74,6 +75,31 @@ def create_analysis(rt: "Runtime", nickname: str = "") -> dict[str, Any]:
         session.add(analysis)
         session.flush()
         analysis_id = analysis.id
+        # Phase 7: pin the currently published questionnaire snapshot when the
+        # detection is created.  Later admin publishes therefore affect only
+        # new detections; an in-flight draft keeps the version it started with.
+        try:
+            with session.begin_nested():
+                version = session.execute(
+                    text(
+                        "SELECT id, version_tag FROM ops_questionnaire_versions "
+                        "WHERE is_current = TRUE AND status = 'published' "
+                        "ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 1"
+                    )
+                ).mappings().first()
+                if version:
+                    session.execute(
+                        text(
+                            "INSERT INTO ops_analysis_questionnaire_links "
+                            "(analysis_id, template_id, version_tag, submitted_payload, created_at) "
+                            "VALUES (:aid, :tid, :tag, NULL, now()) ON CONFLICT (analysis_id) DO NOTHING"
+                        ),
+                        {"aid": analysis_id, "tid": version["id"], "tag": version["version_tag"]},
+                    )
+        except Exception:
+            # Legacy deployments may not have initialised the phase-7 ops
+            # tables yet; core detection creation must keep working.
+            pass
     rt.cache.delete(rt.store.snapshot_key(analysis_id))
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
@@ -235,6 +261,37 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
             "问卷已保存" + ("" if met else f"；照片尚未满足要求（缺少：{'、'.join(missing_views) or '数量不足'}）"),
             now,
         )
+        # Phase 7: 提交问卷时填充创建检测时固定的已发布版本；若旧任务没有绑定记录，
+        # 则补绑当前版本。已绑定任务的 template_id/version_tag 不随重新提交而改变。
+        # 该记录是追加式联动：尚未初始化 ops 表的旧部署不阻断原有问卷保存。
+        try:
+            with session.begin_nested():
+                version = session.execute(
+                    text(
+                        "SELECT id, version_tag FROM ops_questionnaire_versions "
+                        "WHERE is_current = TRUE AND status = 'published' "
+                        "ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 1"
+                    )
+                ).mappings().first()
+                if version:
+                    session.execute(
+                        text(
+                            "INSERT INTO ops_analysis_questionnaire_links "
+                            "(analysis_id, template_id, version_tag, submitted_payload) "
+                            "VALUES (:aid, :tid, :tag, CAST(:payload AS jsonb), now()) "
+                            "ON CONFLICT (analysis_id) DO UPDATE SET "
+                            "submitted_payload = EXCLUDED.submitted_payload, created_at = now()"
+                        ),
+                        {
+                            "aid": analysis_id,
+                            "tid": version["id"],
+                            "tag": version["version_tag"],
+                            "payload": json.dumps(data, ensure_ascii=False),
+                        },
+                    )
+        except Exception:
+            # ops 表由第七阶段运维初始化；缺表时旧版本检测流程保持可用。
+            pass
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 

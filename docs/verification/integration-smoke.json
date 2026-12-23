@@ -1,5 +1,5 @@
 {
-  "executed_at": "2026-12-23T13:21:12.930184+00:00",
+  "executed_at": "2026-12-23T13:58:27.543060+00:00",
   "mode": "unified_entrypoint_http_loopback_with_local_stub_models",
   "note": "模型服务为本地 OpenAI 兼容测试桩（tests/ai/stub_provider_server.py），不是真实厂商 API。",
   "database": "hairbee_v1_smoke",
@@ -25,7 +25,7 @@
     "uc": "����׶� 22 �� uc_ �� init_schema ���",
     "status": {
       "database": "hairbee_v1_smoke",
-      "total_tables": 58,
+      "total_tables": 75,
       "foundation": [
         "admin_users",
         "alembic_version",
@@ -96,8 +96,8 @@
   "steps": {
     "auth_me": {
       "user": {
-        "id": "10de65a2-f576-4c1b-8720-1927ac529375",
-        "username": "HX9EE2DV6R",
+        "id": "e11192c6-65c6-4724-ad75-d0ca60c17099",
+        "username": "HXW8KGSFXG",
         "nickname": "冒烟用户A",
         "avatar": "sprout",
         "gender": "secret",
@@ -112,11 +112,11 @@
         "phone_bound": false,
         "phone_bound_at": null,
         "status": "active",
-        "created_at": "2026-12-23T13:21:25Z"
+        "created_at": "2026-12-23T13:58:39Z"
       }
     },
     "created": {
-      "id": "90cee73c-8265-45af-9bad-dda467b3f586",
+      "id": "42398a13-d2da-4fec-be69-9059a00e0bdb",
       "state": "draft"
     },
     "observed_progress": [
@@ -146,7 +146,7 @@
       }
     ],
     "personal_center_report": {
-      "id": "32f29b2b-fe55-4df4-95a3-fa7f8095feb8",
+      "id": "64a619a8-ca06-40ea-aca1-306a03b13a76",
       "title": "发小蜜 · 专属头皮发质分析报告",
       "overall_score": 66,
       "metrics": {
@@ -275,8 +275,8 @@
     "overview": {
       "server_date": "2026-12-23",
       "user": {
-        "id": "10de65a2-f576-4c1b-8720-1927ac529375",
-        "username": "HX9EE2DV6R",
+        "id": "e11192c6-65c6-4724-ad75-d0ca60c17099",
+        "username": "HXW8KGSFXG",
         "nickname": "冒烟用户A",
         "avatar": "sprout",
         "gender": "secret",
@@ -291,7 +291,7 @@
         "phone_bound": false,
         "phone_bound_at": null,
         "status": "active",
-        "created_at": "2026-12-23T13:21:25Z"
+        "created_at": "2026-12-23T13:58:39Z"
       },
       "stats": {
         "favorites": 0,

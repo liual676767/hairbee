@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -225,7 +226,17 @@ class UCMembership(Base):
 
 class UCCarePlan(Base):
     __tablename__ = "uc_care_plans"
-    __table_args__ = (Index("ix_uc_care_plans_user_status", "user_id", "status"),)
+    __table_args__ = (
+        Index("ix_uc_care_plans_user_status", "user_id", "status"),
+        # 第十一阶段：每用户同一时刻最多一个 active 计划（并发创建由数据库兜底）
+        Index(
+            "uq_uc_care_plans_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+            sqlite_where=text("status = 'active'"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(
@@ -311,6 +322,10 @@ class UCNotification(Base):
 
 class UCFeedback(Base):
     __tablename__ = "uc_feedback"
+    __table_args__ = (
+        Index("ix_uc_feedback_created_at", "created_at"),
+        Index("ix_uc_feedback_status_created", "status", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(

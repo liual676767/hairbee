@@ -27,6 +27,9 @@ class Database:
             max_overflow=10,
             pool_recycle=1800,
             future=True,
+            # 第十一阶段：连接/语句超时，数据库半死时健康检查与请求不会无限挂起
+            pool_timeout=10,
+            connect_args={"connect_timeout": 5, "options": "-c statement_timeout=15000"},
         )
         self.session_factory: sessionmaker[Session] = sessionmaker(
             bind=self.engine, autoflush=False, expire_on_commit=False, future=True

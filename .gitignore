@@ -1,46 +1,91 @@
-# 环境变量与密钥
+# ============ 环境变量与密钥（绝不入库） ============
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!**/.env.example
+!**/.env.development
+!**/.env.production
 services/api/.env
+services/api/.env.live
+services/api/stage3-*
 *.pem
 *.key
+*.p12
+*.pfx
+*.crt
+secrets/
+*.secret
 
-# Python
+# ============ Python ============
 services/api/.venv/
+**/.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
+.coverage
+htmlcov/
 
-# Node
+# ============ Node ============
 node_modules/
 dist/
+dist-*/
 .vite/
 *.tsbuildinfo
 npm-debug.log*
 pnpm-debug.log*
+yarn-error.log*
 
-# uni-app 构建产物
+# ============ uni-app 构建产物 ============
 apps/client/unpackage/
 apps/client/dist/
 
-# 运行时本地数据
+# ============ 运行时本地数据 / 备份 / 临时文件 ============
 tools/
+data/runtime/
+data/uploads/
+data/tuning/
+data/integration_smoke/
+data/phase*_e2e/
+data/*probe*.json
+data/ops_*.json
+data/e2e_*.db*
+data/hairbee.db*
+data/*.sqlite*
 services/api/uploads/*
 !services/api/uploads/.gitkeep
-data/runtime/
+services/api/.phase8_tmp/
+services/api/0
+services/api/_probe*.py
+services/api/_inspect*.py
+services/api/_verify*.py
+backups/
+*.dump
+*.dump.enc
+*.sql.gz
+*.bak
 *.log
 *.pid
+*.tmp
+tmp/
+.cache/
 
-# 编辑器与系统
+# ============ 测试与临时截图（可在本地保留，不纳入仓库） ============
+docs/screenshots/storage_state.json
+docs/qa/
+docs/visual-upgrade/
+docs/phase8/
+docs/verification/logs/
+docs/verification/*.png
+docs/verification/*.jpg
+docs/verification/*.jpeg
+docs/verification/*.webp
+*.har
+
+# ============ 编辑器与系统 ============
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
-
-# 测试与临时截图（可在本地保留，不纳入仓库）
-docs/screenshots/storage_state.json
-.pytest_cache/

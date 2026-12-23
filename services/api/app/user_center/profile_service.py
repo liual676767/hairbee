@@ -37,6 +37,11 @@ def update_profile(session: Session, user: UCUser, payload: ProfileUpdateIn) -> 
     user.updated_at = utcnow()
     session.commit()
     session.refresh(user)
+    # 第八阶段：统一入口下把个人中心修改的共享字段（昵称/性别/生日年份/签名）写回基础域，
+    # 使 GET /api/v1/users/me 与个人中心一致；独立个人中心部署没有基础表时本调用自动跳过。
+    from app.integration.profile_bridge import sync_uc_to_foundation
+
+    sync_uc_to_foundation(user)
     return {"message": "个人资料已更新", "user": user_public(user)}
 
 

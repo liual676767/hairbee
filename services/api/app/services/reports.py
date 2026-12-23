@@ -56,6 +56,8 @@ def compose_report_content(
     degradation_notes: list[str],
     agent_trace: list[dict[str, Any]],
     cost: dict[str, Any],
+    cross_validation: dict[str, Any] | None = None,
+    product_recommendations: dict[str, Any] | None = None,
     generated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = generated_at or datetime.now(timezone.utc)
@@ -67,8 +69,10 @@ def compose_report_content(
         "degradation_notes": degradation_notes,
         "plan": plan,
         "vision": vision,
+        "cross_validation": cross_validation,
         "hair_profile": profile,
         "recommendations": recommendations,
+        "product_recommendations": product_recommendations,
         "content": content,
         "retrieval": retrieval,
         "ai_trace": {"agents": agent_trace},
@@ -85,6 +89,8 @@ def render_markdown(report: dict[str, Any]) -> str:
     recs = report.get("recommendations") or {}
     content = report.get("content")
     retrieval = report.get("retrieval") or {}
+    cross = report.get("cross_validation") or {}
+    products = report.get("product_recommendations") or {}
 
     def add(text: str = "") -> None:
         lines.append(text)
@@ -125,7 +131,48 @@ def render_markdown(report: dict[str, Any]) -> str:
         add("### 信息缺口与局限")
         bullets(profile.get("information_gaps") or [])
     add()
-    add("## 三、拍照观察（非诊断）")
+    add("## 三、问卷 × 照片双模态交叉验证")
+    if cross:
+        add(cross.get("summary", ""))
+        add(f"- 一致性结论：{cross.get('overall', '')}")
+        cap = cross.get("confidence_cap")
+        add(f"- 结论置信度上限：{cap if cap is not None else '未设定（不限制）'}")
+        add()
+        conflicts = cross.get("conflicts") or []
+        if conflicts:
+            add("### 需要补充确认的不一致点")
+            for item in conflicts:
+                add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
+            add()
+        consistent = cross.get("consistent_evidence") or []
+        if consistent:
+            add("### 一致证据")
+            for item in consistent:
+                add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
+            add()
+        insufficient = cross.get("insufficient_evidence") or []
+        if insufficient:
+            add("### 证据不足（不判定为矛盾，仅降低确定性）")
+            for item in insufficient:
+                add(f"- **{item.get('label')}**：{item.get('note')}")
+            add()
+        follow_ups = cross.get("follow_up_questions") or []
+        if follow_ups:
+            add("### 建议补充的问题")
+            for item in follow_ups:
+                add(f"- {item.get('question')}（{item.get('label')}）")
+            add()
+        advice = cross.get("photo_advice") or []
+        if advice:
+            add("### 重新拍摄提示")
+            bullets(advice)
+            add()
+        if cross.get("disclaimer"):
+            add(f"> {cross.get('disclaimer')}")
+    else:
+        add("本次报告未包含交叉验证结果。")
+    add()
+    add("## 四、拍照观察（非诊断）")
     add(f"- 头皮可见度：{vision.get('scalp_visibility', '')}")
     add(f"- 发量观感：{vision.get('hair_density_appearance', '')}")
     add(f"- 发际线观感：{vision.get('hairline_appearance', '')}")
@@ -140,7 +187,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     add("### 视觉局限")
     bullets(vision.get("limitations") or [])
     add()
-    add("## 四、护理建议")
+    add("## 五、护理建议")
     add(recs.get("strategy_summary", ""))
     add()
     add("### 日常护理流程")
@@ -169,7 +216,39 @@ def render_markdown(report: dict[str, Any]) -> str:
     add("### 何时寻求专业帮助")
     bullets(recs.get("professional_escalation") or [])
     add()
-    add("## 五、7 日养护内容")
+    add("## 六、商品候选推荐（确定性规则过滤与排序）")
+    if products:
+        catalog = products.get("catalog") or {}
+        notices = products.get("notices") or []
+        if catalog.get("is_demo", True):
+            add("> 当前商品库为合成演示数据集（所有品牌、价格、功效、备案信息均为演示占位，非真实在售商品、不含购买链接）。以下仅用于展示过滤、排序与可解释推荐流程。")
+        filters = products.get("filters") or {}
+        if filters.get("total_products") is not None:
+            add(f"- 商品库共 {filters.get('total_products')} 条，通过合规核验 {filters.get('approved_products', 0)} 条（排除 {filters.get('excluded_by_compliance', 0)} 条违规/无法核验样本）")
+            filtered = filters.get("filtered_out") or {}
+            if filtered:
+                add("- 硬性条件过滤：" + "；".join(f"{k} 排除 {v} 条" for k, v in filtered.items()) + f"；剩余候选 {filters.get('remaining_candidates', 0)} 条")
+        selected = products.get("selected") or []
+        if selected:
+            add()
+            for item in selected:
+                flag = "【演示商品】" if item.get("is_demo", True) else ""
+                add(f"### {item.get('rank')}. {item.get('name')}（{item.get('brand')}）{flag} ¥{item.get('price_cny', item.get('price_cents', 0) / 100 if item.get('price_cents') else 0)}")
+                reasons = "；".join(r.get("text", "") for r in item.get("match_reasons") or [])
+                if reasons:
+                    add(f"- 入选理由：{reasons}")
+                if item.get("cautions"):
+                    add(f"- 注意：{item.get('cautions')}")
+                if item.get("purchase_url") is None:
+                    add("- 购买链接：无（演示商品不提供购买链接）")
+        else:
+            add("- 在满足预算、不耐受成分过滤与合规要求后暂无合适候选商品；不编造商品，建议放宽预算或参考通用护理建议。")
+        if notices:
+            add("- 提示：" + " ".join(str(n) for n in notices))
+    else:
+        add("本次未生成商品候选推荐。")
+    add()
+    add("## 七、7 日养护内容")
     if content:
         add(f"### {content.get('headline', '')}")
         add(content.get("intro", ""))
@@ -192,7 +271,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     else:
         add("本次未能生成 7 日养护内容（ContentAgent 调用失败），核心发质档案与护理建议已正常保存。")
     add()
-    add("## 六、依据与可追溯信息")
+    add("## 八、依据与可追溯信息")
     add(f"- 知识检索模式：{retrieval.get('mode', '')}{'（降级）' if retrieval.get('degraded') else ''}")
     sources = retrieval.get("sources") or []
     if sources:
@@ -213,7 +292,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     if not cost.get("all_calls_priced", True):
         add("- 费用说明：部分模型未配置单价（AI_PRICING_JSON），对应调用费用记为 0。")
     add()
-    add("## 七、免责声明")
+    add("## 九、免责声明")
     add(report.get("disclaimer", DISCLAIMER))
     add()
     return "\n".join(lines)
@@ -231,6 +310,8 @@ def create_report(
     content: dict[str, Any] | None,
     degradation_notes: list[str],
     agent_trace: list[dict[str, Any]],
+    cross_validation: dict[str, Any] | None = None,
+    product_recommendations: dict[str, Any] | None = None,
 ) -> str:
     """在调用全部结束后汇总费用并保存报告（幂等：同一分析重复保存递增 version）。"""
     now = datetime.now(timezone.utc)
@@ -251,6 +332,8 @@ def create_report(
             degradation_notes=degradation_notes,
             agent_trace=agent_trace,
             cost=cost,
+            cross_validation=cross_validation,
+            product_recommendations=product_recommendations,
             generated_at=now,
         )
         payload["analysis_id"] = analysis_id

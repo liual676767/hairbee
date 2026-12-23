@@ -1,4 +1,4 @@
-﻿"""端到端接口测试：真实 FastAPI + PostgreSQL/pgvector + Redis + 本地模型桩 HTTP 语义。"""
+"""端到端接口测试：真实 FastAPI + PostgreSQL/pgvector + Redis + 本地模型桩 HTTP 语义。"""
 from __future__ import annotations
 
 import time
@@ -246,7 +246,7 @@ def test_unconfigured_models_block_and_never_fake_results(settings_factory, stub
         assert status["missing_services"] == ["text", "vision"]
         assert status["degraded_services"] == ["text", "vision", "embedding"]
         text_provider = next(p for p in status["providers"] if p["modality"] == "text")
-        assert text_provider["configured"] is False and text_provider["model"] == "deepseek-v4-flash"
+        assert text_provider["configured"] is False and text_provider["model"] == "deepseek-flash"
 
         aid = prepare_ready(client, questionnaire_payload, photo_bytes)
         started = client.post(f"/api/v1/analyses/{aid}/start")

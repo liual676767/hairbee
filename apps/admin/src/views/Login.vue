@@ -59,8 +59,12 @@ async function submit() {
 
     <div class="login-panel">
       <div class="login-card">
+        <div class="login-mobile-brand">
+          <img src="/brand/bee-avatar.png" alt="" />
+          <span>发小蜜 · 运营管理中心</span>
+        </div>
         <h2 class="login-card__title">管理员登录</h2>
-        <p class="login-card__sub">请使用服务端配置的引导管理员账号登录（见 services/api/.env 中 <code>ADMIN_BOOTSTRAP_*</code>）</p>
+        <p class="login-card__sub">使用管理员账号进入发小蜜运营工作台。</p>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent="submit">
           <el-form-item label="账号" prop="username">
@@ -75,7 +79,7 @@ async function submit() {
 
         <div class="login-card__foot">
           <span>发小蜜智能运营管理中心</span>
-          <span>v0.1.0 · 第一阶段基础版本</span>
+          <span>OPERATIONS ATELIER</span>
         </div>
       </div>
     </div>

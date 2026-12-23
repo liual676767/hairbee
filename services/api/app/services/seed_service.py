@@ -105,7 +105,8 @@ async def seed_roles_and_permissions(db: AsyncSession) -> None:
 
 
 async def ensure_bootstrap_admin(db: AsyncSession) -> AdminUser | None:
-    if not settings.AUTO_BOOTSTRAP_ADMIN:
+    if not settings.AUTO_BOOTSTRAP_ADMIN or settings.is_production:
+        # 第十一阶段：正式环境即使误留开关也不自动创建管理员，管理员由运维显式 CLIs 创建
         return None
     admin_count = await db.scalar(select(func.count()).select_from(AdminUser))
     if admin_count and admin_count > 0:
@@ -132,6 +133,9 @@ async def ensure_bootstrap_admin(db: AsyncSession) -> AdminUser | None:
 
 async def ensure_demo_user(db: AsyncSession) -> User:
     """创建或返回隔离的演示账号（is_demo=True），不触碰正式用户数据。"""
+    if settings.is_production:
+        # 第十一阶段：正式环境禁止写入/激活演示账号
+        raise RuntimeError("正式环境禁止创建演示账号（DEMO_MODE 必须为 False）")
     user = await db.scalar(select(User).where(User.email == settings.DEMO_USER_ACCOUNT))
     if user:
         if not user.is_demo:
@@ -201,5 +205,5 @@ async def ensure_core_data(db: AsyncSession) -> None:
     await seed_roles_and_permissions(db)
     await ensure_bootstrap_admin(db)
     await ensure_system_settings(db)
-    if settings.DEMO_MODE:
+    if settings.DEMO_MODE and not settings.is_production:
         await ensure_demo_user(db)

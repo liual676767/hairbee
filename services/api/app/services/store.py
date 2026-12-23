@@ -213,3 +213,14 @@ class Store:
         with self.db.session() as session:
             session.add(AICall(**data))
             session.flush()
+
+    def analysis_usage(self, analysis_id: str) -> tuple[float, int]:
+        """第十阶段预算护栏：返回该分析在数据库中的累计费用（CNY）与计费调用次数。"""
+        with self.db.session() as session:
+            row = session.execute(
+                select(func.coalesce(func.sum(AICall.cost_cny), 0.0), func.count(AICall.id)).where(
+                    AICall.analysis_id == analysis_id,
+                    AICall.status.in_(("success", "invalid_output")),
+                )
+            ).one()
+        return float(row[0] or 0.0), int(row[1] or 0)

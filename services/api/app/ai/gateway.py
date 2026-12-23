@@ -15,7 +15,7 @@ import logging
 import math
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 import httpx
@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from ..config import Settings
 from .errors import (
     AIAuthError,
+    AIBudgetExceededError,
     AIEmbeddingError,
     AIError,
     AIInvalidOutputError,
@@ -172,6 +173,11 @@ class AIGateway:
         self._recorder = recorder
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
+        self._client_lock: asyncio.Lock | None = None
+        # 第十阶段：按分析维度的费用 / 调用次数预算护栏。进程内账本兜底，
+        # 运行时可通过 set_budget_lookup 注入数据库累计查询（跨进程 / 重启后仍生效）。
+        self._ledger: dict[str, dict[str, float]] = {}
+        self._budget_lookup: Callable[[str], tuple[float, int]] | None = None
         self._all: dict[str, list[Endpoint]] = {
             "text": self._build_text_endpoints(),
             "vision": self._build_vision_endpoints(),
@@ -311,6 +317,25 @@ class AIGateway:
     def configured_endpoints(self, modality: str) -> list[Endpoint]:
         return [ep for ep in self._all[modality] if ep.configured]
 
+    def apply_model_override(self, modality: str, provider: str, model: str) -> Endpoint:
+        """模型版本切换：复用同一 provider 已配置的 base_url / api_key，仅替换模型 ID。
+
+        返回新的主 Endpoint；原有降级 endpoint 保留。若该 provider 未配置则拒绝切换。
+        """
+        if modality not in self._all:
+            raise ValueError(f"未知模型模态：{modality}")
+        primary = next(
+            (e for e in self._all[modality] if e.provider == provider and not e.is_fallback),
+            None,
+        )
+        if primary is None or not primary.configured:
+            raise ValueError(f"模型提供方 {provider} 未配置，无法切换到 {model}")
+        if not model.strip():
+            raise ValueError("模型 ID 不能为空")
+        new_primary = replace(primary, model=model.strip())
+        self._all[modality] = [new_primary, *[e for e in self._all[modality] if e.is_fallback]]
+        return new_primary
+
     def is_available(self, modality: str) -> bool:
         return bool(self.configured_endpoints(modality))
 
@@ -358,6 +383,11 @@ class AIGateway:
             "degraded_services": self.degraded_services(),
             "providers": providers,
             "modes": modes,
+            "budget": {
+                "per_analysis_cny": self.settings.ai_budget_per_analysis_cny,
+                "per_call_cny": self.settings.ai_budget_per_call_cny,
+                "max_calls_per_analysis": self.settings.ai_max_calls_per_analysis,
+            },
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -370,6 +400,17 @@ class AIGateway:
         if self._client is None:
             self._client = httpx.AsyncClient(transport=self._transport, timeout=None)
         return self._client
+
+    async def _get_http(self) -> httpx.AsyncClient:
+        """第十一阶段：并发首调时用锁保证共享 AsyncClient 只创建一次，避免连接池泄漏。"""
+        if self._client is not None:
+            return self._client
+        if self._client_lock is None:
+            self._client_lock = asyncio.Lock()
+        async with self._client_lock:
+            if self._client is None:
+                self._client = httpx.AsyncClient(transport=self._transport, timeout=None)
+            return self._client
 
     # ------------------------------------------------------------------ pricing / logging
     def _cost(self, model: str, prompt: int | None, completion: int | None) -> tuple[float, bool]:
@@ -384,12 +425,75 @@ class AIGateway:
         return round(cost, 8), True
 
     def _emit(self, record: dict[str, Any]) -> None:
+        analysis_id = record.get("analysis_id")
+        status = record.get("status")
+        attempt = int(record.get("attempt") or 0)
+        # 第十一阶段：按真实 HTTP 尝试记账——超时/限流/5xx/无有效响应等失败尝试也计入调用次数，
+        # 只把真正产生用量或可计费的记录累加到费用；预算拦截记录本身不计次。
+        if analysis_id and attempt >= 1 and status not in ("budget_exceeded", "unconfigured"):
+            bucket = self._ledger.setdefault(str(analysis_id), {"cost_cny": 0.0, "calls": 0})
+            bucket["cost_cny"] = float(bucket["cost_cny"]) + float(record.get("cost_cny") or 0.0)
+            bucket["calls"] = int(bucket["calls"]) + 1
         if not self._recorder:
             return
         try:
             self._recorder(record)
         except Exception:  # pragma: no cover - 日志失败不应中断已完成的模型调用
             logger.exception("AI 调用日志落库失败")
+
+    def set_budget_lookup(self, lookup: Callable[[str], tuple[float, int]] | None) -> None:
+        """注入 (analysis_id) -> (累计费用 CNY, 计费调用次数) 的持久化查询。"""
+        self._budget_lookup = lookup
+
+    def budget_usage(self, analysis_id: str) -> dict[str, float]:
+        bucket = self._ledger.get(analysis_id, {"cost_cny": 0.0, "calls": 0})
+        spent, calls = float(bucket["cost_cny"]), int(bucket["calls"])
+        if self._budget_lookup is not None:
+            try:
+                db_spent, db_calls = self._budget_lookup(analysis_id)
+                # 以数据库累计为准（包含其他进程 / 之前重启前的调用），取二者较大值防止重复低估。
+                spent, calls = max(spent, float(db_spent)), max(calls, int(db_calls))
+            except Exception:  # pragma: no cover - 查询失败不阻断主流程
+                logger.exception("AI 预算累计查询失败，使用进程内账本")
+        return {
+            "cost_cny": round(spent, 8),
+            "calls": calls,
+            "budget_cny": float(self.settings.ai_budget_per_analysis_cny),
+            "max_calls": int(self.settings.ai_max_calls_per_analysis),
+        }
+
+    def _assert_budget(self, ctx: CallContext, modality: str, request_id: str) -> None:
+        if not ctx.analysis_id:
+            return
+        usage = self.budget_usage(ctx.analysis_id)
+        exceeded = (
+            usage["cost_cny"] >= usage["budget_cny"]
+            or usage["calls"] >= usage["max_calls"]
+        )
+        if not exceeded:
+            return
+        err = AIBudgetExceededError(
+            f"本次分析已达到预算上限（已用 {format(usage['cost_cny'], '.6f')} 元、{usage['calls']} 次调用；"
+            f"上限 {format(usage['budget_cny'], '.4f')} 元 / {usage['max_calls']} 次），已停止后续模型调用"
+        )
+        self._emit(
+            {
+                "request_id": request_id,
+                "analysis_id": ctx.analysis_id,
+                "agent": ctx.agent,
+                "step": ctx.step,
+                "modality": modality,
+                "provider": "gateway",
+                "model": "budget-guard",
+                "attempt": 0,
+                "is_fallback": False,
+                "status": "budget_exceeded",
+                "latency_ms": 0,
+                "error_code": err.code,
+                "error_message": err.message,
+            }
+        )
+        raise err
 
     @staticmethod
     def _short(text: str | None, limit: int = 400) -> str | None:
@@ -451,9 +555,12 @@ class AIGateway:
         )
         while True:
             attempt += 1
+            # 第十一阶段：每次 HTTP 尝试（含重试）前都检查预算，防止重试与修复轮绕过预算护栏。
+            self._assert_budget(ctx, modality, request_id)
             started = time.perf_counter()
             try:
-                response = await self._http().post(
+                client = await self._get_http()
+                response = await client.post(
                     endpoint.url(path),
                     headers={
                         "Authorization": f"Bearer {endpoint.api_key}",
@@ -614,6 +721,15 @@ class AIGateway:
                 "temperature": temperature if temperature is not None else endpoint.temperature,
                 "stream": False,
             }
+            # 思考开关属于服务商能力差异项，必须独立于模型/模态配置，不向不支持的服务商发送。
+            if (
+                modality == "text"
+                and self.settings.text_disable_thinking
+                and endpoint.model.lower().startswith("deepseek")
+            ):
+                payload["thinking"] = {"type": "disabled"}
+            elif modality == "vision" and self.settings.vision_disable_thinking:
+                payload["thinking"] = {"type": "disabled"}
             if response_format:
                 payload["response_format"] = response_format
             try:
@@ -712,13 +828,24 @@ class AIGateway:
                         "error_message": self._short("；".join(issues)),
                     }
                 )
-                raise AIInvalidOutputError(
+                invalid = AIInvalidOutputError(
                     f"模型输出未通过结构化校验：{detail}",
                     raw_content=content,
                     issues=issues,
                     provider=endpoint.provider,
                     model=endpoint.model,
-                ) from exc
+                )
+                # 记录本次失败尝试的真实用量，供 complete_json 汇总到最终 meta（不重复计费日志）。
+                invalid.attempt_usage = {
+                    "prompt_tokens": prompt_t,
+                    "completion_tokens": completion_t,
+                    "total_tokens": total_t,
+                    "cost_cny": cost,
+                    "pricing_configured": priced,
+                    "usage_reported": reported,
+                    "latency_ms": latency_ms,
+                }
+                raise invalid from exc
 
             self._emit(
                 {
@@ -754,6 +881,14 @@ class AIGateway:
                 request_id=request_id,
                 is_fallback=endpoint.is_fallback,
             )
+            over_single = cost > 0 and cost > float(self.settings.ai_budget_per_call_cny)
+            if over_single:
+                raise AIBudgetExceededError(
+                    f"单次模型调用费用 {cost:.6f} 元超过单次上限 {self.settings.ai_budget_per_call_cny:.4f} 元，已中止",
+                    provider=endpoint.provider,
+                    model=endpoint.model,
+                    details={"cost_cny": cost},
+                )
             return parsed, meta
 
         if last_error:
@@ -774,9 +909,12 @@ class AIGateway:
         """调用模型并返回经 validator 校验的对象；校验失败自动请求模型修复（最多 N 次）。"""
         ctx = ctx or CallContext()
         request_id = str(uuid.uuid4())
+        self._assert_budget(ctx, modality, request_id)
         base_messages = [dict(m) for m in messages]
         convo = base_messages
         repairs = 0
+        acc = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "cost_cny": 0.0, "latency_ms": 0}
+        acc_known = {"prompt": True, "completion": True, "total": True, "usage": True, "priced": True}
         while True:
             try:
                 parsed, meta = await self._completion_once(
@@ -790,10 +928,37 @@ class AIGateway:
                     temperature=temperature,
                 )
                 meta.repairs = repairs
+                if repairs:
+                    meta.prompt_tokens = (meta.prompt_tokens or 0) + acc["prompt_tokens"] if acc_known["prompt"] else None
+                    meta.completion_tokens = (
+                        (meta.completion_tokens or 0) + acc["completion_tokens"] if acc_known["completion"] else None
+                    )
+                    meta.total_tokens = (meta.total_tokens or 0) + acc["total_tokens"] if acc_known["total"] else None
+                    meta.cost_cny = round(float(meta.cost_cny) + acc["cost_cny"], 8)
+                    meta.latency_ms = int(meta.latency_ms) + acc["latency_ms"]
+                    meta.usage_reported = bool(meta.usage_reported and acc_known["usage"])
+                    meta.pricing_configured = bool(meta.pricing_configured and acc_known["priced"])
                 return parsed, meta
             except AIInvalidOutputError as exc:
                 if repairs >= self.settings.validation_max_retries:
                     raise
+                used = getattr(exc, "attempt_usage", None) or {}
+                acc["cost_cny"] += float(used.get("cost_cny") or 0.0)
+                acc["latency_ms"] += int(used.get("latency_ms") or 0)
+                if used.get("prompt_tokens") is None:
+                    acc_known["prompt"] = False
+                else:
+                    acc["prompt_tokens"] += int(used["prompt_tokens"])
+                if used.get("completion_tokens") is None:
+                    acc_known["completion"] = False
+                else:
+                    acc["completion_tokens"] += int(used["completion_tokens"])
+                if used.get("total_tokens") is None:
+                    acc_known["total"] = False
+                else:
+                    acc["total_tokens"] += int(used["total_tokens"])
+                acc_known["usage"] = bool(acc_known["usage"] and used.get("usage_reported"))
+                acc_known["priced"] = bool(acc_known["priced"] and used.get("pricing_configured"))
                 repairs += 1
                 issues_text = "\n".join(f"- {i}" for i in (exc.issues or [exc.message]))[:2500]
                 convo = base_messages + [
@@ -820,6 +985,7 @@ class AIGateway:
         if not texts or any(not isinstance(t, str) or not t.strip() for t in texts):
             raise ValueError("embedding 输入必须是非空字符串列表")
         request_id = str(uuid.uuid4())
+        self._assert_budget(ctx, "embedding", request_id)
         endpoints = self._all["embedding"]
         configured = [ep for ep in endpoints if ep.configured]
         if not configured:

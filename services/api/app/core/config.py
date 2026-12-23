@@ -4,9 +4,13 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DEV_SECRET_KEY = "dev-only-insecure-secret-change-me-before-production"
+DEFAULT_ADMIN_PASSWORD = "HairBee@Admin2026"
+DEFAULT_DEMO_PASSWORD = "HairBee@Demo2026"
 
 
 class Settings(BaseSettings):
@@ -26,7 +30,7 @@ class Settings(BaseSettings):
     TIMEZONE: str = "Asia/Shanghai"
 
     # 安全
-    SECRET_KEY: str = "dev-only-insecure-secret-change-me-before-production"
+    SECRET_KEY: str = DEFAULT_DEV_SECRET_KEY
     JWT_ALGORITHM: str = "HS256"
     JWT_ISSUER: str = "hairbee"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
@@ -47,20 +51,23 @@ class Settings(BaseSettings):
     # 演示模式（与正式模式隔离）
     DEMO_MODE: bool = True
     DEMO_USER_ACCOUNT: str = "demo@hairbee.local"
-    DEMO_USER_PASSWORD: str = "HairBee@Demo2026"
+    DEMO_USER_PASSWORD: str = DEFAULT_DEMO_PASSWORD
     DEMO_DATA_DIR: str = str(SERVICE_DIR.parents[1] / "data" / "demo")
 
     # 管理员引导账号（仅在数据库无管理员时创建）
     AUTO_BOOTSTRAP_ADMIN: bool = True
     ADMIN_BOOTSTRAP_USERNAME: str = "admin"
     ADMIN_BOOTSTRAP_EMAIL: str = "admin@hairbee.local"
-    ADMIN_BOOTSTRAP_PASSWORD: str = "HairBee@Admin2026"
+    ADMIN_BOOTSTRAP_PASSWORD: str = DEFAULT_ADMIN_PASSWORD
 
     # 限流
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_LOGIN_PER_MINUTE: int = 10
     RATE_LIMIT_REGISTER_PER_MINUTE: int = 5
     RATE_LIMIT_DEFAULT_PER_MINUTE: int = 120
+    # 可信反向代理层数：0=不信任任何 X-Forwarded-For（默认，防止伪造头绕过限流）；
+    # 部署在 nginx/网关之后时设为代理层数（如 1），从右向左取真实客户端 IP。
+    TRUSTED_PROXY_HOPS: int = 0
 
     # 日志
     LOG_LEVEL: str = "INFO"
@@ -93,6 +100,39 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.APP_ENV.lower() == "production"
+
+    @model_validator(mode="after")
+    def _production_hardening(self) -> "Settings":
+        """第十一阶段：正式环境禁止默认密钥、演示账号、默认管理员口令与调试开关。"""
+        if not self.is_production:
+            return self
+        problems: list[str] = []
+        secret = (self.SECRET_KEY or "").strip()
+        weak_secret = (
+            not secret
+            or secret == DEFAULT_DEV_SECRET_KEY
+            or len(secret.encode("utf-8")) < 32
+            or secret.lower() in {"changeme", "change-me", "secret", "password"}
+            or "change-me" in secret.lower()
+        )
+        if weak_secret:
+            problems.append("SECRET_KEY 必须为至少 32 字节的非默认随机密钥")
+        if self.DEBUG:
+            problems.append("DEBUG 必须为 False")
+        if self.DEMO_MODE:
+            problems.append("DEMO_MODE 必须为 False（正式环境禁止演示账号）")
+        if self.AUTO_BOOTSTRAP_ADMIN:
+            problems.append("AUTO_BOOTSTRAP_ADMIN 必须为 False（禁止按默认口令自动创建管理员）")
+        if self.ADMIN_BOOTSTRAP_PASSWORD == DEFAULT_ADMIN_PASSWORD:
+            problems.append("ADMIN_BOOTSTRAP_PASSWORD 仍为默认口令")
+        if self.DEMO_USER_PASSWORD == DEFAULT_DEMO_PASSWORD:
+            problems.append("DEMO_USER_PASSWORD 仍为默认口令")
+        origins = self.cors_origins
+        if not origins or any(o == "*" for o in origins):
+            problems.append("CORS_ORIGINS 不能为空或通配符 *")
+        if problems:
+            raise ValueError("生产环境安全配置不合格：" + "；".join(problems))
+        return self
 
     @property
     def wechat_login_configured(self) -> bool:

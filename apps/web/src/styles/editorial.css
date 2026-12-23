@@ -393,3 +393,84 @@
     margin: 0 !important;
   }
 }
+
+/* Compact phones (320px class) — allow useful secondary lines to breathe
+   instead of ellipsizing words that carry the user's report / benefit. */
+@media (max-width: 359px) {
+  .products .products-meta {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 8px;
+  }
+
+  .products .products-meta .products-basis {
+    flex: 1 0 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .products .products-meta .products-basis span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .products .products-meta .products-sort {
+    margin-left: auto;
+  }
+
+  .page .pcard .pcard__desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-overflow: clip;
+  }
+
+  .advisor .ctx .ctx__text b {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.5;
+  }
+
+  .profile .checkin__foot {
+    gap: 6px;
+  }
+
+  .profile .checkin__stage span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+
+  .profile .checkin__btn {
+    padding: 0 15px !important;
+    font-size: 12.5px !important;
+  }
+
+  .profile .duo__card {
+    gap: 6px !important;
+    padding: 10px 8px !important;
+  }
+
+  .profile .duo__chev {
+    display: none;
+  }
+
+  .profile .duo__body b {
+    font-size: 13px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .page.profile .row__text em {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}

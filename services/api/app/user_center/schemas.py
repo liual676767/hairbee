@@ -110,7 +110,9 @@ class FavoriteCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     item_type: Literal["tip", "product", "article"]
-    item_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    # 第八阶段联调修复：推荐域商品标识为 DEMO-P-002 这类大写编码，收藏 item_id 必须兼容
+    # 第三/四阶段真实商品 UID（原先只允许小写导致真实商品无法收藏）。
+    item_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
     title: str = Field(min_length=1, max_length=80)
     subtitle: str = Field(default="", max_length=200)
     meta: dict[str, Any] = Field(default_factory=dict)

@@ -1,8 +1,10 @@
 """管理后台服务：管理员登录、看板真实统计、用户列表。"""
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -108,31 +110,45 @@ async def build_dashboard(db: AsyncSession, range_days: int = 7) -> DashboardOve
     today_start = beijing_day_start_utc(beijing_today())
     range_start = beijing_days_ago_start_utc(range_days - 1)
 
-    total_users = await db.scalar(select(func.count()).select_from(User)) or 0
-    demo_users = await db.scalar(select(func.count()).select_from(User).where(User.is_demo.is_(True))) or 0
-    deleted_users = await db.scalar(select(func.count()).select_from(User).where(User.status == "deleted")) or 0
+    # 第十一阶段：8 次串行 count 合并为 1 条 SELECT（各表标量子查询），首屏往返次数 8 -> 1。
+    def _count(model: Any, *where: Any) -> Any:
+        stmt = select(func.count()).select_from(model)
+        if where:
+            stmt = stmt.where(*where)
+        return stmt.scalar_subquery()
+
+    counts = (
+        await db.execute(
+            select(
+                _count(User).label("total_users"),
+                _count(User, User.is_demo.is_(True)).label("demo_users"),
+                _count(User, User.status == "deleted").label("deleted_users"),
+                _count(User, User.created_at >= today_start).label("today_new_users"),
+                _count(
+                    User,
+                    User.last_login_at >= today_start,
+                    User.is_demo.is_(False),
+                    User.status == "active",
+                ).label("today_active_users"),
+                _count(AdminUser).label("total_admins"),
+                _count(
+                    UserConsent,
+                    UserConsent.granted.is_(True),
+                    UserConsent.revoked_at.is_(None),
+                ).label("active_consents"),
+                _count(AuditLog).label("total_audit_logs"),
+            )
+        )
+    ).one()
+    total_users = counts.total_users or 0
+    demo_users = counts.demo_users or 0
+    deleted_users = counts.deleted_users or 0
     formal_users = total_users - demo_users - deleted_users
-    today_new_users = (
-        await db.scalar(select(func.count()).select_from(User).where(User.created_at >= today_start)) or 0
-    )
-    today_active_users = (
-        await db.scalar(
-            select(func.count())
-            .select_from(User)
-            .where(User.last_login_at >= today_start, User.is_demo.is_(False), User.status == "active")
-        )
-        or 0
-    )
-    total_admins = await db.scalar(select(func.count()).select_from(AdminUser)) or 0
-    active_consents = (
-        await db.scalar(
-            select(func.count())
-            .select_from(UserConsent)
-            .where(UserConsent.granted.is_(True), UserConsent.revoked_at.is_(None))
-        )
-        or 0
-    )
-    total_audit_logs = await db.scalar(select(func.count()).select_from(AuditLog)) or 0
+    today_new_users = counts.today_new_users or 0
+    today_active_users = counts.today_active_users or 0
+    total_admins = counts.total_admins or 0
+    active_consents = counts.active_consents or 0
+    total_audit_logs = counts.total_audit_logs or 0
 
     # 趋势：按北京时间自然日聚合。注册按 created_at；活跃按 last_login_at（仅代表最近一次登录时间）
     rows = (
@@ -186,8 +202,8 @@ async def build_dashboard(db: AsyncSession, range_days: int = 7) -> DashboardOve
         ModuleStatus(key="membership", name="会员与支付", status="phase2", note="支付渠道未接入前保持关闭"),
     ]
 
-    pgvector = await _pgvector_version(db)
-    redis_ok = await ping_redis()
+    # 第十一阶段：pgvector 版本与 Redis 探针互不依赖，并行等待（各 1 次往返 -> 1 次总等待）
+    pgvector, redis_ok = await asyncio.gather(_pgvector_version(db), ping_redis())
     return DashboardOverview(
         generated_at=now_utc(),
         timezone=settings.TIMEZONE,

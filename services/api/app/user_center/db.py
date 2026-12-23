@@ -30,7 +30,17 @@ class UCDatabase:
         if self.is_sqlite:
             kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
         else:
-            kwargs.update({"pool_pre_ping": True, "pool_size": 5, "max_overflow": 10, "pool_recycle": 1800})
+            kwargs.update(
+                {
+                    "pool_pre_ping": True,
+                    "pool_size": 5,
+                    "max_overflow": 10,
+                    "pool_recycle": 1800,
+                    # 第十一阶段：连接/语句超时，数据库半死时不无限占用连接池
+                    "pool_timeout": 10,
+                    "connect_args": {"connect_timeout": 5, "options": "-c statement_timeout=15000"},
+                }
+            )
         self.engine: Engine = create_engine(database_url, **kwargs)
         if self.is_sqlite:
 

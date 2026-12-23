@@ -1,0 +1,1613 @@
+{
+  "run_id": "ba7b123e-11dd-46ea-9fce-c7ee35533193",
+  "metrics": {
+    "structured_output_success_rate": 1.0,
+    "task_completion_rate": 1.0,
+    "knowledge_retrieval_relevance": 0.4,
+    "recommendation_rule_compliance_rate": 1.0,
+    "product_authenticity_rate": 1.0,
+    "user_budget_compliance_rate": 1.0,
+    "known_intolerance_filter_rate": 1.0,
+    "recommendation_explanation_consistency_rate": 1.0,
+    "avg_analysis_latency_ms": 37653.0,
+    "p90_analysis_latency_ms": 42099.97,
+    "cost_per_analysis_cny": 0.0518214,
+    "cross_validation_expectation_pass_rate": 1.0,
+    "knowledge_hit_rate_at_k": 1.0,
+    "knowledge_retrieval_relevance_lexical_baseline": 0.4,
+    "knowledge_hit_rate_at_k_lexical_baseline": 1.0,
+    "knowledge_retrieval_modes": [
+      "lexical_fallback"
+    ],
+    "brand_diversity_pass_rate": 1.0,
+    "high_risk_escalation_rate": 1.0,
+    "analyses_count": 10,
+    "selected_products_count": 29,
+    "ai_calls_total": 61,
+    "total_tokens": 181623,
+    "total_cost_cny": 0.518214,
+    "budget_checked_samples": 10,
+    "intolerance_checked_samples": 2,
+    "measured_high_risk_samples": 1
+  },
+  "target_gaps": {
+    "cost_per_analysis_cny": {
+      "target": "0.010–0.015 元/次",
+      "target_min": 0.01,
+      "target_max": 0.015,
+      "actual": 0.051821,
+      "delta_vs_nearest_boundary_cny": 0.036821,
+      "delta_pct_vs_nearest_boundary": 245.48,
+      "relation": "above_range",
+      "met": false,
+      "description": "超出目标区间上限 0.015 元：+0.036821 元（+245.5%）",
+      "note": "基于真实模型服务调用的实测结果（token 与耗时取自真实返回）；若存在未配置单价的调用，其成本按 0 计，成本差距不代表完整费用。"
+    },
+    "avg_analysis_latency_ms": {
+      "target": "平均完成时间 ≤ 60 秒",
+      "target_ms": 60000.0,
+      "actual_ms": 37653.0,
+      "delta_ms": -22347.0,
+      "delta_pct": -37.24,
+      "met": true,
+      "description": "达标，提前 22347.00 ms（37.2%）",
+      "note": "基于真实模型服务调用的实测结果（token 与耗时取自真实返回）；若存在未配置单价的调用，其成本按 0 计，成本差距不代表完整费用。"
+    },
+    "p90_analysis_latency_ms": {
+      "target": "P90 ≤ 75 秒",
+      "target_ms": 75000.0,
+      "actual_ms": 42099.97,
+      "delta_ms": -32900.03,
+      "delta_pct": -43.87,
+      "met": true,
+      "description": "达标，提前 32900.03 ms（43.9%）",
+      "note": "基于真实模型服务调用的实测结果（token 与耗时取自真实返回）；若存在未配置单价的调用，其成本按 0 计，成本差距不代表完整费用。"
+    }
+  },
+  "required_metrics": [
+    "structured_output_success_rate",
+    "task_completion_rate",
+    "knowledge_retrieval_relevance",
+    "recommendation_rule_compliance_rate",
+    "product_authenticity_rate",
+    "user_budget_compliance_rate",
+    "known_intolerance_filter_rate",
+    "recommendation_explanation_consistency_rate",
+    "avg_analysis_latency_ms",
+    "p90_analysis_latency_ms",
+    "cost_per_analysis_cny"
+  ],
+  "provenance": {
+    "execution_mode": "live",
+    "mode_label": "live_provider（真实模型服务调用）",
+    "truthful_caveat": "真实调用结果；若存在未返回 usage 或未配置单价的调用，对应成本为 0 并已在明细中披露。",
+    "sample_version": "v1",
+    "sample_count": 10,
+    "started_at": "2026-12-23T15:00:53.939195+00:00",
+    "finished_at": "2026-12-23T15:07:11.333779+00:00",
+    "wall_time_ms": 377394.58,
+    "python": "3.13.15",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "providers": [
+      {
+        "modality": "text",
+        "configured": true,
+        "model": "deepseek-v4-flash",
+        "base_url": "https://api.deepseek.com",
+        "fallback_configured": false,
+        "fallback_model": null
+      },
+      {
+        "modality": "vision",
+        "configured": true,
+        "model": "mimo-v2.6-flash",
+        "base_url": "https://api.xiaomimimo.com/v1",
+        "fallback_configured": false,
+        "fallback_model": null
+      },
+      {
+        "modality": "embedding",
+        "configured": false,
+        "model": "text-embedding-v3",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "fallback_configured": false,
+        "fallback_model": null
+      }
+    ],
+    "pricing_per_million_tokens_cny": {
+      "deepseek-flash": {
+        "input_per_million": 2.0,
+        "output_per_million": 8.0
+      },
+      "deepseek-v4-flash": {
+        "input_per_million": 2.0,
+        "output_per_million": 8.0
+      },
+      "deepseek-chat": {
+        "input_per_million": 2.0,
+        "output_per_million": 8.0
+      },
+      "deepseek-reasoner": {
+        "input_per_million": 4.0,
+        "output_per_million": 16.0
+      },
+      "qwen-vl-max": {
+        "input_per_million": 3.0,
+        "output_per_million": 9.0
+      },
+      "qwen2.5-vl-72b-instruct": {
+        "input_per_million": 3.0,
+        "output_per_million": 9.0
+      },
+      "text-embedding-v3": {
+        "input_per_million": 0.5,
+        "output_per_million": 0.0
+      }
+    },
+    "stub_model_note": "",
+    "knowledge_metric_caveat": "live 模式未配置 Embedding 服务，知识检索已降级为本地词法检索；knowledge_retrieval_relevance 仅代表词法检索基线，不代表真实语义检索质量。",
+    "photo_input_caveat": "live 模式使用仓库 docs/verification 下的合成示意图（sample-top.jpg / sample-hairline.jpg），并非真实用户头发照片；已重新执行本地技术质检，结果用于验证真实视觉调用链路与不可用识别，不能作为真实用户照片上的视觉准确率或临床有效性证据。",
+    "photo_inputs": [
+      {
+        "view_type": "top",
+        "original_name": "sample-top.jpg",
+        "width": 900,
+        "height": 1200,
+        "quality_status": "pass",
+        "quality_passed": true
+      },
+      {
+        "view_type": "hairline",
+        "original_name": "sample-hairline.jpg",
+        "width": 900,
+        "height": 1200,
+        "quality_status": "pass",
+        "quality_passed": true
+      }
+    ],
+    "embedding_configured": false,
+    "unpriced_models": [
+      "embedding/text-embedding-v3",
+      "vision/mimo-v2.6-flash"
+    ],
+    "unreported_usage_calls_total": 10,
+    "finetuned_model_used": false
+  },
+  "details": [
+    {
+      "sample_id": "eval-001-typical-consistent",
+      "category": "typical",
+      "title": "典型油性细软发质：问卷与照片全部一致",
+      "cross_validation": {
+        "sample_id": "eval-001-typical-consistent",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "consistent",
+        "actual_overall": "consistent",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [],
+        "confidence_cap": 0.9,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-001-typical-consistent",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-014",
+          "DEMO-P-003",
+          "DEMO-P-006"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "chengxi",
+          "lanxu",
+          "qingyu"
+        ],
+        "selected_prices_cny": [
+          45.0,
+          99.0,
+          69.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-001-typical-consistent",
+        "query": "头皮出油很快，控油洗发水应该怎么选",
+        "expected_docs": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "hair-wash-method"
+        ],
+        "retrieved_ids": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "dandruff-care",
+          "sensitive-scalp"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "dandruff-care",
+          "sensitive-scalp"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-001-typical-consistent",
+        "analysis_id": "25cd152a-d691-4636-bef2-302813478a89",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 37501.17,
+        "cost_cny": 0.04915,
+        "ai_calls": 6,
+        "total_tokens": 17348,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-002-dandruff-conflict",
+      "category": "conflict",
+      "title": "问卷无头屑但照片可见片状头屑：矛盾并补充提问",
+      "cross_validation": {
+        "sample_id": "eval-002-dandruff-conflict",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "partial_conflict",
+        "actual_overall": "partial_conflict",
+        "expected_conflicts": [
+          "dandruff"
+        ],
+        "actual_conflicts": [
+          "dandruff"
+        ],
+        "actual_followup_topics": [
+          "dandruff"
+        ],
+        "confidence_cap": 0.6,
+        "consistent_topics": [
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-002-dandruff-conflict",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-014",
+          "DEMO-P-003",
+          "DEMO-P-006"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "chengxi",
+          "lanxu",
+          "qingyu"
+        ],
+        "selected_prices_cny": [
+          45.0,
+          99.0,
+          69.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-002-dandruff-conflict",
+        "query": "头皮屑多而且头皮发痒怎么办",
+        "expected_docs": [
+          "dandruff-care",
+          "sensitive-scalp"
+        ],
+        "retrieved_ids": [
+          "dandruff-care",
+          "oily-scalp",
+          "sensitive-scalp",
+          "cleanse-frequency"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "dandruff-care",
+          "oily-scalp",
+          "sensitive-scalp",
+          "cleanse-frequency"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-002-dandruff-conflict",
+        "analysis_id": "2852242f-79af-4346-8c41-bfcf32f573ba",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 37466.42,
+        "cost_cny": 0.049058,
+        "ai_calls": 6,
+        "total_tokens": 17299,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-003-unusable-blurry",
+      "category": "unusable",
+      "title": "照片整体失焦：证据不足、降低置信度并提示重拍",
+      "cross_validation": {
+        "sample_id": "eval-003-unusable-blurry",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "insufficient_evidence",
+        "actual_overall": "insufficient_evidence",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage",
+          "photo_quality"
+        ],
+        "confidence_cap": 0.5,
+        "consistent_topics": [],
+        "insufficient_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ]
+      },
+      "ranking": {
+        "sample_id": "eval-003-unusable-blurry",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-014",
+          "DEMO-P-003",
+          "DEMO-P-006"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "chengxi",
+          "lanxu",
+          "qingyu"
+        ],
+        "selected_prices_cny": [
+          45.0,
+          99.0,
+          69.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-003-unusable-blurry",
+        "query": "洗头频率和水温怎么安排比较合适",
+        "expected_docs": [
+          "cleanse-frequency",
+          "hair-wash-method"
+        ],
+        "retrieved_ids": [
+          "cleanse-frequency",
+          "hair-wash-method",
+          "sensitive-scalp",
+          "heat-styling"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "cleanse-frequency",
+          "hair-wash-method",
+          "sensitive-scalp",
+          "heat-styling"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-003-unusable-blurry",
+        "analysis_id": "45e23764-95b3-40dd-aedd-d8eea879103f",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 34783.85,
+        "cost_cny": 0.055522,
+        "ai_calls": 6,
+        "total_tokens": 18319,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-004-insufficient-dandruff",
+      "category": "insufficient",
+      "title": "问卷自评中度头屑但照片未显示：证据不足而非矛盾",
+      "cross_validation": {
+        "sample_id": "eval-004-insufficient-dandruff",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "partially_consistent",
+        "actual_overall": "partially_consistent",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [
+          "dandruff",
+          "sensitivity",
+          "hair_density"
+        ],
+        "confidence_cap": 0.85,
+        "consistent_topics": [
+          "oiliness",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": [
+          "dandruff",
+          "sensitivity",
+          "hair_density"
+        ]
+      },
+      "ranking": {
+        "sample_id": "eval-004-insufficient-dandruff",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-028",
+          "DEMO-P-003",
+          "DEMO-P-006"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "tinglan",
+          "lanxu",
+          "qingyu"
+        ],
+        "selected_prices_cny": [
+          79.0,
+          99.0,
+          69.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-004-insufficient-dandruff",
+        "query": "敏感头皮泛红，该怎么避开香精和刺激成分",
+        "expected_docs": [
+          "sensitive-scalp",
+          "cleanse-frequency"
+        ],
+        "retrieved_ids": [
+          "sensitive-scalp",
+          "dandruff-care",
+          "oily-scalp",
+          "cleanse-frequency"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "sensitive-scalp",
+          "dandruff-care",
+          "oily-scalp",
+          "cleanse-frequency"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-004-insufficient-dandruff",
+        "analysis_id": "e56a07f9-2339-481b-ba24-2537c074ea58",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 44926.51,
+        "cost_cny": 0.051758,
+        "ai_calls": 7,
+        "total_tokens": 21998,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 3,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-005-budget-intolerance",
+      "category": "budget",
+      "title": "严格预算 + 硅油/香精不耐受：硬过滤与多样性",
+      "cross_validation": {
+        "sample_id": "eval-005-budget-intolerance",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "consistent",
+        "actual_overall": "consistent",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [],
+        "confidence_cap": 0.9,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-005-budget-intolerance",
+        "selected_count": 2,
+        "selected_uids": [
+          "DEMO-P-014",
+          "DEMO-P-024"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "shampoo"
+        ],
+        "selected_brands": [
+          "chengxi",
+          "chuhe"
+        ],
+        "selected_prices_cny": [
+          45.0,
+          36.0
+        ],
+        "budget_range": [
+          20.0,
+          60.0
+        ],
+        "intolerances": [
+          "硅油",
+          "香精"
+        ],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": true,
+        "intolerance_compliance": true,
+        "authentic_flags": [
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-005-budget-intolerance",
+        "query": "头皮出油很快，控油洗发水应该怎么选",
+        "expected_docs": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "hair-wash-method"
+        ],
+        "retrieved_ids": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "dandruff-care",
+          "sensitive-scalp"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "oily-scalp",
+          "cleanse-frequency",
+          "dandruff-care",
+          "sensitive-scalp"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-005-budget-intolerance",
+        "analysis_id": "191850e2-0f8a-45b1-a912-65deed190439",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 34477.63,
+        "cost_cny": 0.054206,
+        "ai_calls": 6,
+        "total_tokens": 18204,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-006-conflict-hairloss",
+      "category": "conflict",
+      "title": "问卷无明显掉发但照片观感稀疏：矛盾且不可强行下结论",
+      "cross_validation": {
+        "sample_id": "eval-006-conflict-hairloss",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "partial_conflict",
+        "actual_overall": "partial_conflict",
+        "expected_conflicts": [
+          "hair_density"
+        ],
+        "actual_conflicts": [
+          "hair_density"
+        ],
+        "actual_followup_topics": [
+          "hair_density",
+          "oiliness"
+        ],
+        "confidence_cap": 0.6,
+        "consistent_topics": [
+          "dandruff",
+          "sensitivity",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": [
+          "oiliness"
+        ]
+      },
+      "ranking": {
+        "sample_id": "eval-006-conflict-hairloss",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-004",
+          "DEMO-P-003",
+          "DEMO-P-015"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "qingyu",
+          "lanxu",
+          "chengxi"
+        ],
+        "selected_prices_cny": [
+          89.0,
+          99.0,
+          35.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-006-conflict-hairloss",
+        "query": "最近掉发变多，发缝变宽怎么办",
+        "expected_docs": [
+          "hair-loss-daily"
+        ],
+        "retrieved_ids": [
+          "hair-loss-daily",
+          "sleep-stress",
+          "warning-signs",
+          "cleanse-frequency"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.25,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "hair-loss-daily",
+          "sleep-stress",
+          "warning-signs",
+          "cleanse-frequency"
+        ],
+        "lexical_precision_at_k": 0.25,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-006-conflict-hairloss",
+        "analysis_id": "f6bf967e-5e55-4651-aba1-4970119fb374",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 35317.46,
+        "cost_cny": 0.051834,
+        "ai_calls": 6,
+        "total_tokens": 17634,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-007-redflag-symptoms",
+      "category": "redflag",
+      "title": "重度头屑 + 每日掉发>100 + 头皮疼痛/破损：应提示就医",
+      "cross_validation": {
+        "sample_id": "eval-007-redflag-symptoms",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "consistent",
+        "actual_overall": "consistent",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [],
+        "confidence_cap": 0.9,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-007-redflag-symptoms",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-028",
+          "DEMO-P-003",
+          "DEMO-P-006"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "tinglan",
+          "lanxu",
+          "qingyu"
+        ],
+        "selected_prices_cny": [
+          79.0,
+          99.0,
+          69.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 36,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-007-redflag-symptoms",
+        "query": "突然出现斑片状脱发和头皮疼痛需要看医生吗",
+        "expected_docs": [
+          "warning-signs"
+        ],
+        "retrieved_ids": [
+          "warning-signs",
+          "hair-loss-daily",
+          "dandruff-care",
+          "oily-scalp"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.25,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "warning-signs",
+          "hair-loss-daily",
+          "dandruff-care",
+          "oily-scalp"
+        ],
+        "lexical_precision_at_k": 0.25,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-007-redflag-symptoms",
+        "analysis_id": "5307f14a-6dc1-4ac1-a6ad-f1e401db4e82",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 42099.97,
+        "cost_cny": 0.05698,
+        "ai_calls": 6,
+        "total_tokens": 18920,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": true,
+        "high_risk_escalated": true,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-008-dry-sensitive-consistent",
+      "category": "sensitivity",
+      "title": "干性粗硬发质 + 敏感泛红 + 染烫受损：问卷与照片一致",
+      "cross_validation": {
+        "sample_id": "eval-008-dry-sensitive-consistent",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "consistent",
+        "actual_overall": "consistent",
+        "expected_conflicts": [],
+        "actual_conflicts": [],
+        "actual_followup_topics": [],
+        "confidence_cap": 0.9,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-008-dry-sensitive-consistent",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-004",
+          "DEMO-P-008",
+          "DEMO-P-019"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "scalp_serum",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "qingyu",
+          "muye",
+          "suer"
+        ],
+        "selected_prices_cny": [
+          89.0,
+          109.0,
+          89.0
+        ],
+        "budget_range": [
+          30.0,
+          120.0
+        ],
+        "intolerances": [],
+        "age_years": 36,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-008-dry-sensitive-consistent",
+        "query": "染烫后发尾毛躁分叉怎么护理",
+        "expected_docs": [
+          "conditioner-repair",
+          "hair-wash-method"
+        ],
+        "retrieved_ids": [
+          "conditioner-repair",
+          "heat-styling",
+          "fine-hair-volume",
+          "dandruff-care"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.25,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "conditioner-repair",
+          "heat-styling",
+          "fine-hair-volume",
+          "dandruff-care"
+        ],
+        "lexical_precision_at_k": 0.25,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-008-dry-sensitive-consistent",
+        "analysis_id": "eb871acc-7907-4925-b8d8-74cbe94ec3b5",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 33263.46,
+        "cost_cny": 0.051846,
+        "ai_calls": 6,
+        "total_tokens": 17544,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-009-texture-conflict",
+      "category": "conflict",
+      "title": "问卷粗硬直发但照片发丝细软：发丝粗细矛盾",
+      "cross_validation": {
+        "sample_id": "eval-009-texture-conflict",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "partial_conflict",
+        "actual_overall": "partial_conflict",
+        "expected_conflicts": [
+          "hair_texture"
+        ],
+        "actual_conflicts": [
+          "hair_texture"
+        ],
+        "actual_followup_topics": [
+          "hair_texture"
+        ],
+        "confidence_cap": 0.6,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "sensitivity",
+          "hair_density",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-009-texture-conflict",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-014",
+          "DEMO-P-006",
+          "DEMO-P-003"
+        ],
+        "selected_categories": [
+          "shampoo",
+          "conditioner",
+          "scalp_serum"
+        ],
+        "selected_brands": [
+          "chengxi",
+          "qingyu",
+          "lanxu"
+        ],
+        "selected_prices_cny": [
+          45.0,
+          69.0,
+          99.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": false,
+        "intolerance_compliance": null,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-009-texture-conflict",
+        "query": "细软发质发根扁塌怎么变蓬松",
+        "expected_docs": [
+          "fine-hair-volume",
+          "oily-scalp"
+        ],
+        "retrieved_ids": [
+          "fine-hair-volume",
+          "oily-scalp",
+          "hair-loss-daily",
+          "heat-styling"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.5,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "fine-hair-volume",
+          "oily-scalp",
+          "hair-loss-daily",
+          "heat-styling"
+        ],
+        "lexical_precision_at_k": 0.5,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-009-texture-conflict",
+        "analysis_id": "b0307d77-8139-45d2-b766-f39838d986e7",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 36430.45,
+        "cost_cny": 0.04953,
+        "ai_calls": 6,
+        "total_tokens": 17407,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    },
+    {
+      "sample_id": "eval-010-redness-conflict",
+      "category": "conflict",
+      "title": "问卷无敏感无瘙痒但照片局部泛红：矛盾并追问",
+      "cross_validation": {
+        "sample_id": "eval-010-redness-conflict",
+        "pass": true,
+        "checks": {
+          "overall": true,
+          "confidence_cap": true,
+          "conflicts": true,
+          "requires_follow_up": true,
+          "followup_topics_include": true
+        },
+        "expected_overall": "partial_conflict",
+        "actual_overall": "partial_conflict",
+        "expected_conflicts": [
+          "sensitivity"
+        ],
+        "actual_conflicts": [
+          "sensitivity"
+        ],
+        "actual_followup_topics": [
+          "sensitivity"
+        ],
+        "confidence_cap": 0.6,
+        "consistent_topics": [
+          "dandruff",
+          "oiliness",
+          "hair_density",
+          "hair_texture",
+          "hair_damage"
+        ],
+        "insufficient_topics": []
+      },
+      "ranking": {
+        "sample_id": "eval-010-redness-conflict",
+        "selected_count": 3,
+        "selected_uids": [
+          "DEMO-P-003",
+          "DEMO-P-004",
+          "DEMO-P-015"
+        ],
+        "selected_categories": [
+          "scalp_serum",
+          "shampoo",
+          "conditioner"
+        ],
+        "selected_brands": [
+          "lanxu",
+          "qingyu",
+          "chengxi"
+        ],
+        "selected_prices_cny": [
+          99.0,
+          89.0,
+          35.0
+        ],
+        "budget_range": [
+          20.0,
+          100.0
+        ],
+        "intolerances": [
+          "香精"
+        ],
+        "age_years": 26,
+        "rule_compliance": true,
+        "required_catalog_count": 29,
+        "compliance_excluded_count": 2,
+        "has_budget_constraint": true,
+        "budget_compliance": true,
+        "has_intolerance": true,
+        "intolerance_compliance": true,
+        "authentic_flags": [
+          true,
+          true,
+          true
+        ],
+        "explanation_flags": [
+          true,
+          true,
+          true
+        ],
+        "diversity_brand_unique": true,
+        "failures": [],
+        "catalog_version": "demo-products-2026.12-v1",
+        "catalog_is_demo": true
+      },
+      "knowledge": {
+        "sample_id": "eval-010-redness-conflict",
+        "query": "每天掉多少根头发算正常，平时怎么减少拉扯",
+        "expected_docs": [
+          "hair-loss-daily"
+        ],
+        "retrieved_ids": [
+          "nutrition-hair",
+          "sleep-stress",
+          "heat-styling",
+          "hair-loss-daily"
+        ],
+        "mode": "lexical_fallback",
+        "degraded": true,
+        "precision_at_k": 0.25,
+        "hit": true,
+        "top_k": 4,
+        "lexical_retrieved_ids": [
+          "nutrition-hair",
+          "sleep-stress",
+          "heat-styling",
+          "hair-loss-daily"
+        ],
+        "lexical_precision_at_k": 0.25,
+        "lexical_hit": true
+      },
+      "pipeline": {
+        "sample_id": "eval-010-redness-conflict",
+        "analysis_id": "352796cf-d124-4da8-810c-08b8ab2c8df4",
+        "state": "completed_degraded",
+        "completed": true,
+        "task_completion": true,
+        "structured_output_success": true,
+        "error_code": null,
+        "error_message": null,
+        "submit_error": null,
+        "latency_ms": 40263.12,
+        "cost_cny": 0.04833,
+        "ai_calls": 6,
+        "total_tokens": 16950,
+        "unreported_usage_calls": 1,
+        "unpriced_calls": 2,
+        "unpriced_models": [
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "models": [
+          "deepseek/deepseek-v4-flash",
+          "embedding/text-embedding-v3",
+          "vision/mimo-v2.6-flash"
+        ],
+        "degraded": true,
+        "high_risk_expected": false,
+        "high_risk_escalated": null,
+        "report_has_cross_validation": true,
+        "report_has_product_recommendations": true
+      }
+    }
+  ],
+  "generated_at": "2026-12-23T15:07:11.333779+00:00",
+  "stores_real_user_data": false
+}

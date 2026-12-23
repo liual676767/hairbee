@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import asyncio
 from typing import Any
 
 from redis.asyncio import Redis
@@ -16,13 +17,24 @@ _client: Redis | None = None
 def get_redis() -> Redis:
     global _client
     if _client is None:
-        _client = Redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True, protocol=2)
+        # 第十一阶段：必须设置连接/读写超时，Redis 黑洞时不能拖死登录限流与健康探针
+        _client = Redis.from_url(
+            settings.REDIS_URL,
+            encoding="utf-8",
+            decode_responses=True,
+            protocol=2,
+            socket_timeout=1.5,
+            socket_connect_timeout=1.5,
+            retry_on_timeout=False,
+            health_check_interval=30,
+        )
     return _client
 
 
 async def ping_redis() -> bool:
     try:
-        return bool(await get_redis().ping())
+        # 第十一阶段：即使 socket 超时未生效，也硬性把探针限制在 1.5 秒内，避免拖死健康检查/看板
+        return bool(await asyncio.wait_for(get_redis().ping(), timeout=1.5))
     except Exception as exc:  # noqa: BLE001
         logger.warning("Redis 不可用: %s", exc)
         return False

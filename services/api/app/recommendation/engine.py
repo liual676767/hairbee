@@ -135,7 +135,31 @@ class RecommendationEngine:
         started = time.perf_counter()
         profile = request.profile
         options = request.options
-        weights, weights_meta = normalize_weights(options.weights)
+        # Phase 7: when the caller does not pin explicit weights, use the
+        # administrator-configured rule set. The rule version participates in
+        # the cache key, so a newly saved configuration takes effect for new
+        # recommendation tasks instead of serving a stale cached ranking.
+        rules_source = "request_override" if options.weights is not None else "default"
+        rules_version = "request-override" if options.weights is not None else "default"
+        configured_weights: dict[str, Any] | None = None
+        configured_diversity: dict[str, Any] | None = None
+        if options.weights is None:
+            try:
+                with self.repo.db.engine.connect() as rule_conn:
+                    rule_row = rule_conn.execute(
+                        text("SELECT rule_version, weights, diversity FROM ops_reco_configs WHERE id = 1")
+                    ).mappings().first()
+                if rule_row and isinstance(rule_row["weights"], dict) and rule_row["weights"]:
+                    configured_weights = dict(rule_row["weights"])
+                    configured_diversity = dict(rule_row["diversity"] or {})
+                    rules_version = str(rule_row["rule_version"] or "reco-rules-v1")
+                    rules_source = "ops_reco_configs"
+            except Exception:  # ops schema is optional for standalone phase-4 runs
+                configured_weights = None
+        weights, weights_meta = normalize_weights(options.weights if options.weights is not None else configured_weights)
+        weights_meta = {**weights_meta, "rules_version": rules_version, "rules_source": rules_source}
+        if configured_diversity:
+            weights_meta["diversity_config"] = configured_diversity
 
         current = self.repo.get_current_version("product")
         if not current:
@@ -156,6 +180,8 @@ class RecommendationEngine:
                 "index_version": index_version,
                 "engine_version": ENGINE_VERSION,
                 "embedding": embedding_info,
+                "rules_version": rules_version,
+                "rules_source": rules_source,
             }
         )
         if options.use_cache and getattr(self.cache, "available", False):
@@ -190,10 +216,11 @@ class RecommendationEngine:
         scored.sort(key=lambda it: (-it["final_score"], it["product"]["price_cents"], it["product"]["product_uid"]))
         rank_before = {it["product"]["product_uid"]: i + 1 for i, it in enumerate(scored)}
 
+        active_diversity = configured_diversity or {}
         div_config = DiversityConfig(
-            max_per_brand=options.max_per_brand or self.settings.default_max_per_brand,
-            max_per_category=options.max_per_category or self.settings.default_max_per_category,
-            similarity_threshold=options.similarity_threshold or self.settings.diversity_similarity_threshold,
+            max_per_brand=options.max_per_brand or active_diversity.get("max_per_brand") or self.settings.default_max_per_brand,
+            max_per_category=options.max_per_category or active_diversity.get("max_per_category") or self.settings.default_max_per_category,
+            similarity_threshold=options.similarity_threshold or active_diversity.get("similarity_threshold") or self.settings.diversity_similarity_threshold,
             relax_brand_by=self.settings.diversity_relax_brand_by,
         )
         selected, diversity_report = apply_diversity(scored, options.limit, div_config)
@@ -230,7 +257,9 @@ class RecommendationEngine:
                 "max_per_category": div_config.max_per_category,
                 "similarity_threshold": div_config.similarity_threshold,
                 "weights": weights,
-                "weights_meta": weights_meta,
+                    "weights_meta": weights_meta,
+                    "rules_version": rules_version,
+                    "rules_source": rules_source,
             },
             "profile_effective": {
                 "explicit_goals": ctx.explicit_goals,
@@ -270,7 +299,9 @@ class RecommendationEngine:
             "scoring": {
                 "formula": "final_score = Σ_i weight_i × score_i（权重归一化到 1.0，得分范围 [0,1]）",
                 "weights": weights,
-                "weights_meta": weights_meta,
+                    "weights_meta": weights_meta,
+                    "rules_version": rules_version,
+                    "rules_source": rules_source,
                 "candidates_scored": len(scored),
                 "candidates": [
                     {

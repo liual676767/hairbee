@@ -106,6 +106,29 @@ class CacheService:
         except RedisError as exc:
             self._last_error = exc.__class__.__name__
 
+    def renew_lock(self, key: str, token: str, ttl_seconds: int = 180) -> bool:
+        """第十一阶段：仅当锁仍归当前 token 持有时续期，支持长耗时流水线。"""
+        if not self.enabled or self.client is None:
+            return True
+        try:
+            full = self._key(key)
+            if self.client.get(full) == token:
+                return bool(self.client.expire(full, ttl_seconds))
+            return False
+        except RedisError as exc:
+            self._last_error = exc.__class__.__name__
+            return False
+
+    def is_locked(self, key: str) -> bool:
+        """锁键是否仍存在（用于恢复流程判断任务是否由其他 worker 持有）。"""
+        if not self.enabled or self.client is None:
+            return False
+        try:
+            return bool(self.client.exists(self._key(key)))
+        except RedisError as exc:
+            self._last_error = exc.__class__.__name__
+            return False
+
     def close(self) -> None:
         if self.client is not None:
             try:

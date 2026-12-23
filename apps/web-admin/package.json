@@ -1,0 +1,30 @@
+{
+  "name": "@hairbee/web-admin",
+  "version": "7.0.0",
+  "private": true,
+  "type": "module",
+  "description": "发小蜜 OPC 智能运营中心 — Vue 3 + TypeScript + Element Plus + ECharts + Pinia",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5195 --strictPort",
+    "build": "vue-tsc --noEmit -p tsconfig.app.json && vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
+    "preview": "vite preview --host 127.0.0.1 --port 4195"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.1",
+    "axios": "1.7.9",
+    "echarts": "5.6.0",
+    "element-plus": "2.14.10",
+    "pinia": "2.2.6",
+    "vue": "3.5.13",
+    "vue-router": "4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.1",
+    "@types/node": "20.14.10",
+    "sass": "1.77.8",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vue-tsc": "2.1.10"
+  }
+}

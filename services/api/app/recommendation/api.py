@@ -12,6 +12,8 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import deps
 from .config import get_reco_settings
@@ -30,6 +32,39 @@ from .schemas import (
 )
 
 router = APIRouter(prefix="/api/v1")
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+async def _actor_key(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None,
+    claimed: str | None = None,
+) -> str | None:
+    """第十一阶段：统一入口下推荐/反馈接口必须登录，且只能操作自己的数据。
+
+    单模块推荐部署（无 foundation）返回 None，保持第四阶段匿名契约。
+    """
+    if not getattr(request.app.state, "reco_require_identity", False):
+        return None
+    from app.core.exceptions import ForbiddenError
+    from app.errors import ServiceError
+    from app.integration.auth_bridge import resolve_foundation_user
+
+    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
+        raise ServiceError("AUTH_REQUIRED", "请先登录后再操作", 401, {"www_authenticate": "Bearer"})
+    try:
+        identity = await run_in_threadpool(resolve_foundation_user, credentials.credentials.strip())
+    except ForbiddenError as exc:
+        raise ServiceError("ACCOUNT_DISABLED", "账号已被停用或注销", 403) from exc
+    except Exception as exc:  # noqa: BLE001 - 无法验证的凭证一律拒绝
+        if getattr(exc, "code", None) == 40101:
+            raise ServiceError("TOKEN_EXPIRED", "登录已过期，请重新登录", 401) from exc
+        raise ServiceError("TOKEN_INVALID", "登录凭证无效", 401) from exc
+    uid = str(identity["id"])
+    if claimed and claimed not in ("anonymous", uid):
+        raise ServiceError("FORBIDDEN", "无权访问其他用户的数据", 403)
+    return uid
 
 
 def _rid(request: Request) -> str:
@@ -69,25 +104,44 @@ def recommendation_dimensions(request: Request, engine: Any = Depends(deps.get_e
 # 推荐
 # ============================================================================
 @router.post("/recommendations", status_code=status.HTTP_201_CREATED, tags=["recommendation"], summary="生成个性化商品推荐（含完整匹配过程）")
-def create_recommendation(request: Request, payload: RecommendationRequest, engine: Any = Depends(deps.get_engine)) -> dict[str, Any]:
+async def create_recommendation(
+    request: Request,
+    payload: RecommendationRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    engine: Any = Depends(deps.get_engine),
+) -> dict[str, Any]:
+    uid = await _actor_key(request, credentials, payload.user_key)
+    if uid:
+        payload = payload.model_copy(update={"user_key": uid})
     result = engine.recommend(payload)
     return ok(request, result)
 
 
 @router.get("/recommendations", tags=["recommendation"], summary="查询历史推荐记录")
-def list_recommendations(
+async def list_recommendations(
     request: Request,
     user_key: str | None = Query(default=None, max_length=80),
     limit: int = Query(default=20, ge=1, le=100),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     engine: Any = Depends(deps.get_engine),
 ) -> dict[str, Any]:
-    items = engine.list_recommendations(user_key=user_key, limit=limit)
+    uid = await _actor_key(request, credentials, user_key)
+    items = engine.list_recommendations(user_key=uid or user_key, limit=limit)
     return ok(request, {"items": items, "total": len(items)})
 
 
 @router.get("/recommendations/{recommendation_id}", tags=["recommendation"], summary="按 ID 获取推荐快照")
-def get_recommendation(request: Request, recommendation_id: str, engine: Any = Depends(deps.get_engine)) -> dict[str, Any]:
-    return ok(request, engine.get_recommendation(recommendation_id))
+async def get_recommendation(
+    request: Request,
+    recommendation_id: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    engine: Any = Depends(deps.get_engine),
+) -> dict[str, Any]:
+    uid = await _actor_key(request, credentials)
+    data = engine.get_recommendation(recommendation_id)
+    if uid and str(data.get("user_key")) != uid:
+        raise RecoNotFoundError(f"推荐记录不存在：{recommendation_id}", "RECO_RECOMMENDATION_NOT_FOUND")
+    return ok(request, data)
 
 
 # ============================================================================
@@ -146,7 +200,15 @@ def list_products(
 
 
 @router.post("/products/compare", tags=["products"], summary="商品对比（2–4 款，可选按画像加权）")
-def compare_products(request: Request, payload: CompareRequest, engine: Any = Depends(deps.get_engine)) -> dict[str, Any]:
+async def compare_products(
+    request: Request,
+    payload: CompareRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    engine: Any = Depends(deps.get_engine),
+) -> dict[str, Any]:
+    uid = await _actor_key(request, credentials, payload.user_key)
+    if uid:
+        payload = payload.model_copy(update={"user_key": uid})
     result = engine.compare(payload.product_ids, profile=payload.profile, user_key=payload.user_key)
     return ok(request, result)
 
@@ -182,19 +244,30 @@ def get_product(request: Request, product_id: str, engine: Any = Depends(deps.ge
 # 用户反馈
 # ============================================================================
 @router.post("/feedback", status_code=status.HTTP_201_CREATED, tags=["feedback"], summary="记录用户反馈（喜欢/不适合/刺激/购买等）")
-def create_feedback(request: Request, payload: FeedbackCreate, engine: Any = Depends(deps.get_engine)) -> dict[str, Any]:
+async def create_feedback(
+    request: Request,
+    payload: FeedbackCreate,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    engine: Any = Depends(deps.get_engine),
+) -> dict[str, Any]:
+    uid = await _actor_key(request, credentials, payload.user_key)
+    if uid:
+        payload = payload.model_copy(update={"user_key": uid})
     return ok(request, engine.record_feedback(payload))
 
 
 @router.get("/feedback", tags=["feedback"], summary="查询用户反馈列表与统计")
-def list_feedback(
+async def list_feedback(
     request: Request,
     user_key: str | None = Query(default=None, max_length=80),
     limit: int = Query(default=50, ge=1, le=200),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     engine: Any = Depends(deps.get_engine),
 ) -> dict[str, Any]:
-    items = engine.list_feedback(user_key=user_key, limit=limit)
-    return ok(request, {"items": items, "total": len(items), "stats": engine.feedback_stats(user_key=user_key)})
+    uid = await _actor_key(request, credentials, user_key)
+    effective = uid or user_key
+    items = engine.list_feedback(user_key=effective, limit=limit)
+    return ok(request, {"items": items, "total": len(items), "stats": engine.feedback_stats(user_key=effective)})
 
 
 # ============================================================================

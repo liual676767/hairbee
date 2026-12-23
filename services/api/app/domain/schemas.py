@@ -58,6 +58,10 @@ class Questionnaire(BaseModel):
     fragrance_preference: FragrancePreference = "no_preference"
     special_conditions: list[SpecialCondition] = Field(default_factory=lambda: ["none"], max_length=4)
     notes: str = Field(default="", max_length=300)
+    # —— 第十阶段：预算与已知不耐受成分（可选，向后兼容旧问卷） ——
+    budget_min_cny: float | None = Field(default=None, ge=0, le=100000)
+    budget_max_cny: float | None = Field(default=None, ge=0, le=100000)
+    intolerance_ingredients: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("care_goals")
     @classmethod
@@ -65,6 +69,23 @@ class Questionnaire(BaseModel):
         if len(set(value)) != len(value):
             raise ValueError("care_goals 不能包含重复项")
         return value
+
+    @field_validator("intolerance_ingredients")
+    @classmethod
+    def _normalize_intolerances(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            text = item.strip()
+            if not text:
+                continue
+            if len(text) > 40:
+                raise ValueError("intolerance_ingredients 单项不超过 40 个字符")
+            key = text.casefold()
+            if key not in seen:
+                seen.add(key)
+                cleaned.append(text)
+        return cleaned
 
     @model_validator(mode="after")
     def _exclusive_none(self) -> "Questionnaire":
@@ -76,6 +97,12 @@ class Questionnaire(BaseModel):
                 raise ValueError(f"{field_name} 选择 none 时不能同时选择其他项")
         if self.hair_loss == "none" and self.hair_loss_duration != "none":
             raise ValueError("hair_loss 为 none 时 hair_loss_duration 必须为 none")
+        if (
+            self.budget_min_cny is not None
+            and self.budget_max_cny is not None
+            and self.budget_min_cny > self.budget_max_cny
+        ):
+            raise ValueError("budget_min_cny 不能大于 budget_max_cny")
         return self
 
 

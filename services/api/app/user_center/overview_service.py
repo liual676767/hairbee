@@ -120,6 +120,7 @@ def overview_payload(session: Session, user: UCUser, today: date | None = None) 
         "rewards": {
             "claimable_milestones": claimable,
             "claimable_points_total": rewards["claimable_points_total"],
+            "claimed_points_total": rewards["claimed_points_total"],
             "tiers": rewards["tiers"],
         },
         "integrations": integrations_status(),

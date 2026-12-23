@@ -9,6 +9,7 @@ import asyncio
 import logging
 import time
 import uuid
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
@@ -26,15 +27,30 @@ from .ai.contracts import (
 )
 from .ai.errors import AIError
 from .ai.gateway import CallContext, CompletionMeta
+from .ai.cross_validation import cross_validate
 from .domain.schemas import Questionnaire
 from .domain.state_machine import AnalysisState, StateEvent, is_active
-from .models import Analysis
+from .models import Analysis, ProductFeedback, utcnow
+from .products.catalog import load_catalog
+from .products.ranker import recommend_products
 from .services.reports import create_report
 
 if TYPE_CHECKING:  # pragma: no cover
     from .runtime import Runtime
 
 logger = logging.getLogger("hairbee.engine")
+
+# 第十一阶段：运行锁 TTL 缩短为 180s，由心跳每 30s 续期；worker 崩溃后锁最多 180s 自动释放。
+ANALYSIS_LOCK_TTL_SECONDS = 180
+ANALYSIS_LOCK_RENEW_INTERVAL_SECONDS = 30
+ACTIVE_EXECUTION_STATES = (
+    "queued",
+    "planning",
+    "vision_analysis",
+    "profile_building",
+    "recommending",
+    "content_generating",
+)
 
 
 def friendly_ai_error(exc: AIError) -> str:
@@ -80,7 +96,17 @@ class AnalysisEngine:
         if current is not None and not current.done():
             return False
         loop = asyncio.get_running_loop()
-        task = loop.create_task(self._run_guarded(analysis_id), name=f"hairbee-analysis-{analysis_id}")
+        # 第十一阶段：在调度入口就同步获取带 token 的运行锁，确保任意已提交任务都持有存活标记，
+        # 其他实例的启动恢复据此跳过"正在运行"的任务；拿不到锁说明已有 worker 在执行。
+        token = uuid.uuid4().hex
+        lock_name = f"lock:analysis:{analysis_id}"
+        if not self.rt.cache.acquire_lock(lock_name, token, ttl_seconds=ANALYSIS_LOCK_TTL_SECONDS):
+            logger.warning("分析运行锁由其他 worker 持有，跳过本实例调度：%s", analysis_id)
+            return False
+        task = loop.create_task(
+            self._run_guarded(analysis_id, token=token, lock_name=lock_name),
+            name=f"hairbee-analysis-{analysis_id}",
+        )
         self._tasks[analysis_id] = task
         task.add_done_callback(lambda t, aid=analysis_id: self._on_done(aid, t))
         return True
@@ -111,12 +137,24 @@ class AnalysisEngine:
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
 
-    async def _run_guarded(self, analysis_id: str) -> None:
-        token = uuid.uuid4().hex
-        lock_name = f"lock:analysis:{analysis_id}"
-        if not self.rt.cache.acquire_lock(lock_name, token, ttl_seconds=900):
-            logger.warning("未获取到分析运行锁，跳过重复调度：%s", analysis_id)
-            return
+    async def _heartbeat(self, lock_name: str, token: str) -> None:
+        """长耗时流水线期间为运行锁续期，避免锁过期后被重复调度。"""
+        while True:
+            await asyncio.sleep(ANALYSIS_LOCK_RENEW_INTERVAL_SECONDS)
+            if not self.rt.cache.renew_lock(lock_name, token, ttl_seconds=ANALYSIS_LOCK_TTL_SECONDS):
+                logger.warning("分析运行锁续期失败（锁已过期或 Redis 不可用）：%s", lock_name)
+                return
+
+    async def _run_guarded(self, analysis_id: str, token: str | None = None, lock_name: str | None = None) -> None:
+        if token is None or lock_name is None:
+            token = uuid.uuid4().hex
+            lock_name = f"lock:analysis:{analysis_id}"
+            if not self.rt.cache.acquire_lock(lock_name, token, ttl_seconds=ANALYSIS_LOCK_TTL_SECONDS):
+                logger.warning("未获取到分析运行锁，跳过重复调度：%s", analysis_id)
+                return
+        heartbeat = asyncio.create_task(
+            self._heartbeat(lock_name, token), name=f"hairbee-analysis-heartbeat-{analysis_id}"
+        )
         try:
             await self._run_pipeline(analysis_id)
         except asyncio.CancelledError:
@@ -125,6 +163,11 @@ class AnalysisEngine:
             logger.exception("分析调度出现未处理异常：%s", analysis_id)
             self._safe_fail(analysis_id, "PIPELINE_INTERNAL_ERROR", "分析调度内部错误，请重试。")
         finally:
+            heartbeat.cancel()
+            try:
+                await heartbeat
+            except asyncio.CancelledError:
+                pass
             self.rt.cache.release_lock(lock_name, token)
 
     # ------------------------------------------------------------------ helpers
@@ -200,6 +243,8 @@ class AnalysisEngine:
         current_state = AnalysisState.QUEUED
         trace: list[dict[str, Any]] = []
         degradation_notes: list[str] = []
+        cross_validation: dict[str, Any] | None = None
+        product_recommendations: dict[str, Any] | None = None
 
         try:
             # ---------------- 1. OrchestratorAgent ----------------
@@ -259,6 +304,9 @@ class AnalysisEngine:
             trace.append(trace_entry("VisionAgent", vision_meta))
             vision = vision_out.model_dump(mode="json")
 
+            # 双模态交叉验证：确定性规则比较问卷自述与照片可见表现，不调用模型
+            cross_validation = cross_validate(questionnaire, vision_out)
+
             # ---------------- 3. HairProfileAgent ----------------
             self._transition(
                 analysis_id,
@@ -269,6 +317,19 @@ class AnalysisEngine:
             current_state = AnalysisState.PROFILE_BUILDING
             profile_input = HairProfileInput(questionnaire=questionnaire, plan=plan_out, vision=vision_out)
             profile_out, profile_meta = await rt.hair_profile.run(analysis_id, profile_input)
+            # 强制置信度上限：存在矛盾 / 证据不足时，任何下游结论不得超过交叉验证给出的上限
+            cap = cross_validation.get("confidence_cap")
+            updates: dict[str, Any] = {}
+            if isinstance(cap, (int, float)) and profile_out.confidence > cap:
+                updates["confidence"] = float(cap)
+            if cross_validation.get("requires_follow_up") and len(profile_out.information_gaps) < 4:
+                labels = "、".join(c["label"] for c in cross_validation.get("conflicts") or []) or "照片可见信息不足"
+                updates["information_gaps"] = [
+                    *profile_out.information_gaps,
+                    f"问卷与照片存在需要补充确认的信息（{labels}），请回答补充问题或重新拍摄清晰照片。",
+                ]
+            if updates:
+                profile_out = profile_out.model_copy(update=updates)
             trace.append(trace_entry("HairProfileAgent", profile_meta))
             profile = profile_out.model_dump(mode="json")
 
@@ -288,10 +349,42 @@ class AnalysisEngine:
                     f"头皮类型 {profile['scalp_type']}，头屑 {profile['dandruff_level']}，掉发风险 {profile['hair_loss_risk']}",
                 ]
             )
-            retrieval = await rt.knowledge.retrieve(
-                query,
-                CallContext(analysis_id=analysis_id, agent="RecommendationAgent", step="recommending"),
+            # 知识检索（网络/向量）与候选商品过滤排序（确定性规则）互不依赖，并行执行
+            retrieval_task = asyncio.create_task(
+                rt.knowledge.retrieve(
+                    query,
+                    CallContext(analysis_id=analysis_id, agent="RecommendationAgent", step="recommending"),
+                )
             )
+            try:
+                with rt.db.session() as session:
+                    feedback_rows = list(
+                        session.scalars(
+                            select(ProductFeedback).order_by(ProductFeedback.created_at.desc()).limit(100)
+                        ).all()
+                    )
+                feedback_history = [
+                    {"product_uid": f.product_uid, "action": f.action, "rating": f.rating, "comment": f.comment}
+                    for f in feedback_rows
+                ]
+                product_recommendations = await asyncio.to_thread(
+                    recommend_products,
+                    questionnaire=questionnaire.model_dump(mode="json"),
+                    profile=profile,
+                    feedback_history=feedback_history,
+                    limit=3,
+                    catalog=load_catalog(),
+                )
+            except Exception as exc:  # 商品候选失败不应阻断核心报告；如实标记并返回空候选
+                logger.warning("商品候选过滤失败：%s", exc)
+                product_recommendations = {
+                    "catalog": {"version_tag": "unavailable", "is_demo": True},
+                    "selected": [],
+                    "filters": {"total_products": 0},
+                    "notices": ["商品候选过滤服务出现内部错误，本次未返回任何商品推荐（未编造商品）。"],
+                    "error": str(exc)[:200],
+                }
+            retrieval = await retrieval_task
             if retrieval.degraded:
                 rt.store.add_degraded_service(analysis_id, "embedding")
                 degradation_notes.append(
@@ -388,6 +481,8 @@ class AnalysisEngine:
                 content=content,
                 degradation_notes=degradation_notes,
                 agent_trace=trace,
+                cross_validation=cross_validation,
+                product_recommendations=product_recommendations,
             )
             final_state = AnalysisState.COMPLETED_DEGRADED if degradation_notes else AnalysisState.COMPLETED
             detail = (
@@ -419,30 +514,95 @@ class AnalysisEngine:
 
     # ------------------------------------------------------------------ recovery
     def recover_interrupted(self) -> int:
-        """服务重启时，把仍处于执行中/排队中的任务标记为失败并允许用户重试，避免虚假进度。"""
-        active_states = [
-            AnalysisState.QUEUED,
-            AnalysisState.PLANNING,
-            AnalysisState.VISION_ANALYSIS,
-            AnalysisState.PROFILE_BUILDING,
-            AnalysisState.RECOMMENDING,
-            AnalysisState.CONTENT_GENERATING,
-        ]
+        """服务重启时，把已无 worker 持有的中断任务标记为失败并允许用户重试，避免虚假进度。
+
+        第十一阶段：多 worker 安全——
+        - 通过 ``lock:startup-recovery`` 选举单一恢复者（重启风暴时只有一个实例执行回收）；
+        - 仍被任意 worker 持有运行锁（``lock:analysis:{id}``，带心跳续期）的任务跳过，避免误杀；
+        - 无锁的 queued/planning/... 行（原 worker 已崩溃或单进程重启）仍立即标记失败。
+        """
+        recovery_token = uuid.uuid4().hex
+        if not self.rt.cache.acquire_lock("lock:startup-recovery", recovery_token, ttl_seconds=60):
+            logger.info("其他实例正在执行启动恢复，本实例跳过")
+            return 0
+        try:
+            with self.rt.db.session() as session:
+                ids = list(
+                    session.scalars(select(Analysis.id).where(Analysis.state.in_(ACTIVE_EXECUTION_STATES))).all()
+                )
+            recovered = 0
+            for analysis_id in ids:
+                lock_name = f"lock:analysis:{analysis_id}"
+                if self.rt.cache.is_locked(lock_name):
+                    logger.info("任务正由其他 worker 执行（运行锁存活），跳过恢复：%s", analysis_id)
+                    continue
+                try:
+                    self.rt.store.transition(
+                        analysis_id,
+                        StateEvent.FAIL,
+                        AnalysisState.FAILED,
+                        detail="服务重启导致分析中断，可点击重试重新执行",
+                        error_code="WORKER_RESTARTED",
+                        error_message="服务重启导致分析中断，请点击重试。",
+                        completed=True,
+                    )
+                    recovered += 1
+                except Exception:  # pragma: no cover
+                    logger.exception("恢复中断任务失败：%s", analysis_id)
+            return recovered
+        finally:
+            self.rt.cache.release_lock("lock:startup-recovery", recovery_token)
+
+    def recover_stale_active(self, stale_seconds: float = 300.0) -> int:
+        """周期性清理：无运行锁且长时间未更新的活跃任务判定为孤儿并置失败。"""
+        from .models import Analysis as _Analysis
+
+        cutoff = utcnow() - timedelta(seconds=stale_seconds)
         with self.rt.db.session() as session:
-            ids = list(session.scalars(select(Analysis.id).where(Analysis.state.in_(active_states))).all())
+            ids = list(
+                session.scalars(
+                    select(_Analysis.id).where(
+                        _Analysis.state.in_(ACTIVE_EXECUTION_STATES), _Analysis.updated_at < cutoff
+                    )
+                ).all()
+            )
         recovered = 0
         for analysis_id in ids:
+            if self.rt.cache.is_locked(f"lock:analysis:{analysis_id}"):
+                continue
             try:
                 self.rt.store.transition(
                     analysis_id,
                     StateEvent.FAIL,
                     AnalysisState.FAILED,
-                    detail="服务重启导致分析中断，可点击重试重新执行",
-                    error_code="WORKER_RESTARTED",
-                    error_message="服务重启导致分析中断，请点击重试。",
+                    detail="任务长时间无进展且没有存活 worker，可点击重试重新执行",
+                    error_code="WORKER_LOST",
+                    error_message="任务执行中断（worker 失联），请点击重试。",
                     completed=True,
                 )
                 recovered += 1
             except Exception:  # pragma: no cover
-                logger.exception("恢复中断任务失败：%s", analysis_id)
+                logger.exception("清理失联任务失败：%s", analysis_id)
         return recovered
+
+    def resubmit_orphaned_queued(self, older_than_seconds: float = 90.0) -> int:
+        """重新调度长时间停在 queued 且无运行锁的孤儿任务（例如调度瞬间进程崩溃）。"""
+        cutoff = utcnow() - timedelta(seconds=older_than_seconds)
+        with self.rt.db.session() as session:
+            ids = list(
+                session.scalars(
+                    select(Analysis.id).where(
+                        Analysis.state == AnalysisState.QUEUED, Analysis.updated_at < cutoff
+                    )
+                ).all()
+            )
+        requeued = 0
+        for analysis_id in ids:
+            if self.rt.cache.is_locked(f"lock:analysis:{analysis_id}"):
+                continue
+            try:
+                if self.submit(analysis_id):
+                    requeued += 1
+            except Exception:  # pragma: no cover
+                logger.exception("重新调度排队任务失败：%s", analysis_id)
+        return requeued
