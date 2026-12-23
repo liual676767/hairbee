@@ -1,0 +1,73 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发小蜜", "backgroundColor": "#FFF9F5", "disableScroll": false }
+    },
+    {
+      "path": "pages/products/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "商品推荐", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/report/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发质报告", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "个人中心", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/detect/photo",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "拍照检测", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/detect/quiz",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发质问卷", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/detect/analyzing",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "分析中", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/product-detail/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "商品详情", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/ingredients/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "成分速查", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/advisor/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "AI 洗护顾问", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/checkin/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "养护打卡", "backgroundColor": "#FFF9F5" }
+    },
+    {
+      "path": "pages/history/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "历史报告", "backgroundColor": "#FFF9F5" }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "发小蜜",
+    "navigationBarBackgroundColor": "#FFF9F5",
+    "backgroundColor": "#FFF9F5",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8E7F7A",
+    "selectedColor": "#C84262",
+    "backgroundColor": "#FFFCFA",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "首页" },
+      { "pagePath": "pages/products/index", "text": "推荐" },
+      { "pagePath": "pages/report/index", "text": "报告" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
+    ]
+  }
+}

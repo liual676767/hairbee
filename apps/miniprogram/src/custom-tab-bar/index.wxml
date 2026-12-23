@@ -1,0 +1,36 @@
+<view class="tabbar">
+  <view class="tab {{active === 'home' ? 'is-active' : ''}}" data-key="home" data-url="/pages/home/index" bindtap="goTab">
+    <view class="tab__icon">
+      <image class="hb-icon" src="{{active === 'home' ? '/static/icons/home-rose.png' : '/static/icons/home-ink.png'}}" mode="aspectFit" />
+    </view>
+    <text class="tab__label">首页</text>
+  </view>
+
+  <view class="tab {{active === 'products' ? 'is-active' : ''}}" data-key="products" data-url="/pages/products/index" bindtap="goTab">
+    <view class="tab__icon">
+      <image class="hb-icon" src="{{active === 'products' ? '/static/icons/layout-grid-rose.png' : '/static/icons/layout-grid-ink.png'}}" mode="aspectFit" />
+    </view>
+    <text class="tab__label">推荐</text>
+  </view>
+
+  <view class="tab tab--scan" bindtap="goScan">
+    <view class="tab__scan">
+      <image class="hb-icon" src="/static/icons/scan-line-cream.png" mode="aspectFit" />
+    </view>
+    <text class="tab__label">检测</text>
+  </view>
+
+  <view class="tab {{active === 'report' ? 'is-active' : ''}}" data-key="report" data-url="/pages/report/index" bindtap="goTab">
+    <view class="tab__icon">
+      <image class="hb-icon" src="{{active === 'report' ? '/static/icons/file-text-rose.png' : '/static/icons/file-text-ink.png'}}" mode="aspectFit" />
+    </view>
+    <text class="tab__label">报告</text>
+  </view>
+
+  <view class="tab {{active === 'profile' ? 'is-active' : ''}}" data-key="profile" data-url="/pages/profile/index" bindtap="goTab">
+    <view class="tab__icon">
+      <image class="hb-icon" src="{{active === 'profile' ? '/static/icons/user-round-rose.png' : '/static/icons/user-round-ink.png'}}" mode="aspectFit" />
+    </view>
+    <text class="tab__label">我的</text>
+  </view>
+</view>

@@ -1,0 +1,23 @@
+{
+  "name": "发小蜜",
+  "appid": "__UNI__HAIRBEE_MP",
+  "description": "发小蜜 HairBee · AI 辅助发质检测与洗护选择（本地静态演示版）",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "uniStatistics": { "enable": false },
+  "mp-weixin": {
+    "appid": "wxcbf8d40302ce36e5",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": true,
+      "minified": true
+    },
+    "usingComponents": true,
+    "lazyCodeLoading": "requiredComponents",
+    "permission": {},
+    "requiredPrivateInfos": []
+  }
+}

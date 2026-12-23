@@ -89,3 +89,8 @@ docs/verification/*.webp
 .vscode/
 .DS_Store
 Thumbs.db
+
+# ============ 小程序工程 ============
+apps/miniprogram/node_modules/
+apps/miniprogram/dist/
+apps/miniprogram/verification/
