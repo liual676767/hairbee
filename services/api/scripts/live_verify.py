@@ -1,4 +1,4 @@
-﻿"""真实 HTTP 接口联调验证（本地回环 + 本地 OpenAI 兼容测试桩）。
+"""真实 HTTP 接口联调验证（本地回环 + 本地 OpenAI 兼容测试桩）。
 
 用途：启动三个真实 uvicorn 进程（测试桩模型服务、模型已配置的 HairBee API、模型未配置的 HairBee API），
 使用 httpx 走真实 TCP/HTTP 请求验证完整业务链路与未配置阻断；结果写入 docs/verification/live-api-results.json。
@@ -17,6 +17,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
+import secrets
 import subprocess
 import sys
 import time
@@ -40,6 +42,11 @@ LOCKED_PORT = 18283
 STUB_BASE = f"http://127.0.0.1:{STUB_PORT}"
 CONFIGURED_BASE = f"http://127.0.0.1:{CONFIGURED_PORT}"
 LOCKED_BASE = f"http://127.0.0.1:{LOCKED_PORT}"
+
+# 本地测试桩密钥：运行时随机生成，仅用于回环测试桩，非真实厂商凭据
+STUB_TEXT_KEY = secrets.token_hex(12)
+STUB_VISION_KEY = secrets.token_hex(12)
+STUB_EMBEDDING_KEY = secrets.token_hex(12)
 
 QUESTIONNAIRE: dict[str, Any] = {
     "age_range": "18_24",
@@ -90,10 +97,19 @@ def make_photo(seed: int) -> bytes:
 
 
 def ensure_database(admin_dsn: str, db_name: str) -> str:
+    # CREATE DATABASE 的目标是 SQL 标识符，无法参数绑定；先用白名单校验再经 psycopg sql.Identifier 安全组合
+    if not re.fullmatch(r"[A-Za-z0-9_]+", db_name):
+        raise ValueError(f"非法数据库名: {db_name!r}")
     with psycopg.connect(admin_dsn, autocommit=True) as conn:
         cur = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (db_name,))
         if not cur.fetchone():
-            conn.execute(f'CREATE DATABASE "{db_name}" OWNER hairbee')
+            from psycopg import sql as pg_sql
+
+            conn.execute(
+                pg_sql.SQL("CREATE DATABASE {} OWNER {}").format(
+                    pg_sql.Identifier(db_name), pg_sql.Identifier("hairbee")
+                )
+            )
     parts = urlsplit(admin_dsn)
     db_url = urlunsplit((parts.scheme, parts.netloc, f"/{db_name}", parts.query, parts.fragment))
     if db_url.startswith("postgresql://"):
@@ -102,11 +118,15 @@ def ensure_database(admin_dsn: str, db_name: str) -> str:
 
 
 def wait_up(url: str, timeout: float = 35.0) -> None:
+    """等待本地测试服务就绪；仅允许 http 回环地址，禁止重定向跟随。"""
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname not in ("127.0.0.1", "localhost"):
+        raise ValueError(f"wait_up only allows loopback, got: {url}")
     deadline = time.monotonic() + timeout
     last = ""
     while time.monotonic() < deadline:
         try:
-            r = httpx.get(url, timeout=2.0)
+            r = httpx.get(url, timeout=2.0, follow_redirects=False)
             if r.status_code < 500:
                 return
             last = f"HTTP {r.status_code}"
@@ -118,7 +138,11 @@ def wait_up(url: str, timeout: float = 35.0) -> None:
 
 def start_process(name: str, args: list[str], env: dict[str, str], log_name: str) -> subprocess.Popen:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = open(LOG_DIR / log_name, "w", encoding="utf-8")
+    # log_name is a script-internal constant; assert to prevent path escape
+    assert "/" not in log_name and chr(92) not in log_name and ".." not in log_name
+    safe_log_path = (LOG_DIR / log_name).resolve()
+    assert safe_log_path.parent == LOG_DIR.resolve()
+    log_file = safe_log_path.open("w", encoding="utf-8")
     proc = subprocess.Popen(
         args,
         cwd=str(SERVICES_API),
@@ -126,6 +150,7 @@ def start_process(name: str, args: list[str], env: dict[str, str], log_name: str
         stdout=log_file,
         stderr=subprocess.STDOUT,
         text=True,
+        shell=False,
     )
     proc._log_file = log_file  # type: ignore[attr-defined]
     return proc
@@ -183,13 +208,13 @@ def scenario_configured(configured_db: str, redis_url: str) -> dict[str, Any]:
             "REDIS_URL": redis_url,
             "REDIS_KEY_PREFIX": "hairbee-liveverify",
             "DATA_DIR": str(PROJECT_ROOT / "data" / "live_verify"),
-            "DEEPSEEK_API_KEY": "stub-text-key",
+            "DEEPSEEK_API_KEY": STUB_TEXT_KEY,
             "DEEPSEEK_MODEL": "deepseek-v4-flash",
             "DEEPSEEK_BASE_URL": f"{STUB_BASE}/v1",
-            "VISION_API_KEY": "stub-vision-key",
+            "VISION_API_KEY": STUB_VISION_KEY,
             "VISION_MODEL": "qwen-vl-max",
             "VISION_BASE_URL": f"{STUB_BASE}/v1",
-            "EMBEDDING_API_KEY": "stub-embedding-key",
+            "EMBEDDING_API_KEY": STUB_EMBEDDING_KEY,
             "EMBEDDING_MODEL": "text-embedding-v3",
             "EMBEDDING_BASE_URL": f"{STUB_BASE}/v1",
         }

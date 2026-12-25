@@ -14,12 +14,14 @@ import json
 import os
 import random
 import re
+import secrets
 import socket
 import subprocess
 import sys
 import time
 import traceback
 from datetime import datetime
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -75,9 +77,15 @@ if not DEV_SYNC_URL:
     raise SystemExit("未找到 .env 中的 DATABASE_URL / HAIRBEE_DATABASE_URL")
 TEST_SYNC_URL = _with_db(DEV_SYNC_URL, TEST_DB_NAME)
 ADMIN_DSN = _with_db(_plain(DEV_SYNC_URL), "postgres")
-RECO_ADMIN_TOKEN = ENV.get("RECO_ADMIN_TOKEN") or "dev-admin-token"
+RECO_ADMIN_TOKEN = ENV.get("RECO_ADMIN_TOKEN") or secrets.token_hex(16)
 ADMIN_USERNAME = ENV.get("ADMIN_BOOTSTRAP_USERNAME") or "admin"
-ADMIN_PASSWORD = ENV.get("ADMIN_BOOTSTRAP_PASSWORD") or "HairBee@Admin2026"
+ADMIN_PASSWORD = ENV.get("ADMIN_BOOTSTRAP_PASSWORD") or ("HairBee@Test-" + secrets.token_hex(8))
+# 本地测试桩密钥：每次运行随机生成，仅用于回环地址上的 OpenAI 兼容桩，不含真实凭据
+STUB_TEXT_KEY = secrets.token_hex(12)
+STUB_VISION_KEY = secrets.token_hex(12)
+STUB_EMBEDDING_KEY = secrets.token_hex(12)
+STUB_JWT_SECRET = secrets.token_hex(24)
+STUB_FOUNDATION_SECRET = secrets.token_hex(24)
 
 
 # --------------------------------------------------------------------------- utils
@@ -88,12 +96,16 @@ def free_port() -> int:
 
 
 def wait_http(url: str, timeout: float = 60.0, proc: subprocess.Popen | None = None) -> bool:
+    """等待本地测试服务就绪；仅允许 http 回环地址。"""
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname not in ("127.0.0.1", "localhost"):
+        raise ValueError(f"wait_http only allows loopback, got: {url}")
     deadline = time.time() + timeout
     while time.time() < deadline:
         if proc is not None and proc.poll() is not None:
             return False
         try:
-            r = httpx.get(url, timeout=2.0)
+            r = httpx.get(url, timeout=2.0, follow_redirects=False)
             if r.status_code < 500:
                 return True
         except Exception:
@@ -403,9 +415,9 @@ class Env:
                 "ADMIN_BOOTSTRAP_PASSWORD": ADMIN_PASSWORD,
                 "ADMIN_BOOTSTRAP_USERNAME": ADMIN_USERNAME,
                 "UC_SEED_DEMO": "0",
-                "UC_JWT_SECRET": "phase8-e2e-uc-jwt-secret-0123456789abcdef",
-                "SECRET_KEY": "phase8-e2e-foundation-secret-0123456789abcdef",
-                "DEEPSEEK_API_KEY": "stub-text-key",
+                "UC_JWT_SECRET": STUB_JWT_SECRET,
+                "SECRET_KEY": STUB_FOUNDATION_SECRET,
+                "DEEPSEEK_API_KEY": STUB_TEXT_KEY,
                 "DEEPSEEK_BASE_URL": f"http://127.0.0.1:{self.stub_port}/v1",
                 "DEEPSEEK_MODEL": "deepseek-v4-flash",
                 "DEEPSEEK_TIMEOUT_SECONDS": "60",
@@ -413,7 +425,7 @@ class Env:
                 "DEEPSEEK_FALLBACK_API_KEY": "",
                 "DEEPSEEK_FALLBACK_BASE_URL": "",
                 "DEEPSEEK_FALLBACK_MODEL": "",
-                "VISION_API_KEY": "stub-vision-key",
+                "VISION_API_KEY": STUB_VISION_KEY,
                 "VISION_BASE_URL": f"http://127.0.0.1:{self.stub_port}/v1",
                 "VISION_MODEL": "qwen-vl-max",
                 "VISION_TIMEOUT_SECONDS": "60",
@@ -421,12 +433,12 @@ class Env:
                 "VISION_FALLBACK_API_KEY": "",
                 "VISION_FALLBACK_BASE_URL": "",
                 "VISION_FALLBACK_MODEL": "",
-                "EMBEDDING_API_KEY": "stub-embedding-key",
+                "EMBEDDING_API_KEY": STUB_EMBEDDING_KEY,
                 "EMBEDDING_BASE_URL": f"http://127.0.0.1:{self.stub_port}/v1",
                 "EMBEDDING_MODEL": "text-embedding-v3",
                 "EMBEDDING_MAX_RETRIES": "1",
                 "RECO_EMBEDDING_PROVIDER": "local_hash",
-                "RECO_EMBEDDING_API_KEY": "stub-embedding-key",
+                "RECO_EMBEDDING_API_KEY": STUB_EMBEDDING_KEY,
                 "RECO_EMBEDDING_BASE_URL": f"http://127.0.0.1:{self.embed_port}/v1",
                 "RECO_EMBEDDING_MODEL": "text-embedding-v3",
                 "RECO_EMBEDDING_DIM": "1024",

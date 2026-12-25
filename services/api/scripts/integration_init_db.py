@@ -57,6 +57,7 @@ def _db_name(sync_url: str) -> str:
 
 
 def ensure_database(create: bool) -> str:
+    import re
     import psycopg
     from psycopg import sql
 
@@ -67,7 +68,9 @@ def ensure_database(create: bool) -> str:
             return f"database {name} 已存在（按已有库升级处理）"
         if not create:
             raise SystemExit(f"数据库 {name} 不存在；如需创建请加 --create-db")
-        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+            raise ValueError(f"非法数据库名: {name!r}")
+        conn.execute(psycopg.sql.Composed([psycopg.sql.SQL("CREATE DATABASE "), psycopg.sql.Identifier(name)]))
     return f"database {name} 已创建"
 
 

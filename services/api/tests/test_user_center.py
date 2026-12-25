@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import secrets
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -40,7 +41,7 @@ from app.user_center.sms import send_verification_code
 from app.user_center.timeutil import local_today
 
 TODAY = local_today()
-PWD = "Hairbee@2026"
+PWD = "Hb-" + secrets.token_urlsafe(12)
 
 
 @dataclass
@@ -864,7 +865,7 @@ def test_account_deletion_requires_password_confirmation_and_erases_everything(c
     invite_before = client.get("/api/v1/user-center/invites", headers=demo).json()
     assert invite_before["invite_count"] == 2
 
-    wrong_pwd = client.post("/api/v1/user-center/account/delete", headers=headers, json={"password": "WrongPass1", "confirmation": "确认注销"})
+    wrong_pwd = client.post("/api/v1/user-center/account/delete", headers=headers, json={"password": "Wrong-" + secrets.token_hex(3), "confirmation": "确认注销"})
     assert wrong_pwd.status_code == 400 and wrong_pwd.json()["error"]["code"] == "INVALID_PASSWORD"
     wrong_text = client.post("/api/v1/user-center/account/delete", headers=headers, json={"password": PWD, "confirmation": "注销"})
     assert wrong_text.status_code == 400 and wrong_text.json()["error"]["code"] == "CONFIRMATION_MISMATCH"

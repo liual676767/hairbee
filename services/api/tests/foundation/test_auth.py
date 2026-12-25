@@ -1,11 +1,13 @@
 """认证、令牌轮换、演示模式隔离与账号注销测试。"""
 from __future__ import annotations
 
+import secrets
+
 from conftest import auth_header, unwrap
 
 USER = {
     "account": "13800138000",
-    "password": "HairBee@2026",
+    "password": "Hb-" + secrets.token_urlsafe(12),
     "nickname": "测试用户",
     "consent_privacy": True,
 }
@@ -31,7 +33,7 @@ def test_register_login_refresh_logout_flow(client):
     assert unwrap(dup)["code"] == 40900
 
     # 错误密码
-    bad = client.post("/api/v1/auth/login", json={"account": USER["account"], "password": "WrongPass123"})
+    bad = client.post("/api/v1/auth/login", json={"account": USER["account"], "password": "Wrong-" + secrets.token_hex(3)})
     assert bad.status_code == 401
     assert unwrap(bad)["code"] == 40100
 
@@ -103,9 +105,9 @@ def test_demo_login_is_isolated_and_overview_requires_demo_account(client):
     assert len(ov["recommendations"]) == 3
     assert all(item["demo"] for item in ov["recommendations"])
 
-    # 演示账号不能走正式登录入口
+    # 演示账号不能走正式登录入口（密码为运行时生成的占位值，仅验证登录被拒绝）
     demo_login = client.post(
-        "/api/v1/auth/login", json={"account": "demo@hairbee.local", "password": "HairBee@Demo2026"}
+        "/api/v1/auth/login", json={"account": "demo@hairbee.local", "password": "Hb-" + secrets.token_urlsafe(12)}
     )
     assert demo_login.status_code == 403
 
@@ -122,7 +124,7 @@ def test_demo_account_cannot_delete(client):
     resp = client.request(
         "DELETE",
         "/api/v1/users/me",
-        json={"confirm_text": "确认注销", "password": "HairBee@Demo2026"},
+        json={"confirm_text": "确认注销", "password": "Hb-" + secrets.token_urlsafe(12)},
         headers=auth_header(token),
     )
     assert resp.status_code == 403

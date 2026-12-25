@@ -1,6 +1,8 @@
 """AI Gateway：未配置保护、结构化校验修复、重试、超时、鉴权、备用端点、费用日志。"""
 from __future__ import annotations
 
+import secrets
+
 import pytest
 
 from app.ai.errors import (
@@ -112,7 +114,7 @@ async def test_fallback_endpoint_serves_after_primary_exhausted(runtime_factory,
             "text_max_retries": 1,
             "text_fallback_model": "deepseek-chat",
             "text_fallback_base_url": "https://stub-fallback.local/v1",
-            "text_fallback_api_key": "fallback-secret-key",
+            "text_fallback_api_key": "fb-" + secrets.token_hex(6),
         }
     )
     rt = runtime_factory(cfg, stub)

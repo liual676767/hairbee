@@ -15,6 +15,8 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import secrets
 import sys
 import tempfile
 from pathlib import Path
@@ -27,6 +29,11 @@ if str(SERVICE_DIR) not in sys.path:
 from app.config import Settings  # noqa: E402
 from app.evaluation import REQUIRED_METRICS, EvaluationRunner  # noqa: E402
 from app.runtime import Runtime  # noqa: E402
+
+# 本地确定性评测桩密钥（stub 模式，不发外部请求），每次运行随机生成
+EVAL_STUB_TEXT_KEY = secrets.token_hex(12)
+EVAL_STUB_VISION_KEY = secrets.token_hex(12)
+EVAL_STUB_EMBEDDING_KEY = secrets.token_hex(12)
 
 # 独立评测库：不复用会被其他测试 TRUNCATE 的 hairbee_test，保证评测记录可追溯、不互相干扰。
 DEFAULT_STUB_DATABASE_URL = "postgresql+psycopg://hairbee:hairbee@127.0.0.1:55433/hairbee_eval"
@@ -52,10 +59,15 @@ def ensure_eval_database(database_url: str) -> None:
             "dbname": "postgres",
             "autocommit": True,
         }
+        # CREATE DATABASE 目标是标识符，无法参数化；改为严格白名单校验后由 psycopg sql.Identifier 安全组合
+        if not re.fullmatch(r"[A-Za-z0-9_]+", dbname):
+            raise ValueError(f"非法数据库名: {dbname!r}")
         with psycopg.connect(**kwargs) as conn:
             exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (dbname,)).fetchone()
             if not exists:
-                conn.execute(f'CREATE DATABASE "{dbname.replace(chr(34), "")}"')
+                from psycopg import sql as pg_sql
+                create_stmt = pg_sql.Composed([pg_sql.SQL("CREATE DATABASE "), pg_sql.Identifier(dbname)])
+                conn.execute(create_stmt)
     except Exception as exc:  # noqa: BLE001 - 库已存在或无建库权限时继续，由后续连接给出真实错误
         print(f"[run_eval] 评测库预检查跳过：{exc}", file=sys.stderr)
 
@@ -69,13 +81,13 @@ def build_stub_settings(args: argparse.Namespace) -> Settings:
         redis_url=args.redis_url or os.environ.get("EVAL_REDIS_URL") or DEFAULT_STUB_REDIS_URL,
         redis_key_prefix="hairbee-eval",
         data_dir=data_dir,
-        text_api_key="stub-text-key",
+        text_api_key=EVAL_STUB_TEXT_KEY,
         text_base_url="https://stub-text.local/v1",
         text_model="deepseek-v4-flash",
-        vision_api_key="stub-vision-key",
+        vision_api_key=EVAL_STUB_VISION_KEY,
         vision_base_url="https://stub-vision.local/v1",
         vision_model="qwen-vl-max",
-        embedding_api_key="stub-embedding-key",
+        embedding_api_key=EVAL_STUB_EMBEDDING_KEY,
         embedding_base_url="https://stub-embedding.local/v1",
         embedding_model="text-embedding-v3",
         retry_backoff_base_seconds=0.005,

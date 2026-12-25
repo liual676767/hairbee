@@ -28,12 +28,14 @@ import json
 import math
 import os
 import random
+import secrets
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from PIL import Image, ImageDraw
@@ -53,6 +55,12 @@ STUB_PORT = 18291
 APP_PORT = 18292
 STUB_BASE = f"http://127.0.0.1:{STUB_PORT}"
 APP_BASE = f"http://127.0.0.1:{APP_PORT}"
+
+# 本地测试桩配置：密钥每次运行随机生成，地址固定回环，非真实厂商凭据
+STUB_TEXT_KEY = secrets.token_hex(12)
+STUB_VISION_KEY = secrets.token_hex(12)
+STUB_EMBEDDING_KEY = secrets.token_hex(12)
+STUB_RECO_ADMIN_TOKEN = secrets.token_hex(12)
 
 QUESTIONNAIRE: dict[str, Any] = {
     "age_range": "18_24",
@@ -101,11 +109,15 @@ def make_photo(seed: int) -> bytes:
 
 
 def wait_up(url: str, timeout: float = 60.0) -> None:
+    """等待本地测试服务就绪；仅允许 http 回环地址，禁止重定向跟随。"""
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname not in ("127.0.0.1", "localhost"):
+        raise ValueError(f"wait_up only allows loopback, got: {url}")
     deadline = time.monotonic() + timeout
     last = ""
     while time.monotonic() < deadline:
         try:
-            r = httpx.get(url, timeout=2.0)
+            r = httpx.get(url, timeout=2.0, follow_redirects=False)
             if r.status_code < 500:
                 return
             last = f"HTTP {r.status_code}"
@@ -117,8 +129,13 @@ def wait_up(url: str, timeout: float = 60.0) -> None:
 
 def start_process(name: str, args: list[str], env: dict[str, str], log_name: str) -> subprocess.Popen:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = open(LOG_DIR / log_name, "w", encoding="utf-8")
-    proc = subprocess.Popen(args, cwd=str(SERVICES_API), env=env, stdout=log_file, stderr=subprocess.STDOUT, text=True)
+    # anti path traversal: log_name is a script-internal constant; assert no separators/.. before opening
+    assert "/" not in log_name and chr(92) not in log_name and ".." not in log_name
+    safe_log_path = (LOG_DIR / log_name).resolve()
+    assert safe_log_path.parent == LOG_DIR.resolve()
+    log_file = safe_log_path.open("w", encoding="utf-8")
+    # anti command injection: fixed argument list, explicit shell=False
+    proc = subprocess.Popen(args, cwd=str(SERVICES_API), env=env, stdout=log_file, stderr=subprocess.STDOUT, text=True, shell=False)
     proc._log_file = log_file  # type: ignore[attr-defined]
     proc._name = name  # type: ignore[attr-defined]
     return proc
@@ -162,9 +179,11 @@ def init_database(env: dict[str, str]) -> dict[str, Any]:
 
 
 def register(client: httpx.Client, account: str, nickname: str) -> str:
+    # 冒烟测试账号密码：运行时随机生成，仅存在于本次进程内存中
+    smoke_password = "Hb-" + secrets.token_urlsafe(12)
     resp = client.post(
         "/api/v1/auth/register",
-        json={"account": account, "password": "HairBee@2026", "nickname": nickname, "consent_privacy": True},
+        json={"account": account, "password": smoke_password, "nickname": nickname, "consent_privacy": True},
     )
     check(resp.status_code == 200, "注册", resp.text[:400])
     data = resp.json()["data"]
@@ -202,15 +221,15 @@ def main() -> int:
             "REDIS_KEY_PREFIX": "hairbee-smoke",
             "DATA_DIR": str(PROJECT_ROOT / "data" / "integration_smoke"),
             "UC_SEED_DEMO": "0",
-            "RECO_ADMIN_TOKEN": "dev-admin-token",
+            "RECO_ADMIN_TOKEN": STUB_RECO_ADMIN_TOKEN,
             "RECO_EMBEDDING_PROVIDER": "local_hash",
-            "DEEPSEEK_API_KEY": "stub-text-key",
+            "DEEPSEEK_API_KEY": STUB_TEXT_KEY,
             "DEEPSEEK_MODEL": "deepseek-v4-flash",
             "DEEPSEEK_BASE_URL": f"{STUB_BASE}/v1",
-            "VISION_API_KEY": "stub-vision-key",
+            "VISION_API_KEY": STUB_VISION_KEY,
             "VISION_MODEL": "qwen-vl-max",
             "VISION_BASE_URL": f"{STUB_BASE}/v1",
-            "EMBEDDING_API_KEY": "stub-embedding-key",
+            "EMBEDDING_API_KEY": STUB_EMBEDDING_KEY,
             "EMBEDDING_MODEL": "text-embedding-v3",
             "EMBEDDING_BASE_URL": f"{STUB_BASE}/v1",
             "STUB_DELAY_SECONDS": "0.2",

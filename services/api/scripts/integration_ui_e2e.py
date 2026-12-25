@@ -34,6 +34,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -146,7 +147,7 @@ def main() -> int:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                shell=True,
+                shell=False,
             )
             results["build"] = {"returncode": build.returncode, "tail": (build.stdout + build.stderr)[-1500:]}
             if build.returncode != 0:
@@ -204,7 +205,7 @@ def main() -> int:
             text=True,
             encoding="utf-8",
             errors="replace",
-            shell=True,
+            shell=False,
         )
         results["playwright"] = {
             "returncode": pw.returncode,
