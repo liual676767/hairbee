@@ -423,9 +423,9 @@ const goQuick = (to: string) => router.push(to);
 
 .hero__bottle {
   position: absolute;
-  border-radius: 22px;
+  border-radius: var(--hb-radius-card);
   overflow: hidden;
-  box-shadow: 0 18px 26px -18px rgba(110, 62, 34, 0.5);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .hero__bottle--back {
@@ -456,11 +456,10 @@ const goQuick = (to: string) => router.push(to);
   align-items: center;
   gap: 10px;
   padding: 8px 12px 8px 12px;
-  border-radius: 16px;
-  background: rgba(255, 252, 246, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 14px 26px -16px rgba(92, 52, 28, 0.5);
-  backdrop-filter: blur(12px);
+  border-radius: var(--hb-radius-card);
+  background: var(--hb-surface);
+  border: 1px solid var(--hb-line);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .hero__score-main {
@@ -553,7 +552,7 @@ const goQuick = (to: string) => router.push(to);
   margin-top: 10px;
   font-size: 9.5px;
   letter-spacing: 0.02em;
-  color: rgba(109, 87, 72, 0.78);
+  color: var(--hb-text-3);
 }
 
 .hero__trust i {
@@ -573,7 +572,7 @@ const goQuick = (to: string) => router.push(to);
   margin: 14px 18px 0;
   padding: 10px 12px;
   text-align: left;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--hb-surface);
   border: 1px solid var(--line);
   border-radius: var(--hb-radius-card);
   box-shadow: var(--hb-shadow-card);
@@ -825,7 +824,7 @@ const goQuick = (to: string) => router.push(to);
 .plan__day-total {
   font-family: var(--font-num);
   font-size: 11px;
-  color: rgba(143, 90, 23, 0.65);
+  color: rgba(154, 104, 28, 0.65);
 }
 
 .plan__desc {
@@ -833,9 +832,9 @@ const goQuick = (to: string) => router.push(to);
   margin-top: 8px;
   max-width: none;
   padding-right: 6px;
-  font-size: 11.8px;
-  line-height: 1.65;
-  color: rgba(75, 55, 42, 0.82);
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
+  color: rgba(41, 36, 33, 0.82);
   text-wrap: pretty;
 }
 
@@ -849,8 +848,8 @@ const goQuick = (to: string) => router.push(to);
 
 .plan__dot {
   height: 6px;
-  border-radius: 999px;
-  background: rgba(165, 109, 28, 0.16);
+  border-radius: var(--hb-radius-pill);
+  background: rgba(154, 104, 28, 0.16);
 }
 
 .plan__dot.is-done {
@@ -859,11 +858,11 @@ const goQuick = (to: string) => router.push(to);
 
 .plan__dot.is-today {
   background: var(--rose);
-  box-shadow: 0 0 0 3px rgba(223, 91, 108, 0.16);
+  box-shadow: 0 0 0 3px rgba(239, 98, 125, 0.16);
 }
 
 .plan__dot.is-flag {
-  background: rgba(143, 90, 23, 0.42);
+  background: rgba(154, 104, 28, 0.42);
 }
 
 .plan__dot.is-flag.is-done {
@@ -935,11 +934,11 @@ const goQuick = (to: string) => router.push(to);
   position: absolute;
   right: 8px;
   bottom: -34px;
-  font-size: 138px;
+  font-size: var(--hb-font-3xl);
   font-weight: 700;
   font-style: italic;
   line-height: 1;
-  color: rgba(246, 201, 109, 0.08);
+  color: rgba(243, 184, 75, 0.08);
   pointer-events: none;
 }
 
@@ -963,7 +962,7 @@ const goQuick = (to: string) => router.push(to);
   max-width: 275px;
   font-size: var(--hb-font-sm);
   line-height: var(--hb-leading-relaxed);
-  color: rgba(255, 240, 222, 0.72);
+  color: rgba(255, 249, 245, 0.72);
 }
 
 .note__link {
@@ -972,7 +971,7 @@ const goQuick = (to: string) => router.push(to);
   gap: 5px;
   margin-top: 13px;
   padding-bottom: 3px;
-  border-bottom: 1px solid rgba(246, 201, 109, 0.5);
+  border-bottom: 1px solid rgba(243, 184, 75, 0.5);
   font-size: var(--hb-font-sm);
   font-weight: 600;
   color: var(--hb-accent);
@@ -1045,7 +1044,7 @@ const goQuick = (to: string) => router.push(to);
 
 .notice.is-unread .notice__dot {
   background: var(--rose);
-  box-shadow: 0 0 0 3px rgba(223, 91, 108, 0.14);
+  box-shadow: 0 0 0 3px rgba(239, 98, 125, 0.14);
 }
 
 .notice__body {

@@ -121,19 +121,23 @@ function skip() {
 
 .onboarding__swiper swiper-item {
   overflow: visible;
+  height: 100%;
 }
 
 .onboarding__slide {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 24px 8px;
+  justify-content: center;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 8px 24px 32px;
   text-align: center;
 }
 
 .onboarding__visual {
-  width: 184px;
-  height: 184px;
+  width: 176px;
+  height: 176px;
   border-radius: 50%;
   background: var(--hb-gradient-warm);
   border: 1px solid var(--hb-line);
@@ -145,8 +149,8 @@ function skip() {
 }
 
 .onboarding__bee {
-  width: 132px;
-  height: 132px;
+  width: 124px;
+  height: 124px;
 }
 
 .onboarding__icon-badge {

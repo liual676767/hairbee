@@ -91,7 +91,7 @@ function onTap(key: TabKey) {
   padding-top: 24px;
 }
 
-/* 契约 §1.8：纯色 #EF627D + shadow-float，去掉两层渐变与 3px 白边 */
+/* 契约 §1.8：纯色 primary 令牌 + shadow-float，去掉两层渐变与 3px 白边 */
 .hb-tabbar__scan {
   position: absolute;
   top: -18px;

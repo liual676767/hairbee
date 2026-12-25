@@ -42,7 +42,7 @@ function onTap(event: any) {
 </template>
 
 <style lang="scss" scoped>
-/* 契约 §1.2：primary 纯色 #EF627D（渐变只留给 Hero，单屏一个主角） */
+/* 契约 §1.2：primary 改为纯色 primary 令牌（渐变只留给 Hero，单屏一个主角） */
 .hb-btn {
   display: inline-flex;
   flex-direction: row;
