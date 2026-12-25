@@ -94,3 +94,8 @@ Thumbs.db
 apps/miniprogram/node_modules/
 apps/miniprogram/dist/
 apps/miniprogram/verification/
+
+# ============ UI 升级阶段的本地审计产物（不入库） ============
+.tmp-audit/
+**/.mimosa/
+docs/ui-upgrade/screenshots/
