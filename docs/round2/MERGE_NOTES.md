@@ -347,7 +347,10 @@ services/api/tests/round2_contract/   ← F（有 __init__.py，27 用例，自�
 
 ## F.3 实测结果（真实输出）
 
-> 以下为**最终 HEAD = `1c0e7af`** 上的实测，两次独立调用，与验收标准的两条命令一一对应。
+> 以下为**最终 HEAD 上的实测**，两次独立调用，与验收标准的两条命令一一对应。
+> 最终 HEAD 在本节写作时已推进到 E 合并之后的 `1836311`（`1c0e7af` → `6bb6936` 文档 → `4a2ff4a` E 合并 → `1836311` 本节）。
+> 已核对 `git diff 1c0e7af 4a2ff4a -- services/api/tests/ services/api/app/` 为**空**（E 只改 `apps/web/**` 与文档），
+> 故测试结论对后续 HEAD 同样成立；最后又在 `1836311` 上复跑一遍，数字与下表一致（48 passed / 25 passed + 2 skipped）。
 
 ### A+D+B（`tests/round2`，无 `__init__.py`）
 
@@ -358,10 +361,10 @@ $ TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/ha
   D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2 -q
 
 ................................................                         [100%]
-48 passed, 1 warning in 17.01s
+48 passed, 1 warning in 15.75s
 ```
 
-迁移前后、`1c0e7af` 前后均重复跑过，恒为 `48 passed`（13~17s），**A/D/B 零回归**。
+迁移前后、`1c0e7af` 前后、E 合并前后均重复跑过，恒为 `48 passed`（13~17s），**A/D/B 零回归**。
 
 ### F（`tests/round2_contract`，有 `__init__.py`）
 
@@ -371,7 +374,7 @@ $ TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/ha
   D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2_contract -q
 
 ...............s......s....                                              [100%]
-25 passed, 2 skipped, 1 warning in 21.86s
+25 passed, 2 skipped, 1 warning in 26.05s
 ```
 
 **演进链（总用例数恒为 27，无删除、无新增 skip）**：
