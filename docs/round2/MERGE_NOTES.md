@@ -1,0 +1,266 @@
+# Round 2 合并笔记（Agent A 后端补口）
+
+- 工作目录：`D:\hairbee-wt\integration`（分支 `integration/round2`）
+- 合并对象：`feature/A-backend-gaps`（`MERGE_HEAD` = `94a0914`）
+- 合并前置：`0f1e62f`（Agent B AI 顾问，已合入）、`88be68b`（Agent D 知识库统一，已合入）
+- 验收命令（一次调用，`D:\hairbee-wt\integration\services\api` 下）：
+
+```bash
+TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_int_round2_test" \
+RECO_TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_int_round2_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/2" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2 -q
+```
+
+结果：**48 passed**（D 的 8 + B 的 35 + A 的 5），0 failed，0 error。
+
+---
+
+## 1. 三处冲突的裁决与理由
+
+### 1.1 `services/api/app/integration/advisor_router.py` → 取 B 版（466 行）
+
+主控裁决照执行：**采用 Agent B 的真实 LLM + 规则降级实现**，丢弃 Agent A 的纯规则占位实现（648 行）。
+
+- A 版本文件头自述「B 未交付前的占位实现」，回复全部由关键词规则生成，只有 `engine="rule_engine"`；
+- B 版本是超集：真实 `AIGateway` 优先、结构化校验、白名单收敛、失败降级规则，且保留 `register(app)`；
+- A 自己也在 `docs/api/06-round2-api.md` §4 末尾写明「若主控采用 Agent B 的 advisor 实现，则不要调用本文件的 register」；
+- A 的测试断言「登录用户问推荐必须返回 `DEMO-P-*` 商品 ID」与 B 的诚实性设计（未传 `available_products`
+  白名单就不点名商品、不自造商品 ID）直接冲突，**以 B 为准**。
+
+### 1.2 `services/api/tests/round2/test_advisor.py` → 取 B 版（35 用例，619 行）
+
+A 的 12 个 advisor 用例（176 行）整体丢弃。理由同上：它们锁定的行为是 A 占位实现的规则版语义
+（`engine=rule_engine`、无条件点名真实商品库 ID），与 B 的实现契约互斥。B 的 35 个用例已覆盖
+契约的 13 个方面（默认建议、双信封 400、限流 429、真实 LLM 桩链路、修复重试、5xx 降级、未配置降级、
+历史 20 条上限、匿名 TTL、合法/非法 Bearer、规则意图分类、SPA catch-all 挂载顺序、每日配额护栏）。
+
+### 1.3 `services/api/tests/round2/conftest.py` → 手工合并（A 组 + D 组全保留）
+
+见下一节。A 的 `test_web_overview.py`（5 用例）保留，它是 A 的核心交付。
+
+**重要事实（与任务书描述的冲突列表略有出入）**：实际进行中的 merge 里，`test_advisor.py` 与
+`conftest.py` 在 `git status` 中已不是 unmerged 状态（索引里只有 A 新增的
+`test_web_overview.py`，`test_advisor.py` 仍是 B 版）。真正需要 `git checkout` 解决的只有
+`advisor_router.py` 一处 add/add 冲突。`conftest.py` 工作区当时是 D 的 141 行版本，我按裁决
+手工重写为 263 行的合并版。
+
+**另一处与任务书描述相反的地方**：这次 merge 的方向是 `integration/round2` ← `feature/A-backend-gaps`，
+所以 `--ours`（stage 2）是 **B/HEAD 侧**、`--theirs`（stage 3）是 **A 侧**。
+任务书写的 `git checkout --theirs` 若照字面执行会取到 A 的占位实现（我实测确认了这一反转：
+stage 2 = `bf4c575` = B 的 466 行，stage 3 = `bc5d29e` = A 的 648 行）。
+**因此按裁决的实质（取 B）执行 `git checkout --ours`**，这才是「取 B 的版本」。这一条已在
+`git ls-files -u` 与 `git show :2:` / `:3:` 上验证。
+
+---
+
+## 2. conftest 合并方案
+
+文件：`services/api/tests/round2/conftest.py`（263 行）
+
+### 2.1 保留的 fixture
+
+| 组 | fixture | 作用 |
+|---|---|---|
+| A | `prepared_database`（session 级 autouse） | 建库 → `DROP SCHEMA public CASCADE` 重建 → `CREATE EXTENSION vector` → Alembic `upgrade head` → 导入并发布演示商品集 `round2-a-products-v1` |
+| A | `reset_redis`（autouse） | 每个用例前清理 `hairbee:rl:*` / `hairbee:advisor:*` |
+| A | `app`（session） | `create_app(modules=(foundation, recommendation, user_center))` + `register_advisor(app)` |
+| A | `client`（session） | `TestClient(app)` |
+| A | `register_user` | 随机账号注册，返回 `(user, token)` |
+| A | `auth_header`（**模块级函数**） | `{"Authorization": "Bearer ..."}`，供 `from conftest import auth_header` |
+| D | `db_url` | 校验库名 `_test` 结尾后返回 `RECO_TEST_DATABASE_URL` |
+| D | `kb_engine` | 本会话专属 schema `kb_round2_xxxxxxxx` 的 Engine（`search_path=<schema>,public`） |
+| D | `reco_migrated` | 专属 schema 内应用 reco_* SQL 迁移 |
+| D | `knowledge_chunks_ready` | 专属 schema 内建 `knowledge_chunks`（含 vector 列） |
+| D | `kb_session_factory` | 每用例清空本 schema 的 reco/知识表 |
+| D | `ai_settings` | 第三阶段 Settings（不读 `.env`、无模型密钥） |
+| D | `knowledge_base` | 真实 `KnowledgeBase`（真实 PG/pgvector + 无密钥 Gateway） |
+
+### 2.2 顺序保证
+
+`kb_engine` 显式声明 `prepared_database` 依赖：
+
+```python
+@pytest.fixture(scope="session")
+def kb_engine(db_url, prepared_database):
+```
+
+原因（任务书已提示、实测确认必要）：D 的 `knowledge_chunks_ready` 会在自己的 schema 里建
+带 `vector` 列的表。若 D 先执行、A 后执行 `DROP SCHEMA public CASCADE`，`vector` 扩展
+（安装在 `public`）会被一起删掉，D 的列随即失效。加上依赖后 A 的重建/迁移/发布必然先完成，
+D 才建 schema。实测：全量跑、单文件跑、以及 `test_kb_unified.py` 先于 `test_web_overview.py`
+跑的三种顺序都是绿的。
+
+### 2.3 驱动差异的处理（这是实际踩到的最关键一处）
+
+三个消费方对 URL 的期望不同：
+
+| 消费方 | 期望 |
+|---|---|
+| 统一入口 `app.core.database`（foundation/UC 异步） | `postgresql+asyncpg://` |
+| `app.db.Database` / `RecoDatabase` / `auth_bridge` / A 的 psycopg 直连 | `postgresql+psycopg://` |
+| **Agent B 的 `test_advisor.py`** | 模块导入时读 `os.environ["TEST_DATABASE_URL"]`，随后用**同步** `create_engine` 直连 |
+
+任务书建议的「`TEST_DATABASE_URL` 默认 asyncpg（A 用）」只在 conftest 内部成立，**对外
+（`os.environ`）必须给 psycopg 形式**：`test_advisor.py` 第 36 行在导入期就固化该值，且 pytest
+会给每个测试模块单独 import，conftest 的导入早于它，所以 conftest 里改环境变量是能生效的。
+实测若不改写，`_clean_state` / `_ai_calls` 等同步引擎会抛
+`MissingGreenlet: greenlet_spawn has not been called`（我单独验证过：对 asyncpg URL
+调同步 `create_engine(...).connect()` 必然报这个错）。
+
+落地做法：
+
+```python
+ASYNC_TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://.../hairbee_int_round2_test")
+SYNC_TEST_DATABASE_URL = to_sync_url(ASYNC_TEST_DATABASE_URL)
+os.environ["DATABASE_URL"] = ASYNC_TEST_DATABASE_URL          # 统一入口用这个
+os.environ["TEST_DATABASE_URL"] = SYNC_TEST_DATABASE_URL     # B 与同步引擎用这个
+TEST_DB_URL = os.environ.get("RECO_TEST_DATABASE_URL", SYNC_TEST_DATABASE_URL)  # D 组
+```
+
+- A 组自己的建库/迁移/导入走 `ASYNC_TEST_DATABASE_URL`（Alembic 的 `env.py` 用
+  `async_engine_from_config`，需要 asyncpg；`_sync_dsn()` 负责转 psycopg 给 psycopg/py 直连）。
+- 若未设 `RECO_TEST_DATABASE_URL`，D 组自动复用 `SYNC_TEST_DATABASE_URL`（等效于
+  「把 asyncpg 前缀改写成 psycopg」），实测这种单变量场景也是 48 passed。
+
+### 2.4 保留的 A 组环境变量
+
+`APP_ENV=test`、`DEMO_MODE=true`、`SECRET_KEY=test-secret-key-for-pytest-only-...`、
+`AUTO_BOOTSTRAP_ADMIN`/`ADMIN_BOOTSTRAP_*`（`HairBee@Admin2026`）、`DEMO_USER_*`
+（`HairBee@Demo2026`）、限流阈值等全部按 A 原样保留——都是测试固定值，不是生产密钥。
+
+---
+
+## 3. 实测踩到的坑与解决办法
+
+### 坑 1：`tests/round2/__init__.py` 让 `from conftest import auth_header` 失败
+
+实测输出（未删 `__init__.py` 时的 `--collect-only`）：
+
+```
+_____________ ERROR collecting tests/round2/test_web_overview.py ______________
+tests\round2\test_web_overview.py:17: in <module>
+    from conftest import auth_header
+E   ModuleNotFoundError: No module named 'conftest'
+43 tests collected, 1 error in 1.95s
+```
+
+机理：有 `__init__.py` 时 pytest 的 `prepend` 导入模式把 basedir 上推到 `tests/`，模块以
+`tests.round2.test_web_overview` 导入，`sys.path` 里落地的是 `tests/` 而不是 `tests/round2/`，
+`import conftest` 自然找不到。
+
+解决：**删除 `services/api/tests/round2/__init__.py`**（任务书已授权；B 的测试不需要它，
+D 的 `test_kb_unified.py` 用的是 `from tests.round2.kb_seed import ...`，其可用性依赖
+`tests/__init__.py` + `SERVICE_DIR` 在 `sys.path`，与 `round2/__init__.py` 无关）。
+删除后 `tests/__init__.py` 仍在，`tests.round2.kb_seed` 依然可导入（实测 8 个 D 用例全绿），
+48 个用例一次性收集成功。
+
+### 坑 2：merge 方向与 `--ours` / `--theirs` 语义反转
+
+见 §1.3：本次 merge 里 `--ours` = B、`--theirs` = A。按字面 `--theirs` 会取到要丢弃的 A 版。
+必须先用 `git ls-files -u` / `git show :2:` / `git show :3:` 确认，再按裁决实质取 B。
+
+### 坑 3：`TEST_DATABASE_URL` 单一变量无法同时满足异步与同步消费方
+
+见 §2.3。若只在 fixture 内部分叉、不修正 `os.environ`，B 的同步直连会 `MissingGreenlet`。
+
+### 坑 4：A 的 `DROP SCHEMA public CASCADE` 与 D 的 vector 列
+
+见 §2.2。纯靠「D 用独立 schema 所以互不影响」不够——`vector` 扩展装在 `public`，
+`DROP SCHEMA public CASCADE` 会连扩展一起删。必须让 `kb_engine` 依赖 `prepared_database`。
+
+### 坑 5：`test/kb_seed.py` 与 `__init__.py` 的耦合
+
+`test_kb_unified.py` 用 `from tests.round2.kb_seed import ...`（包路径），而
+`test_web_overview.py` 用 `from conftest import auth_header`（目录路径）。删 `round2/__init__.py`
+后两者并存的原因：`tests/__init__.py` 把 `tests` 变成包（`tests.round2` 以命名空间包形式可导入），
+同时 pytest `prepend` 模式把 `tests/round2/` 放进 `sys.path` 让裸 `conftest` 可导入。实测两者都成立。
+
+---
+
+## 4. 真实测试输出
+
+命令（`D:\hairbee-wt\integration\services\api` 下，一次调用）：
+
+```
+$ TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_int_round2_test" \
+  RECO_TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_int_round2_test" \
+  TEST_REDIS_URL="redis://127.0.0.1:56379/2" \
+  D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2 -q
+
+................................................                         [100%]
+=============================== warnings summary ===============================
+..\..\..\..\workbuddy-hairbee\services\api\.venv\Lib\site-packages\fastapi\testclient.py:1
+  ...\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+48 passed, 1 warning in 13.31s
+```
+
+重复跑两次都是 `48 passed`（13.31s / 15.25s / 16.20s），无残留 schema（`SELECT nspname FROM
+pg_namespace WHERE nspname LIKE 'kb_round2_%'` 返回空）。
+
+### 分文件与乱序验证
+
+| 命令 | 结果 |
+|---|---|
+| `pytest tests/round2/test_web_overview.py -q` | 5 passed |
+| `pytest tests/round2/test_kb_unified.py -q` | 8 passed |
+| `pytest tests/round2/test_advisor.py -q` | 35 passed |
+| `pytest tests/round2/test_kb_unified.py tests/round2/test_web_overview.py -q`（D 先 A 后） | 13 passed |
+| `pytest tests/round2/test_advisor.py tests/round2/test_kb_unified.py -q`（B 先 D 后） | 43 passed |
+| 仅 `TEST_DATABASE_URL`（不设 `RECO_TEST_DATABASE_URL`）跑全目录 | 48 passed |
+
+### 用例分布（48 = 8 + 35 + 5）
+
+- Agent D `test_kb_unified.py`：8
+- Agent B `test_advisor.py`：35
+- Agent A `test_web_overview.py`：5
+
+无 skip、无 xfail、无删除。
+
+---
+
+## 5. 本次改动的文件
+
+| 文件 | 动作 |
+|---|---|
+| `services/api/app/integration/advisor_router.py` | 冲突解决：取 B 版（466 行，stage 2） |
+| `services/api/tests/round2/conftest.py` | 手工合并 A 组 + D 组 fixture（263 行） |
+| `services/api/tests/round2/__init__.py` | **删除**（B 加的包标记，破坏 `from conftest import auth_header`） |
+| `services/api/tests/round2/test_advisor.py` | 保持 B 版（619 行 / 35 用例）；A 的 12 用例丢弃 |
+| `services/api/tests/round2/test_web_overview.py` | 保留 A 的交付（5 用例） |
+| `docs/round2/MERGE_NOTES.md` | 本文件 |
+
+未改动：`app/**` 生产代码（仅裁决过的 `advisor_router.py`）、`tests/round2/kb_seed.py`、
+`tests/round2/test_kb_unified.py`、`app/api/v1/{web_overview,questionnaire_data}.py`
+（A 的新增文件原样合入）、`tests/phase8_e2e`（未运行）。
+
+---
+
+## 6. 遗留问题
+
+1. **`docs/api/06-round2-api.md` 的 §4 已与代码不符（未改动，留待主控决定）**。
+   该文档是 A 随分支带来的，`§4 /api/v1/advisor/messages（规则降级版）` 整节记录的是 A 占位实现的
+   真实抓取样例：`engine: "rule_engine"`、`meta.model_ready`、`productIds: ["DEMO-P-024", ...]`、
+   错误码 `40000 / EMPTY_MESSAGE`。而合并后实际生效的是 B 的实现：无 `available_products` 白名单时
+   `productIds` 为空、错误码为 `42200 / VALIDATION_ERROR`、响应结构是 `{reply: ChatMessage}`。
+   §4 的样例、§1 端点表里「返回规则引擎回复」的描述、以及文件头「实现文件」清单都需要改写。
+   本次任务范围是「测试目录合并 + 裁决」，且该文档已被 A 的提交带入，我没有擅自改动文档正文；
+   建议由主控指派 B 或文档负责人按 B 的实现重抓一遍 §4。同时 `docs/round2/A_REPORT.md` 里
+   关于「12 个 advisor 用例」和占位实现的章节也已成为历史记录（作为交付报告保留是合理的，
+   但不应再被当作现行契约）。
+2. **A 的 `docs/round2/A_REPORT.md` 第 183 行起的「顾问路由挂载」建议**（在 `app/main.py` 的
+   `create_app()` 返回前 `register_advisor(app)`）尚未落地到生产入口。目前只有
+   `tests/round2/conftest.py` 的 `app` fixture 里调用 `register`，以及 B 的测试内部调用。
+   也就是说**生产统一入口 `/api/v1/advisor/messages` 实际仍未挂载**（`app/main.py` 未改，
+   任务要求「不要动 app/**」）。若主控要让顾问端点在真实服务可用，需要在 `app/main.py` 里
+   加一行 `register(app)`——这是本次任务明确禁止的范围，故留作遗留项。
+3. **`tests/round2_a/` 是空目录**（`ls` 为空，git 不跟踪）。我没有删除它；若它原本是降级方案
+   预留的隔离目录，可以忽略或清理。
+4. **`test_kb_unified.py` 依赖 `tests/__init__.py` + 包路径 `tests.round2.kb_seed`**，
+   而 `test_web_overview.py` 依赖裸 `conftest` 导入。两者能共存的前提是「`tests/` 是包、
+   `tests/round2/` 不是包」。若后续有人再往 `tests/round2/` 加 `__init__.py`，
+   `from conftest import auth_header` 会立刻再次 ImportError——建议在 `tests/round2/`
+   留一个 `.gitignore` 或在团队约定里写明「禁止添加 `__init__.py`」。本条未实施，仅记录。
