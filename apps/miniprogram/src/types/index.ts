@@ -256,4 +256,8 @@ export interface PhotoMeta {
   quality: "good" | "fair";
   qualityLabel: string;
   sizeKB: number;
+  /** 微信临时文件路径（remote 模式上传用；H5/示例图为空） */
+  tempFilePath?: string;
+  /** 拍摄角度：top=头顶/发缝，hairline=前额发际线 */
+  viewType?: "top" | "hairline" | "side" | "other";
 }

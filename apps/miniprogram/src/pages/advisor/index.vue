@@ -6,10 +6,10 @@ import { useRoute, useRouter } from "@/router";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
-import { api } from "@/services";
+import { api, isRemoteMode, remoteAuth } from "@/services";
 import { getActiveReport, persist, store } from "@/store";
 import { toast } from "@/composables/useToast";
-import type { ChatMessage } from "@/types";
+import type { AnalysisReport, ChatMessage } from "@/types";
 import type { ProductDetailResult } from "@/services/types";
 
 const router = useRouter();
@@ -18,10 +18,14 @@ const loading = ref(true);
 const anchor = ref<any | null>(null);
 const chatProducts = reactive<Record<string, ProductDetailResult>>({});
 const inputRef = ref<any | null>(null);
+const remoteLoggedIn = ref(!isRemoteMode || remoteAuth.isLoggedIn());
+const remoteError = ref("");
 
 const messages = computed(() => store.advisorMessages);
 const typing = computed(() => store.advisorTyping);
-const report = computed(() => getActiveReport());
+/** remote 模式：报告上下文来自服务端；mock 模式沿用本地当前报告 */
+const remoteReport = ref<AnalysisReport | null>(null);
+const report = computed(() => (isRemoteMode ? remoteReport.value : getActiveReport()));
 const quickPrompts = ["为什么给我推荐这款？", "头皮出油快怎么办？", "帮我安排这周的洗护"];
 const starters = [
   { title: "读懂我的报告", q: "我的得分是怎么来的？", icon: "file-text", tone: "honey" },
@@ -49,12 +53,31 @@ const ensureProducts = async (ids: string[] = []) => {
 };
 
 onMounted(async () => {
-  const res = await api.listMessages();
-  store.advisorMessages = res.messages;
-  loading.value = false;
-  const ids = res.messages.flatMap((m) => m.productIds ?? []);
-  await ensureProducts(ids);
-  await scrollToBottom(false);
+  if (isRemoteMode && !remoteAuth.isLoggedIn()) {
+    loading.value = false;
+    remoteLoggedIn.value = false;
+    return;
+  }
+  if (isRemoteMode) {
+    // 云端报告上下文：读不到就保持无上下文，不拿本地演示报告顶替
+    try {
+      remoteReport.value = (await api.getReport()).report;
+    } catch {
+      remoteReport.value = null;
+    }
+  }
+  try {
+    const res = await api.listMessages();
+    store.advisorMessages = res.messages;
+    const ids = res.messages.flatMap((m) => m.productIds ?? []);
+    await ensureProducts(ids);
+    await scrollToBottom(false);
+  } catch (err) {
+    if (err && (err as any).status === 401) remoteLoggedIn.value = false;
+    remoteError.value = err instanceof Error ? err.message : "小蜜暂时联系不上服务端";
+  } finally {
+    loading.value = false;
+  }
 });
 
 const makeUserMessage = (text: string): ChatMessage => ({
@@ -93,10 +116,15 @@ const clearChat = async () => {
   if (typing.value) return;
   store.advisorMessages = [];
   persist();
-  const res = await api.listMessages();
-  store.advisorMessages = res.messages;
-  await ensureProducts(res.messages.flatMap((m) => m.productIds ?? []));
-  toast("已开启新对话", "success");
+  try {
+    const res = await api.listMessages();
+    store.advisorMessages = res.messages;
+    await ensureProducts(res.messages.flatMap((m) => m.productIds ?? []));
+    toast("已开启新对话", "success");
+  } catch (err) {
+    if (err && (err as any).status === 401) remoteLoggedIn.value = false;
+    toast(err instanceof Error ? err.message : "新对话开启失败", "warn");
+  }
   await scrollToBottom(false);
 };
 
@@ -128,10 +156,25 @@ const goReport = () => router.push("/report");
       </view>
     </view>
 
+    <!-- remote 模式未登录 -->
+    <view v-if="isRemoteMode && !remoteLoggedIn" class="chat">
+      <view class="chat-gate">
+        <BeeAvatar :size="64" ring />
+        <view class="display">登录后和小蜜对话</view>
+        <view>远端模式下，AI 顾问会读取你的账号报告；请先在个人中心登录。</view>
+        <view class="btn btn--primary btn--sm" @tap="router.push('/profile')">去个人中心登录</view>
+      </view>
+    </view>
+
     <!-- 对话 -->
-    <view class="chat">
+    <view v-else class="chat">
       <view v-if="loading" class="chat-loading">
         <text></text><text></text><text></text>
+      </view>
+
+      <view v-else-if="remoteError" class="chat-error">
+        <text>{{ remoteError }}</text>
+        <view class="btn btn--ghost btn--sm" @tap="router.push('/profile')">检查登录状态</view>
       </view>
 
       <template v-else>
@@ -187,6 +230,7 @@ const goReport = () => router.push("/report");
 
               <view v-if="message.disclaimer" class="msg__disclaimer">
                 <HbIcon name="shield-check" :size="11"   /> 仅供日常护理参考，不构成医疗诊断
+                <text v-if="isRemoteMode" class="msg__rule">规则回复（AI 未接入）</text>
               </view>
 
               <view v-if="message.link" class="msg__link" @tap="router.push(message.link.to)">
@@ -836,5 +880,47 @@ const goReport = () => router.push("/report");
   color: var(--faint);
   line-height: 1.4;
 }
+
+.msg__rule {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(185, 130, 44, 0.12);
+  color: #96661f;
+  font-size: 9.5px;
+}
+
+.chat-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 46px 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.chat-gate .display {
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.chat-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  margin: 10px 0;
+  border-radius: 16px;
+  background: rgba(255, 244, 235, 0.9);
+  border: 1px solid rgba(217, 87, 107, 0.2);
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
 </style>
 

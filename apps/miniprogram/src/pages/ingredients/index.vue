@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "@/router";
 
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import PageGate from "@/components/PageGate.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { api } from "@/services";
 import { productPalettes } from "@/theme/palettes";
@@ -35,12 +36,21 @@ const relatedProducts = (ids: string[]) =>
 
 const allProductsMap = ref<Record<string, { id: string; name: string; brand: string; visual: { palette: keyof typeof productPalettes } }>>({});
 
+const loadError = ref("");
+
 let timer = 0;
 const load = async () => {
   loading.value = true;
-  const result = await api.listIngredients({ q: query.value, verdict: verdict.value });
-  items.value = result.items;
-  loading.value = false;
+  loadError.value = "";
+  try {
+    const result = await api.listIngredients({ q: query.value, verdict: verdict.value });
+    items.value = result.items;
+  } catch (err) {
+    items.value = [];
+    loadError.value = err instanceof Error ? err.message : "成分库加载失败";
+  } finally {
+    loading.value = false;
+  }
 };
 
 watch(query, () => {
@@ -50,16 +60,27 @@ watch(query, () => {
 watch(verdict, load);
 
 onMounted(async () => {
-  const [all, reportRes, productList] = await Promise.all([
-    api.listIngredients(),
-    api.getReport(),
-    api.listProducts({}),
-  ]);
-  allItems.value = all.items;
-  items.value = all.items;
-  report.value = reportRes.report;
-  loading.value = false;
-  allProductsMap.value = Object.fromEntries(productList.items.map((item) => [item.product.id, item.product]));
+  // 报告与商品只用于「对你的发质」与关联商品展示，失败不影响成分库本身
+  const reportPromise = api.getReport().catch(() => null);
+  const productsPromise = api.listProducts({}).catch(() => null);
+  try {
+    const all = await api.listIngredients();
+    allItems.value = all.items;
+    items.value = all.items;
+    const reportRes = await reportPromise;
+    report.value = reportRes?.report ?? null;
+    const productList = await productsPromise;
+    if (productList) {
+      allProductsMap.value = Object.fromEntries(productList.items.map((item) => [item.product.id, item.product]));
+    }
+  } catch (err) {
+    // 远端模式下服务端暂无成分库接口：如实显示不可用，不用本地示例成分顶替
+    allItems.value = [];
+    items.value = [];
+    loadError.value = err instanceof Error ? err.message : "成分库加载失败";
+  } finally {
+    loading.value = false;
+  }
 });
 
 const verdictLabel = (value: IngredientFaq["verdict"]) => (value === "good" ? "友好" : "留意");
@@ -116,6 +137,10 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
         <input v-model="query" type="search" placeholder="搜成分名或英文，如「水杨酸」「B5」" />
         <view v-if="query" @tap="query = ''"><HbIcon name="x" :size="14"   /></view>
       </text>
+    </view>
+
+    <view v-if="loadError" class="gate-slot">
+      <PageGate tone="error" title="成分库暂不可用" :text="loadError" />
     </view>
 
     <!-- 本期手帖 -->
@@ -233,7 +258,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
         </view>
       
 
-      <view v-if="!loading && items.length === 0" class="ing-empty">
+      <view v-if="!loading && !loadError && items.length === 0" class="ing-empty">
         <BeeAvatar :size="66" ring />
         <view class="display">这个词，小蜜还在查</view>
         <view>暂时没有找到「{{ query }}」的解读。可以试试搜索「水杨酸」「泛醇」「硅油」或清空筛选。</view>

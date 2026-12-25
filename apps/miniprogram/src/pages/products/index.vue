@@ -4,10 +4,12 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "@/router";
 
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import PageGate from "@/components/PageGate.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import { api } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
+import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
 import type { AnalysisReport, ProductWithFit } from "@/types";
 
 const router = useRouter();
@@ -36,12 +38,21 @@ const sortLabel = computed(() => {
 
 const categoryLabel = computed(() => categories.find((item) => item.id === category.value)?.label ?? "全部");
 
+const loadError = ref("");
+
 let timer = 0;
 const load = async () => {
   loading.value = true;
-  const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
-  items.value = result.items;
-  loading.value = false;
+  loadError.value = "";
+  try {
+    const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
+    items.value = result.items;
+  } catch (err) {
+    items.value = [];
+    loadError.value = err instanceof Error ? err.message : "商品加载失败";
+  } finally {
+    loading.value = false;
+  }
 };
 
 watch(query, () => {
@@ -51,9 +62,16 @@ watch(query, () => {
 watch([category, sort], load);
 
 onMounted(async () => {
-  const [reportRes] = await Promise.all([api.getReport(), load()]);
-  report.value = reportRes.report;
+  try {
+    const reportRes = await api.getReport();
+    report.value = reportRes.report;
+  } catch {
+    // 远端未登录 / 尚未生成报告：不显示示例报告，改按商品库质量分展示
+    report.value = null;
+  }
+  await load();
 });
+useRemoteAuthWatch(load);
 
 const cycleSort = () => {
   const index = sortOrder.indexOf(sort.value);
@@ -62,12 +80,16 @@ const cycleSort = () => {
 
 const openProduct = (id: string) => router.push(`/product/${id}`);
 const toggleFavorite = async (id: string) => {
-  const result = await api.toggleFavorite(id);
-  store.favorites = result.favorites;
-  items.value = items.value.map((item) =>
-    item.product.id === id ? { ...item, favorite: result.favorite } : item,
-  );
-  toast(result.favorite ? "已收藏，可在个人中心查看" : "已取消收藏", "success");
+  try {
+    const result = await api.toggleFavorite(id);
+    store.favorites = result.favorites;
+    items.value = items.value.map((item) =>
+      item.product.id === id ? { ...item, favorite: result.favorite } : item,
+    );
+    toast(result.favorite ? "已收藏，可在个人中心查看" : "已取消收藏", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "收藏失败，请稍后再试", "warn");
+  }
 };
 const clearFilters = () => {
   query.value = "";
@@ -124,6 +146,10 @@ const clearFilters = () => {
       </view>
     </view>
 
+    <view v-if="loadError" class="gate-slot">
+      <PageGate tone="error" title="货架暂时打不开" :text="loadError" action-text="重新加载" @action="load" />
+    </view>
+
     <view class="products-list page-pad">
       <view class="products-count">
         <text>共 <text class="num">{{ items.length }}</text> 款</text>
@@ -143,7 +169,7 @@ const clearFilters = () => {
         />
       
 
-      <view v-if="!loading && items.length === 0" class="empty">
+      <view v-if="!loading && !loadError && items.length === 0" class="empty">
         <BeeAvatar :size="72" ring />
         <view class="display">这一格暂时空着</view>
         <view>没有找到同时满足「{{ categoryLabel }}」与「{{ query || "当前关键词" }}」的产品。换个说法，或者看看全部精选。</view>

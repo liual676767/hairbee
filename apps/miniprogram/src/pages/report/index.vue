@@ -6,11 +6,13 @@ import { useRoute, useRouter } from "@/router";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import ScoreRing from "@/components/ScoreRing.vue";
+import PageGate from "@/components/PageGate.vue";
 import SectionHead from "@/components/SectionHead.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { api } from "@/services";
+import { api, isRemoteMode } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
+import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
 import { formatDateCN } from "@/domain/recommendation";
 import type { AnalysisReport, ProductWithFit } from "@/types";
 
@@ -29,15 +31,38 @@ try {
   savedIds.value = [];
 }
 
-onMounted(async () => {
-  const result = await api.getReport();
-  report.value = result.report;
-  isDemo.value = result.isDemo;
-  loading.value = false;
-  if (fresh.value) {
-    toast("报告已生成，+30 蜜豆已到账", "success", 2600);
+const loadError = ref("");
+
+const load = async () => {
+  loading.value = true;
+  loadError.value = "";
+  // 历史列表点击时带 ?id=，remote 模式下按该 id 读取真实报告
+  const requestedId = route.query.id ? String(route.query.id) : "";
+  try {
+    let result;
+    try {
+      result = await api.getReport(requestedId || undefined);
+    } catch (err) {
+      // 指定的报告读不到（例如被清理）时退回最近一次报告，避免整页空白
+      if (!requestedId) throw err;
+      result = await api.getReport();
+    }
+    report.value = result.report;
+    isDemo.value = result.isDemo;
+    if (fresh.value) {
+      // 蜜豆到账是 mock 演示口径；remote 模式的积分由服务端结算，不在前端编造
+      toast(isRemoteMode ? "报告已生成" : "报告已生成，+30 蜜豆已到账", "success", 2600);
+    }
+  } catch (err) {
+    report.value = null;
+    loadError.value = err instanceof Error ? err.message : "报告加载失败";
+  } finally {
+    loading.value = false;
   }
-});
+};
+
+onMounted(load);
+useRemoteAuthWatch(load);
 
 const saved = computed(() => (report.value ? savedIds.value.includes(report.value.id) : false));
 
@@ -87,9 +112,13 @@ const shortDate = computed(() => {
 const openProduct = (id: string) => router.push(`/product/${id}`);
 
 const toggleFavorite = async (id: string) => {
-  const result = await api.toggleFavorite(id);
-  store.favorites = result.favorites;
-  toast(result.favorite ? "已收藏商品" : "已取消收藏", "success");
+  try {
+    const result = await api.toggleFavorite(id);
+    store.favorites = result.favorites;
+    toast(result.favorite ? "已收藏商品" : "已取消收藏", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "收藏失败，请稍后再试", "warn");
+  }
 };
 
 const shareText = computed(() => {
@@ -138,6 +167,16 @@ const issueTone = (score: number) => (score >= 58 ? "high" : score >= 35 ? "mid"
       <view class="report-loading__hero"></view>
       <view class="report-loading__line"></view>
       <view class="report-loading__line report-loading__line--short"></view>
+    </view>
+
+    <view v-else-if="loadError" class="gate-slot">
+      <PageGate
+        tone="error"
+        title="还没有可以查看的报告"
+        :text="loadError"
+        action-text="去测一次发质"
+        @action="router.push('/detect/photo')"
+      />
     </view>
 
     <template v-else-if="report">
