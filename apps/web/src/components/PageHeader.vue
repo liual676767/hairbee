@@ -9,8 +9,10 @@ const props = withDefaults(
     fallback?: string;
     transparent?: boolean;
     dark?: boolean;
+    /** 新增：吸顶（默认沿用 .topbar 的 sticky 行为，置 false 可取消） */
+    sticky?: boolean;
   }>(),
-  { title: "", eyebrow: "", fallback: "/home", transparent: false, dark: false },
+  { title: "", eyebrow: "", fallback: "/home", transparent: false, dark: false, sticky: true },
 );
 
 const router = useRouter();
@@ -25,7 +27,10 @@ const goBack = () => {
 </script>
 
 <template>
-  <header class="topbar" :class="{ 'topbar--plain': transparent, 'topbar--dark': dark }">
+  <header
+    class="topbar"
+    :class="{ 'topbar--plain': transparent, 'topbar--dark': dark, 'topbar--static': !sticky }"
+  >
     <button type="button" class="icon-btn" :class="{ 'icon-btn--dark': dark }" aria-label="返回" @click="goBack">
       <ChevronLeft :size="21" :stroke-width="2.1" />
     </button>
@@ -40,11 +45,15 @@ const goBack = () => {
 </template>
 
 <style scoped>
+.topbar--static {
+  position: static;
+}
+
 .topbar--dark .topbar__title {
-  color: #fff7ec;
+  color: var(--hb-bg);
 }
 
 .topbar--dark .topbar__sub {
-  color: rgba(255, 235, 204, 0.85);
+  color: rgba(255, 249, 245, 0.85);
 }
 </style>

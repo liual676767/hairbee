@@ -15,10 +15,10 @@
   --surface-2: var(--hb-bg);
   --surface-3: var(--hb-primary-soft);
   --ink: var(--hb-text);
-  --ink-2: #4D4340;
+  --ink-2: var(--hb-text-2);
   --ink-3: var(--hb-text-2);
   --muted: var(--hb-text-3);
-  --faint: #B4A39D;
+  --faint: var(--hb-text-3);
   --line: rgba(41, 36, 33, 0.08);
   --line-strong: rgba(41, 36, 33, 0.16);
 
@@ -31,7 +31,7 @@
   --honey: var(--hb-accent);
   --honey-deep: var(--hb-gold-ink);
   --honey-soft: var(--hb-accent-soft);
-  --sage: #76917A;
+  --sage: var(--hb-success);
   --sage-deep: var(--hb-success);
   --sage-soft: var(--hb-neutral-soft);
   --espresso: var(--hb-text);
@@ -83,7 +83,7 @@ body {
   font-size: 14px;
   line-height: 1.6;
   color: var(--ink);
-  background-color: #F3E8E1;
+  background-color: var(--hb-neutral-soft);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -137,9 +137,9 @@ figure {
 }
 
 :focus-visible {
-  outline: 2px solid rgba(239, 98, 125, 0.6);
+  outline: 2px solid var(--hb-primary);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: var(--hb-radius-sm);
 }
 
 ::selection {
@@ -213,9 +213,9 @@ figure {
   align-items: center;
   gap: 8px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--hb-font-xs);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--honey-deep);
   line-height: 1.4;
@@ -275,14 +275,15 @@ figure {
   gap: 8px;
   min-height: 48px;
   padding: 0 22px;
-  border-radius: 14px;
+  border-radius: var(--hb-radius-pill);
   font-family: var(--font-sans);
-  font-size: 14.5px;
+  font-size: var(--hb-font-md);
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
   text-align: center;
-  transition: transform 0.18s var(--ease), box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+  transition: transform var(--hb-motion-fast) var(--hb-motion-ease), background var(--hb-motion-base) var(--hb-motion-ease),
+    opacity var(--hb-motion-base) var(--hb-motion-ease), border-color var(--hb-motion-base) var(--hb-motion-ease);
   user-select: none;
 }
 
@@ -291,25 +292,25 @@ figure {
 }
 
 .btn--primary {
-  color: #FFFFFF;
-  background: var(--rose);
-  box-shadow: 0 10px 20px -14px rgba(200, 66, 98, 0.58);
+  color: var(--hb-surface);
+  background: var(--hb-primary);
+  box-shadow: none;
 }
 
 .btn--primary:hover {
-  background: var(--rose-deep);
+  background: var(--hb-primary-dark);
 }
 
 .btn--dark {
-  color: #FFF9F5;
-  background: var(--espresso);
-  box-shadow: 0 12px 24px -16px rgba(41, 36, 33, 0.56);
+  color: var(--hb-bg);
+  background: var(--hb-text);
+  box-shadow: none;
 }
 
 .btn--honey {
-  color: #3a2515;
-  background: var(--grad-honey);
-  box-shadow: 0 12px 24px -14px rgba(190, 132, 40, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--hb-warning-ink);
+  background: var(--hb-accent-soft);
+  box-shadow: none;
 }
 
 .btn--ghost {
@@ -325,9 +326,9 @@ figure {
 }
 
 .btn--sage {
-  color: #2f5540;
+  color: var(--hb-success);
   background: var(--sage-soft);
-  border: 1px solid rgba(94, 138, 106, 0.22);
+  border: 1px solid rgba(57, 143, 113, 0.22);
 }
 
 .btn--block {
@@ -337,13 +338,13 @@ figure {
 .btn--sm {
   min-height: 38px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--hb-font-base);
 }
 
 .btn--lg {
   min-height: 54px;
   padding: 0 26px;
-  font-size: 15.5px;
+  font-size: var(--hb-font-lg);
 }
 
 .btn[disabled],
@@ -375,7 +376,7 @@ figure {
 .icon-btn--dark {
   background: rgba(44, 26, 17, 0.55);
   border-color: rgba(255, 255, 255, 0.18);
-  color: #fff6e8;
+  color: var(--hb-bg);
   backdrop-filter: blur(10px);
 }
 
@@ -397,7 +398,7 @@ figure {
   gap: 6px;
   height: 34px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--hb-radius-pill);
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink-2);
@@ -415,13 +416,13 @@ figure {
 .chip.is-active {
   background: var(--rose-deep);
   border-color: var(--rose-deep);
-  color: #FFF9F5;
+  color: var(--hb-bg);
   font-weight: 600;
 }
 
 .chip--honey {
   background: var(--honey-soft);
-  border-color: rgba(197, 140, 48, 0.22);
+  border-color: rgba(243, 184, 75, 0.28);
   color: var(--honey-deep);
 }
 
@@ -431,8 +432,8 @@ figure {
   gap: 4px;
   height: 24px;
   padding: 0 9px;
-  border-radius: 8px;
-  font-size: 10.5px;
+  border-radius: var(--hb-radius-sm);
+  font-size: var(--hb-font-xs);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -477,8 +478,8 @@ figure {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .card--flat {
@@ -486,10 +487,10 @@ figure {
 }
 
 .card--dark {
-  background: #3A2B2C;
-  border-color: rgba(255, 255, 255, 0.08);
-  color: #FFF4EE;
-  box-shadow: 0 18px 38px -26px rgba(41, 36, 33, 0.55);
+  background: var(--hb-ink-deep);
+  border-color: rgba(255, 249, 245, 0.08);
+  color: var(--hb-bg);
+  box-shadow: var(--hb-shadow-card);
 }
 
 /* ---------- Section heading ---------- */
@@ -508,16 +509,16 @@ figure {
 .sec-head__title {
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 21px;
-  line-height: 1.32;
+  font-size: var(--hb-font-xl);
+  line-height: var(--hb-leading-tight);
   color: var(--ink);
   letter-spacing: 0.01em;
 }
 
 .sec-head__sub {
   margin-top: 4px;
-  font-size: 11.5px;
-  line-height: 1.55;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
   color: var(--muted);
 }
 
@@ -527,7 +528,7 @@ figure {
   align-items: center;
   gap: 1px;
   padding: 6px 0;
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   font-weight: 500;
   color: var(--ink-3);
   white-space: nowrap;
@@ -564,9 +565,9 @@ figure {
 .topbar__sub {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: var(--hb-font-xs);
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--rose-deep);
 }
@@ -607,9 +608,9 @@ figure {
   width: 100%;
   max-width: 480px;
   padding: 8px 6px calc(env(safe-area-inset-bottom, 0px) + 7px);
-  background: #FFFCFA;
+  background: var(--hb-bg);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -12px 28px -24px rgba(72, 42, 37, 0.28);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .tab {
@@ -623,7 +624,7 @@ figure {
   min-height: 48px;
   padding-bottom: 2px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--hb-font-xs);
   font-weight: 500;
   letter-spacing: 0.02em;
   line-height: 1.2;
@@ -635,7 +636,7 @@ figure {
   place-items: center;
   width: 36px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--hb-radius-sm);
   transition: background 0.22s ease, color 0.22s ease;
 }
 
@@ -658,11 +659,11 @@ figure {
   width: 52px;
   height: 52px;
   margin-top: -27px;
-  border-radius: 50%;
-  color: #fff8ef;
-  background: var(--rose);
-  box-shadow: 0 10px 20px -12px rgba(200, 66, 98, 0.55), 0 0 0 4px #FFFCFA;
-  transition: transform 0.2s var(--ease);
+  border-radius: var(--hb-radius-pill);
+  color: var(--hb-surface);
+  background: var(--hb-primary);
+  box-shadow: var(--hb-shadow-float), 0 0 0 4px var(--hb-bg);
+  transition: transform var(--hb-motion-base) var(--hb-motion-ease);
 }
 
 .tab--scan:active .tab__scan {
@@ -696,8 +697,8 @@ figure {
   display: block;
   margin-top: 2px;
   font-family: var(--font-num);
-  font-size: 8px;
-  letter-spacing: 0.28em;
+  font-size: var(--hb-font-xs);
+  letter-spacing: 0.18em;
   color: var(--rose-deep);
   text-transform: uppercase;
   line-height: 1.2;
@@ -710,7 +711,7 @@ figure {
   gap: 10px;
   height: 48px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: var(--hb-radius-md);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: none;
@@ -718,8 +719,8 @@ figure {
 }
 
 .field:focus-within {
-  border-color: rgba(223, 91, 108, 0.5);
-  box-shadow: 0 0 0 3px rgba(223, 91, 108, 0.1);
+  border-color: var(--hb-primary);
+  box-shadow: 0 0 0 3px rgba(239, 98, 125, 0.12);
 }
 
 .field input {
@@ -821,6 +822,56 @@ figure {
   background: var(--line);
   border: 0;
   margin: 0;
+}
+
+/* ---------- 契约 §3.2 工具类（与小程序 base.scss 同名同义） ---------- */
+.press {
+  transition: transform var(--hb-motion-fast) var(--hb-motion-ease), opacity var(--hb-motion-fast) var(--hb-motion-ease);
+}
+
+.press:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.mt-5 { margin-top: 20px; }
+.mt-6 { margin-top: 24px; }
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

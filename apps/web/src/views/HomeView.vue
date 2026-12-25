@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import DemoBanner from "@/components/DemoBanner.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import SectionHead from "@/components/SectionHead.vue";
@@ -106,6 +107,11 @@ const goQuick = (to: string) => router.push(to);
       </div>
     </header>
 
+    <!-- 演示模式横幅（契约 §2.5：mock 模式下必须渲染） -->
+    <div v-if="api.mode === 'mock'" class="home-demo page-pad">
+      <DemoBanner />
+    </div>
+
     <!-- Hero -->
     <section class="hero">
       <svg class="hero__comb" viewBox="0 0 200 200" fill="none" aria-hidden="true">
@@ -117,7 +123,7 @@ const goQuick = (to: string) => router.push(to);
       <div class="hero__copy">
         <span class="eyebrow">AI Hair Diagnosis · 60s</span>
         <h1 class="hero__title display">
-          先懂头皮，<br />再选<span class="hero__accent">洗发水</span>。
+          懂你的发质，<br />选对<span class="hero__accent">每一次洗护</span>。
           <svg class="hero__underline" viewBox="0 0 118 10" fill="none" aria-hidden="true">
             <path d="M2 7 C 20 2, 38 9, 58 5 C 78 1, 98 8, 116 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
@@ -149,14 +155,11 @@ const goQuick = (to: string) => router.push(to);
       </div>
 
       <div class="hero__actions">
-        <button type="button" class="btn btn--dark hero__cta" @click="router.push('/detect/photo')">
-          开始测发质
+        <button type="button" class="btn btn--primary hero__cta" @click="router.push('/detect/photo')">
+          立即检测发质
           <span class="hero__cta-arrow"><ArrowRight :size="15" :stroke-width="2.2" /></span>
         </button>
-        <button type="button" class="hero__sample" @click="router.push('/report')">
-          看看我的报告
-          <ChevronRight :size="14" :stroke-width="2" />
-        </button>
+        <button type="button" class="btn btn--ghost hero__sub-cta" @click="router.push('/products')">查看洗护方案</button>
       </div>
       <p class="hero__trust">
         <span>不诊断疾病</span><i></i><span>照片 30 天自动删除</span><i></i><span>AI 辅助生成</span>
@@ -303,7 +306,12 @@ const goQuick = (to: string) => router.push(to);
 
 <style scoped>
 .home {
-  padding-bottom: calc(var(--tabbar-space) + 6px);
+  /* 悬浮 tabbar 占位：92px + 安全区；再留 12px 呼吸，最后一行不被遮挡 */
+  padding-bottom: calc(var(--tabbar-space) + 12px);
+}
+
+.home-demo {
+  margin: 0 0 10px;
 }
 
 .home-top {
@@ -343,14 +351,11 @@ const goQuick = (to: string) => router.push(to);
   position: relative;
   margin: 2px 14px 0;
   padding: 22px 18px 14px;
-  border-radius: 32px;
+  border-radius: var(--hb-radius-lg);
   overflow: hidden;
-  background:
-    radial-gradient(100% 70% at 92% 0%, #ffe8d5 0%, rgba(255, 232, 213, 0) 62%),
-    radial-gradient(80% 60% at 0% 100%, #fbd9d0 0%, rgba(251, 217, 208, 0) 62%),
-    linear-gradient(168deg, #fff8ef 0%, #fdece2 46%, #f6d5c4 100%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 28px 54px -34px rgba(150, 84, 48, 0.5);
+  background: var(--hb-gradient-warm);
+  border: 1px solid var(--hb-line);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .hero__comb {
@@ -372,7 +377,7 @@ const goQuick = (to: string) => router.push(to);
   position: relative;
   margin-top: 11px;
   font-size: clamp(30px, 8.6vw, 36px);
-  line-height: 1.26;
+  line-height: var(--hb-leading-tight);
   letter-spacing: 0.015em;
   color: var(--ink);
   width: fit-content;
@@ -396,8 +401,8 @@ const goQuick = (to: string) => router.push(to);
 .hero__lead {
   margin-top: 14px;
   max-width: 100%;
-  font-size: 12.8px;
-  line-height: 1.75;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-relaxed);
   color: var(--ink-3);
   letter-spacing: 0.01em;
   text-wrap: pretty;
@@ -507,7 +512,8 @@ const goQuick = (to: string) => router.push(to);
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 10px;
 }
 
@@ -515,6 +521,7 @@ const goQuick = (to: string) => router.push(to);
   padding: 0 8px 0 22px;
   gap: 12px;
   min-height: 50px;
+  flex: 1 1 auto;
 }
 
 .hero__cta-arrow {
@@ -522,20 +529,18 @@ const goQuick = (to: string) => router.push(to);
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 244, 228, 0.16);
-  color: #ffe9c9;
+  border-radius: var(--hb-radius-pill);
+  background: rgba(255, 249, 245, 0.18);
+  color: var(--hb-surface);
 }
 
-.hero__sample {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-  white-space: nowrap;
-  padding: 8px 0;
+/* 次按钮：btn--ghost 与主按钮等高；窄屏自动换行到第二行整行显示 */
+.hero__sub-cta {
+  min-height: 50px;
+  padding: 0 16px;
+  background: var(--hb-surface);
+  font-size: var(--hb-font-base);
+  flex: 0 0 auto;
 }
 
 .hero__trust {
@@ -570,8 +575,8 @@ const goQuick = (to: string) => router.push(to);
   text-align: left;
   background: rgba(255, 253, 249, 0.9);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: var(--shadow-1);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
   transition: transform 0.2s var(--ease);
 }
 
@@ -584,7 +589,7 @@ const goQuick = (to: string) => router.push(to);
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--hb-radius-md);
   background: var(--honey-soft);
   color: var(--honey-deep);
   flex-shrink: 0;
@@ -599,14 +604,14 @@ const goQuick = (to: string) => router.push(to);
 }
 
 .tipbar__text strong {
-  font-size: 12.5px;
+  font-size: var(--hb-font-sm);
   font-weight: 700;
   color: var(--ink);
   line-height: 1.35;
 }
 
 .tipbar__text span {
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--muted);
   line-height: 1.45;
   overflow: hidden;
@@ -631,8 +636,8 @@ const goQuick = (to: string) => router.push(to);
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: var(--shadow-1);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .tool {
@@ -643,7 +648,7 @@ const goQuick = (to: string) => router.push(to);
   min-width: 0;
   padding: 9px 6px 9px 8px;
   text-align: left;
-  border-radius: 16px;
+  border-radius: var(--hb-radius-md);
   transition: background 0.2s ease, transform 0.18s var(--ease);
 }
 
@@ -667,7 +672,7 @@ const goQuick = (to: string) => router.push(to);
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: var(--hb-radius-md);
   flex-shrink: 0;
 }
 
@@ -695,7 +700,7 @@ const goQuick = (to: string) => router.push(to);
 
 .tool__copy b {
   font-family: var(--font-serif);
-  font-size: 12.5px;
+  font-size: var(--hb-font-base);
   font-weight: 700;
   color: var(--ink);
   line-height: 1.25;
@@ -704,7 +709,7 @@ const goQuick = (to: string) => router.push(to);
 
 .tool__copy em {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: var(--hb-font-xs);
   color: var(--muted);
   line-height: 1.3;
   white-space: nowrap;
@@ -728,8 +733,8 @@ const goQuick = (to: string) => router.push(to);
   width: 196px;
   height: 310px;
   flex-shrink: 0;
-  border-radius: 24px;
-  background: linear-gradient(100deg, #f5ecdf 20%, #fbf5ec 40%, #f5ecdf 60%);
+  border-radius: var(--hb-radius-card);
+  background: linear-gradient(100deg, var(--hb-neutral-soft) 20%, var(--hb-bg) 40%, var(--hb-neutral-soft) 60%);
   background-size: 220% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -757,12 +762,10 @@ const goQuick = (to: string) => router.push(to);
   padding: 18px 18px 16px;
   text-align: left;
   overflow: hidden;
-  border-radius: 28px;
-  background:
-    radial-gradient(90% 70% at 100% 0%, #fbe2ac 0%, rgba(251, 226, 172, 0) 60%),
-    linear-gradient(155deg, #fffaf0 0%, #fdf1d9 52%, #f8e1b8 100%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 24px 46px -32px rgba(150, 100, 36, 0.52);
+  border-radius: var(--hb-radius-lg);
+  background: var(--hb-gradient-honey);
+  border: 1px solid var(--hb-line);
+  box-shadow: var(--hb-shadow-card);
   color: var(--ink);
   transition: transform 0.2s var(--ease);
 }
@@ -791,8 +794,8 @@ const goQuick = (to: string) => router.push(to);
 
 .plan__title {
   margin-top: 7px;
-  font-size: 21px;
-  line-height: 1.3;
+  font-size: var(--hb-font-xl);
+  line-height: var(--hb-leading-tight);
   white-space: nowrap;
 }
 
@@ -816,7 +819,7 @@ const goQuick = (to: string) => router.push(to);
   font-size: 38px;
   font-weight: 700;
   line-height: 0.9;
-  color: #8f5a17;
+  color: var(--hb-warning-ink);
 }
 
 .plan__day-total {
@@ -851,7 +854,7 @@ const goQuick = (to: string) => router.push(to);
 }
 
 .plan__dot.is-done {
-  background: linear-gradient(90deg, #e8a948, #d88f2e);
+  background: var(--hb-accent);
 }
 
 .plan__dot.is-today {
@@ -864,7 +867,7 @@ const goQuick = (to: string) => router.push(to);
 }
 
 .plan__dot.is-flag.is-done {
-  background: #b9761f;
+  background: var(--hb-gold-ink);
 }
 
 .plan__foot {
@@ -901,7 +904,7 @@ const goQuick = (to: string) => router.push(to);
   padding: 7px 13px;
   border-radius: 999px;
   background: var(--espresso);
-  color: #fff3e0;
+  color: var(--hb-bg);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -917,12 +920,10 @@ const goQuick = (to: string) => router.push(to);
   padding: 20px 18px 18px;
   text-align: left;
   overflow: hidden;
-  border-radius: 28px;
-  color: #fff3e2;
-  background:
-    radial-gradient(80% 70% at 100% 0%, rgba(216, 143, 58, 0.42) 0%, rgba(216, 143, 58, 0) 60%),
-    linear-gradient(155deg, #352016 0%, #2a1810 55%, #22130c 100%);
-  box-shadow: 0 26px 48px -26px rgba(44, 26, 17, 0.7);
+  border-radius: var(--hb-radius-lg);
+  color: var(--hb-bg);
+  background: var(--hb-ink-deep);
+  box-shadow: var(--hb-shadow-card);
   transition: transform 0.2s var(--ease);
 }
 
@@ -951,17 +952,17 @@ const goQuick = (to: string) => router.push(to);
 
 .note__title {
   margin-top: 10px;
-  color: #fff5e6;
-  font-size: 22px;
-  line-height: 1.42;
+  color: var(--hb-bg);
+  font-size: var(--hb-font-xl);
+  line-height: var(--hb-leading-tight);
   font-weight: 700;
 }
 
 .note__desc {
   margin-top: 9px;
   max-width: 275px;
-  font-size: 11.5px;
-  line-height: 1.7;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-relaxed);
   color: rgba(255, 240, 222, 0.72);
 }
 
@@ -972,9 +973,9 @@ const goQuick = (to: string) => router.push(to);
   margin-top: 13px;
   padding-bottom: 3px;
   border-bottom: 1px solid rgba(246, 201, 109, 0.5);
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   font-weight: 600;
-  color: #f6c96d;
+  color: var(--hb-accent);
 }
 
 .note__bee {
@@ -1028,7 +1029,7 @@ const goQuick = (to: string) => router.push(to);
   display: flex;
   gap: 10px;
   padding: 13px 14px;
-  border-radius: 18px;
+  border-radius: var(--hb-radius-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -1101,21 +1102,45 @@ const goQuick = (to: string) => router.push(to);
   }
 
   .hero__score {
-    left: 64px;
+    left: 48px;
+    right: 8px;
+    bottom: 2px;
+  }
+
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero__cta,
+  .hero__sub-cta {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hero__sub-cta {
+    justify-content: center;
   }
 
   .tool {
-    gap: 6px;
-    padding-left: 5px;
+    gap: 4px;
+    padding: 9px 4px 9px 4px;
   }
 
   .tool__icon {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
+  /* 320px：三栏工具卡里的文字必须单行不裁切（契约 §7 图标/文字间距 6px） */
   .tool__copy b {
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: var(--hb-font-sm);
+    letter-spacing: 0;
+  }
+
+  .tool__copy em {
+    font-size: var(--hb-font-xs);
   }
 }
 </style>
