@@ -27,6 +27,9 @@ const expandedId = ref<string>("");
 const spotlightId = ref("panthenol");
 const report = ref<AnalysisReport | null>(null);
 
+/** 是否处于「搜索或筛选」状态：任一成立即让 spotlight 让位给结果 */
+const searching = computed(() => query.value.trim().length > 0 || verdict.value !== "all");
+
 const counts = computed(() => ({
   all: allItems.value.length,
   good: allItems.value.filter((item) => item.verdict === "good").length,
@@ -133,7 +136,8 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
     </header>
 
     <!-- 本期手帖 -->
-    <section v-if="spotlight && !query && verdict === 'all'" class="page-pad ing-spot">
+    <!-- 搜索/筛选/展开条目时隐藏 spotlight，避免与结果区信息竞争 -->
+    <section v-if="spotlight && !searching && !expandedId" class="page-pad ing-spot">
       <div class="spot">
         <div class="spot__top">
           <span class="eyebrow eyebrow--light">Ingredient of the issue</span>
@@ -193,9 +197,13 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
       </div>
 
       <div class="ing-listhead">
-        <span>{{ query || verdict !== "all" ? "筛选结果" : "成分档案" }}</span>
+        <span>{{ searching ? "搜索结果" : "成分档案" }}</span>
         <span class="num">{{ items.length }} 项</span>
       </div>
+      <p v-if="searching" class="ing-searchhint">
+        正在按「{{ query || "当前筛选" }}」查看 {{ items.length }} 条结果；清空搜索即可回到成分档案与本期的成分手帖。
+        <button type="button" class="ing-searchhint__reset" @click="clearAll">清空搜索与筛选</button>
+      </p>
 
       <TransitionGroup name="acc" tag="div" class="ing-rows">
         <article
@@ -242,7 +250,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
                   <ArrowUpRight :size="12" :stroke-width="2.2" />
                 </button>
               </div>
-              <button v-if="!query && verdict === 'all' && expandedId !== spotlightId" type="button" class="ing__spotlink" @click="pickSpotlight(item.id)">
+              <button v-if="!searching && expandedId !== spotlightId" type="button" class="ing__spotlink" @click="pickSpotlight(item.id)">
                 设为上方「本期手帖」<ArrowUpRight :size="12" :stroke-width="2" />
               </button>
             </div>
@@ -531,6 +539,28 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
   color: var(--ink);
   font-weight: 700;
   box-shadow: 0 5px 12px -8px rgba(96, 58, 34, 0.4);
+}
+
+.ing-searchhint {
+  margin: 6px 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--rose-soft);
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--rose-deep);
+}
+
+.ing-searchhint__reset {
+  display: inline;
+  margin-left: 6px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rose-deep);
+  text-decoration: underline;
+  background: none;
+  border: none;
 }
 
 .ing-listhead {

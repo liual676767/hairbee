@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowDownWideNarrow, ChevronRight, Info, Search, X } from "lucide-vue-next";
+import { ArrowDownWideNarrow, Check, ChevronRight, Info, Search, X } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductCard from "@/components/ProductCard.vue";
+import SheetModal from "@/components/SheetModal.vue";
 import { api } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
@@ -26,12 +27,13 @@ const categories = [
   { id: "volume_balance", label: "蓬松轻盈" },
 ];
 
-const sortOrder: Array<"match" | "price-asc" | "price-desc"> = ["match", "price-asc", "price-desc"];
-const sortLabel = computed(() => {
-  if (sort.value === "price-asc") return "价格从低到高";
-  if (sort.value === "price-desc") return "价格从高到低";
-  return "匹配度优先";
-});
+const sortOptions: Array<{ id: "match" | "price-asc" | "price-desc"; label: string; hint: string }> = [
+  { id: "match", label: "匹配度优先", hint: "按你的发质报告与商品质量分排序" },
+  { id: "price-asc", label: "价格从低到高", hint: "同价位内仍按匹配度排列" },
+  { id: "price-desc", label: "价格从高到低", hint: "想看高单价产品时使用" },
+];
+const sortSheetOpen = ref(false);
+const sortLabel = computed(() => sortOptions.find((item) => item.id === sort.value)?.label ?? "匹配度优先");
 
 const categoryLabel = computed(() => categories.find((item) => item.id === category.value)?.label ?? "全部");
 
@@ -64,9 +66,9 @@ onMounted(async () => {
   report.value = reportRes.report;
 });
 
-const cycleSort = () => {
-  const index = sortOrder.indexOf(sort.value);
-  sort.value = sortOrder[(index + 1) % sortOrder.length];
+const pickSort = (id: "match" | "price-asc" | "price-desc") => {
+  sort.value = id;
+  sortSheetOpen.value = false;
 };
 
 const openProduct = (id: string) => router.push(`/product/${id}`);
@@ -132,7 +134,7 @@ const clearFilters = () => {
         <ChevronRight :size="13" :stroke-width="2" />
       </button>
       <span v-else class="products-basis">按商品库质量分展示</span>
-      <button type="button" class="products-sort" :class="{ 'is-alt': sort !== 'match' }" @click="cycleSort">
+      <button type="button" class="products-sort" :class="{ 'is-alt': sort !== 'match' }" @click="sortSheetOpen = true">
         <ArrowDownWideNarrow :size="14" :stroke-width="2" />
         {{ sortLabel }}
       </button>
@@ -141,8 +143,7 @@ const clearFilters = () => {
     <section class="products-list page-pad" aria-live="polite">
       <div class="products-count">
         <span>共 <b class="num">{{ items.length }}</b> 款</span>
-        <i></i>
-        <span>{{ categoryLabel }}</span>
+        <span class="products-count__sort">{{ sortLabel }}</span>
         <span v-if="query" class="products-count__q">「{{ query }}」</span>
       </div>
 
@@ -168,6 +169,27 @@ const clearFilters = () => {
         <p>推荐按「发质匹配度」排序，匹配分只由你的发质报告决定。演示数据集没有购买链接，点击卡片可查看完整说明。</p>
       </div>
     </section>
+
+    <!-- 排序弹层：可直接选择，不再单按钮循环 -->
+    <SheetModal v-model="sortSheetOpen" title="排序方式" sub="排序只影响展示顺序，不改变匹配分本身">
+      <div class="sortlist">
+        <button
+          v-for="option in sortOptions"
+          :key="option.id"
+          type="button"
+          class="sortlist__row"
+          :class="{ 'is-active': sort === option.id }"
+          @click="pickSort(option.id)"
+        >
+          <span class="sortlist__main">
+            <b>{{ option.label }}</b>
+            <em>{{ option.hint }}</em>
+          </span>
+          <Check v-if="sort === option.id" :size="17" :stroke-width="2.6" />
+        </button>
+      </div>
+      <p class="sortlist__note">演示数据集没有销量字段，因此不提供「按销量排序」。</p>
+    </SheetModal>
   </div>
 </template>
 
@@ -344,6 +366,66 @@ const clearFilters = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.products-count__sort {
+  color: var(--ink-3);
+}
+
+.sortlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sortlist__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  color: var(--ink);
+}
+
+.sortlist__row.is-active {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+
+.sortlist__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sortlist__main b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sortlist__main em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.sortlist__row.is-active .sortlist__main em {
+  color: var(--rose-deep);
+  opacity: 0.8;
+}
+
+.sortlist__note {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--muted);
 }
 
 .products-rows {

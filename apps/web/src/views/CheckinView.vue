@@ -149,6 +149,12 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
             <span :style="{ left: `${(14 / 21) * 100}%` }">14 天</span>
             <span :style="{ left: `${(21 / 21) * 100}%` }">21 天</span>
           </div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="legend__dot legend__dot--done"></i>已打卡</span>
+            <span><i class="legend__dot legend__dot--today"></i>今天</span>
+            <span><i class="legend__dot legend__dot--flag"></i>阶段节点</span>
+            <span><i class="legend__dot legend__dot--todo"></i>待打卡</span>
+          </div>
 
           <button
             type="button"
@@ -175,7 +181,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
         <div class="week">
           <div class="week__head">
             <h2 class="display">最近 7 天</h2>
-            <span><i class="week__dot week__dot--done"></i>已打卡<i class="week__dot week__dot--today"></i>今天</span>
+            <span class="week__count num">本周 {{ status.week.filter((day) => day.checked).length }} / 7 天</span>
           </div>
           <div class="week__grid">
             <div
@@ -297,6 +303,49 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
 </template>
 
 <style scoped>
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend__dot--done {
+  background: var(--rose);
+}
+
+.legend__dot--today {
+  background: var(--honey);
+}
+
+.legend__dot--flag {
+  background: var(--honey-deep);
+}
+
+.legend__dot--todo {
+  background: var(--line-strong);
+}
+
+.week__count {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .checkin {
   padding-bottom: 42px;
 }
