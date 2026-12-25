@@ -21,7 +21,7 @@ const emit = defineEmits<{ (e: "action"): void }>();
 <template>
   <view class="gate" :class="`gate--${tone}`">
     <BeeAvatar :size="68" ring />
-    <view class="gate__title display">{{ title }}</view>
+    <view class="gate__title">{{ title }}</view>
     <view v-if="text" class="gate__text">{{ text }}</view>
     <view v-if="actionText" class="gate__action" @tap="emit('action')">{{ actionText }}</view>
   </view>
