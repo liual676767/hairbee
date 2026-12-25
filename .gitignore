@@ -98,10 +98,12 @@ apps/miniprogram/verification/
 # ============ UI 升级阶段的本地审计产物（不入库） ============
 .tmp-audit/
 **/.mimosa/
+
+# 截图产物：保留目录说明、截图脚本与 json 指标，PNG 本身不入库
+# （136 张 PNG 约 36MB；索引见 docs/ui-upgrade/SCREENSHOT_INDEX.md）
 docs/ui-upgrade/screenshots/**/*.png
 docs/ui-upgrade/screenshots/**/capture-report.json
-# 截图产物（保留目录说明与索引文档，产物本身不入库）
-docs/ui-upgrade/screenshots/**/*.png
-docs/ui-upgrade/screenshots/**/capture-report.json
+# 例外：多尺寸适配的原始指标（66 次渲染的 vw/sw/barTop/covered），是核心验收证据
+!docs/ui-upgrade/screenshots/client/capture-report.json
 apps/web/docs/qa/
 apps/web/docs/qa-client/
