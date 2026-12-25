@@ -6,7 +6,7 @@ import { useRoute, useRouter } from "@/router";
 import PageHeader from "@/components/PageHeader.vue";
 import SheetModal from "@/components/SheetModal.vue";
 import { isRemoteMode } from "@/services";
-import { clearPhotos, setPhoto, store } from "@/store";
+import { clearPhotos, removePhotoByView, setPhoto, store } from "@/store";
 import { toast } from "@/composables/useToast";
 import type { PhotoMeta } from "@/types";
 
@@ -87,9 +87,8 @@ const useSample = () => {
 
 const removePhoto = () => {
   if (isRemoteMode) {
-    const target = activeView.value;
-    setPhoto(null);
-    store.photos = store.photos.filter((item) => (item.viewType ?? "top") !== target);
+    // 只移除当前角度，另一个角度已拍的照片保留
+    removePhotoByView(activeView.value);
     toast("已移除该角度照片，可重新拍摄或从相册选择");
     return;
   }

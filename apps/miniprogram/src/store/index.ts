@@ -386,6 +386,12 @@ export const clearPhotos = (): void => {
   store.photos = [];
 };
 
+/** remote 模式：只移除指定角度的照片，保留另一个角度的取景 */
+export const removePhotoByView = (viewType: string): void => {
+  store.photos = store.photos.filter((item) => (item.viewType ?? "top") !== viewType);
+  store.photo = store.photos[store.photos.length - 1] ?? null;
+};
+
 export const setAnalysisState = (patch: Partial<AnalysisRunState>): void => {
   Object.assign(store.analysis, patch);
 };
