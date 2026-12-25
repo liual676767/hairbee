@@ -2,56 +2,62 @@
    发小蜜 · 品牌视觉系统 2.0
    Petal rose · Peach · Honey gold · Cocoa ink · Porcelain cream
    A quiet, editorial personal-care language.
+
+   令牌层：src/styles/tokens.css（唯一源 packages/design-tokens/tokens.json）。
+   本文件只保留历史变量别名，值一律引用 --hb-*；页面新增样式请直接用 --hb-*。
    ========================================================= */
 
 :root {
-  --bg: #FFF9F5;
-  --bg-warm: #FDF1E9;
-  --surface: #FFFFFF;
-  --surface-2: #FFF9F5;
-  --surface-3: #FDF0EC;
-  --ink: #292421;
+  /* ---------- 历史别名 → 令牌层 ---------- */
+  --bg: var(--hb-bg);
+  --bg-warm: var(--hb-primary-soft);
+  --surface: var(--hb-surface);
+  --surface-2: var(--hb-bg);
+  --surface-3: var(--hb-primary-soft);
+  --ink: var(--hb-text);
   --ink-2: #4D4340;
-  --ink-3: #6F625E;
-  --muted: #8E7F7A;
+  --ink-3: var(--hb-text-2);
+  --muted: var(--hb-text-3);
   --faint: #B4A39D;
   --line: rgba(41, 36, 33, 0.08);
   --line-strong: rgba(41, 36, 33, 0.16);
 
-  --rose: #EF627D;
-  --rose-deep: #C84262;
-  --rose-soft: #FDECEF;
-  --rose-tint: #FFF4F1;
-  --peach: #F59B82;
-  --peach-soft: #FFF0E9;
-  --honey: #F3B84B;
-  --honey-deep: #9A681C;
-  --honey-soft: #FEF5DD;
+  --rose: var(--hb-primary);
+  --rose-deep: var(--hb-primary-dark);
+  --rose-soft: var(--hb-primary-soft);
+  --rose-tint: var(--hb-primary-soft);
+  --peach: var(--hb-secondary);
+  --peach-soft: var(--hb-primary-soft);
+  --honey: var(--hb-accent);
+  --honey-deep: var(--hb-gold-ink);
+  --honey-soft: var(--hb-accent-soft);
   --sage: #76917A;
-  --sage-deep: #4B6750;
-  --sage-soft: #F0F4EE;
-  --espresso: #292421;
-  --cream: #FFF9F5;
+  --sage-deep: var(--hb-success);
+  --sage-soft: var(--hb-neutral-soft);
+  --espresso: var(--hb-text);
+  --cream: var(--hb-bg);
 
-  --grad-brand: #EF627D;
-  --grad-rose: linear-gradient(135deg, #EF627D 0%, #F59B82 100%);
-  --grad-honey: linear-gradient(135deg, #F3B84B 0%, #F8D27C 100%);
-  --grad-card: #C84262;
+  --grad-brand: var(--hb-primary);
+  --grad-rose: linear-gradient(135deg, var(--hb-primary) 0%, var(--hb-secondary) 100%);
+  --grad-honey: linear-gradient(135deg, var(--hb-accent) 0%, var(--hb-accent-soft) 100%);
+  --grad-card: var(--hb-primary-dark);
 
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", "SimSun", serif;
-  --font-sans: "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
-  --font-num: "Georgia", "Times New Roman", "Noto Serif SC", serif;
+  /* ---------- 历史字体别名 ---------- */
+  --font-serif: var(--hb-font-serif);
+  --font-sans: var(--hb-font);
+  --font-num: var(--hb-font-num);
 
-  --shadow-1: 0 1px 2px rgba(41, 36, 33, 0.025), 0 12px 30px -24px rgba(113, 60, 50, 0.26);
-  --shadow-2: 0 24px 48px -28px rgba(72, 42, 37, 0.3);
-  --shadow-3: 0 10px 22px -16px rgba(72, 42, 37, 0.24);
+  /* ---------- 历史阴影/圆角别名（收敛到基线 3 级 / 5 级） ---------- */
+  --shadow-1: var(--hb-shadow-card);
+  --shadow-2: var(--hb-shadow-float);
+  --shadow-3: var(--hb-shadow-card);
 
-  --radius-xl: 26px;
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
+  --radius-xl: var(--hb-radius-lg);
+  --radius-lg: var(--hb-radius-card);
+  --radius-md: var(--hb-radius-md);
+  --radius-sm: var(--hb-radius-sm);
 
-  --ease: cubic-bezier(0.22, 0.8, 0.32, 1);
+  --ease: var(--hb-motion-ease);
   --pad-x: 20px;
   --tabbar-space: calc(92px + env(safe-area-inset-bottom, 0px));
 }

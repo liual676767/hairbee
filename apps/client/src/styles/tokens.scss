@@ -1,34 +1,93 @@
-/* 发小蜜 HairBee 设计令牌 —— 与 packages/design-tokens/tokens.json 保持同步 */
+/* 发小蜜 HairBee 设计令牌 —— 唯一源 packages/design-tokens/tokens.json 的运行时映射
+   （本文件由 docs/ui-upgrade/DESIGN_BASELINE.md 冻结；页面与组件不得再写新的 hex）
+   命名：小程序与 H5 共用同一套 --hb-* 变量，便于跨端评审。 */
 :root {
+  /* ---------- 品牌色 ---------- */
   --hb-primary: #ef627d;
   --hb-primary-dark: #c84262;
   --hb-secondary: #f59b82;
   --hb-accent: #f3b84b;
+
+  /* ---------- 中性 ---------- */
   --hb-bg: #fff9f5;
   --hb-surface: #ffffff;
   --hb-text: #292421;
   --hb-text-2: #716963;
   --hb-text-3: #8d837c;
   --hb-line: #f0e8e3;
+
+  /* ---------- 语义 ---------- */
   --hb-success: #398f71;
   --hb-warning: #aa6b12;
   --hb-danger: #c93d4f;
+
+  /* ---------- 语义浅底 / 深字（吸收原散落色值） ---------- */
+  --hb-primary-soft: #fdecef;
+  --hb-warning-soft: #fff6e3;
+  --hb-warning-ink: #7c5206;
+  --hb-accent-soft: #fdeecc;
+  --hb-neutral-soft: #f7f2ef;
+  --hb-neutral-ink: #716963;
+  --hb-ink-deep: #22130c;
+  --hb-gold-ink: #9a681c;
+
+  /* ---------- 渐变（单页最多一处） ---------- */
   --hb-gradient-brand: linear-gradient(135deg, #f7a6b4 0%, #ef627d 48%, #f59b82 100%);
   --hb-gradient-warm: linear-gradient(135deg, #ffe9ec 0%, #ffdccb 100%);
   --hb-gradient-honey: linear-gradient(135deg, #fff7e3 0%, #fdecc8 100%);
+
+  /* ---------- 字体 ---------- */
   --hb-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei',
     'Noto Sans SC', sans-serif;
-  --hb-radius-sm: 10px;
-  --hb-radius-md: 14px;
-  --hb-radius-card: 18px;
-  --hb-radius-lg: 20px;
+  --hb-font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', serif;
+  --hb-font-num: Georgia, 'Times New Roman', 'Noto Serif SC', serif;
+
+  /* 字号阶梯（8 级，禁止 0.5px 级差异） */
+  --hb-font-xs: 11px;
+  --hb-font-sm: 12px;
+  --hb-font-base: 14px;
+  --hb-font-md: 15px;
+  --hb-font-lg: 17px;
+  --hb-font-xl: 20px;
+  --hb-font-2xl: 26px;
+  --hb-font-3xl: 34px;
+
+  /* 行高 */
+  --hb-leading-tight: 1.3;
+  --hb-leading-base: 1.6;
+  --hb-leading-relaxed: 1.7;
+
+  /* ---------- 圆角（5 级） ---------- */
+  --hb-radius-sm: 8px;
+  --hb-radius-md: 12px;
+  --hb-radius-card: 16px;
+  --hb-radius-lg: 24px;
   --hb-radius-pill: 999px;
-  --hb-shadow-card: 0 6px 24px rgba(41, 36, 33, 0.05);
-  --hb-shadow-float: 0 10px 28px rgba(239, 98, 125, 0.24);
+
+  /* ---------- 阴影（3 级） ---------- */
+  --hb-shadow-card: 0 6px 20px rgba(41, 36, 33, 0.05);
+  --hb-shadow-float: 0 10px 28px rgba(200, 66, 98, 0.16);
+  --hb-shadow-sheet: 0 -8px 32px rgba(41, 36, 33, 0.12);
+
+  /* ---------- 间距（4px 基准） ---------- */
+  --hb-space-1: 4px;
+  --hb-space-2: 8px;
+  --hb-space-3: 12px;
+  --hb-space-4: 16px;
+  --hb-space-5: 20px;
+  --hb-space-6: 24px;
+  --hb-space-7: 32px;
+  --hb-space-8: 40px;
+
+  /* ---------- 布局 ---------- */
   --hb-tabbar-height: 62px;
   --hb-max-width: 430px;
   --hb-page-padding: 16px;
+  --hb-nav-height: 56px;
+
+  /* ---------- 动效 ---------- */
   --hb-motion-fast: 150ms;
   --hb-motion-base: 220ms;
+  --hb-motion-slow: 260ms;
   --hb-motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
