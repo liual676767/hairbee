@@ -9,7 +9,7 @@ import ProductVisual from "@/components/ProductVisual.vue";
 import { api, isRemoteMode, remoteAuth } from "@/services";
 import { getActiveReport, persist, store } from "@/store";
 import { toast } from "@/composables/useToast";
-import type { ChatMessage } from "@/types";
+import type { AnalysisReport, ChatMessage } from "@/types";
 import type { ProductDetailResult } from "@/services/types";
 
 const router = useRouter();
@@ -23,7 +23,9 @@ const remoteError = ref("");
 
 const messages = computed(() => store.advisorMessages);
 const typing = computed(() => store.advisorTyping);
-const report = computed(() => getActiveReport());
+/** remote 模式：报告上下文来自服务端；mock 模式沿用本地当前报告 */
+const remoteReport = ref<AnalysisReport | null>(null);
+const report = computed(() => (isRemoteMode ? remoteReport.value : getActiveReport()));
 const quickPrompts = ["为什么给我推荐这款？", "头皮出油快怎么办？", "帮我安排这周的洗护"];
 const starters = [
   { title: "读懂我的报告", q: "我的得分是怎么来的？", icon: "file-text", tone: "honey" },
@@ -55,6 +57,14 @@ onMounted(async () => {
     loading.value = false;
     remoteLoggedIn.value = false;
     return;
+  }
+  if (isRemoteMode) {
+    // 云端报告上下文：读不到就保持无上下文，不拿本地演示报告顶替
+    try {
+      remoteReport.value = (await api.getReport()).report;
+    } catch {
+      remoteReport.value = null;
+    }
   }
   try {
     const res = await api.listMessages();

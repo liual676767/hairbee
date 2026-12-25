@@ -119,7 +119,7 @@ const runRemote = async (answers: DiagnosisAnswers, hasPhoto: boolean, photoQual
   }
   stepIndex.value = 1;
   try {
-    const report = await api.submitAnalysis({
+    await api.submitAnalysis({
       answers,
       hasPhoto,
       photoQuality,
@@ -140,7 +140,9 @@ const runRemote = async (answers: DiagnosisAnswers, hasPhoto: boolean, photoQual
     stepIndex.value = 4;
     finished.value = true;
     await wait(680);
-    if (alive) router.replace({ path: "/report", query: { fresh: "1", id: report.id } });
+    // reportFromAnalysis 已写入 fxm:lastAnalysisId，报告页按该 id 取真实报告；
+    // 这里不把 analysis id 当作个人中心 report id 传过去（两者不同源）
+    if (alive) router.replace({ path: "/report", query: { fresh: "1" } });
   } catch (err) {
     if (!alive) return;
     if (err instanceof RemoteAnalysisError) {

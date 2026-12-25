@@ -9,7 +9,7 @@ import ScoreRing from "@/components/ScoreRing.vue";
 import PageGate from "@/components/PageGate.vue";
 import SectionHead from "@/components/SectionHead.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { api } from "@/services";
+import { api, isRemoteMode } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
 import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
@@ -36,12 +36,22 @@ const loadError = ref("");
 const load = async () => {
   loading.value = true;
   loadError.value = "";
+  // 历史列表点击时带 ?id=，remote 模式下按该 id 读取真实报告
+  const requestedId = route.query.id ? String(route.query.id) : "";
   try {
-    const result = await api.getReport();
+    let result;
+    try {
+      result = await api.getReport(requestedId || undefined);
+    } catch (err) {
+      // 指定的报告读不到（例如被清理）时退回最近一次报告，避免整页空白
+      if (!requestedId) throw err;
+      result = await api.getReport();
+    }
     report.value = result.report;
     isDemo.value = result.isDemo;
     if (fresh.value) {
-      toast("报告已生成，+30 蜜豆已到账", "success", 2600);
+      // 蜜豆到账是 mock 演示口径；remote 模式的积分由服务端结算，不在前端编造
+      toast(isRemoteMode ? "报告已生成" : "报告已生成，+30 蜜豆已到账", "success", 2600);
     }
   } catch (err) {
     report.value = null;

@@ -114,7 +114,9 @@ const dateParts = (iso: string) => {
 
 const openReport = (id: string) => {
   setActiveReport(id);
-  router.push("/report");
+  // remote 模式下报告来自个人中心，需要带 id 才能取到对应那一份
+  if (isRemoteMode) router.push({ path: "/report", query: { id } });
+  else router.push("/report");
 };
 
 const goDetect = () => router.push("/detect/photo");
