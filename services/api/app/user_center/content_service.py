@@ -13,10 +13,6 @@ from .models import UCFavorite, UCReport, UCUser
 from .schemas import FavoriteCreateIn
 from .timeutil import iso_utc, utcnow
 
-# 与 app.integration.report_bridge.PROVENANCE_KEY 保持一致的保留键。
-# user_center 不依赖 integration 包（单向依赖），故此处重复字面量并加守护测试。
-PROVENANCE_KEY = "_provenance"
-
 
 # ----------------------------- 收藏 -----------------------------
 def favorite_dict(item: UCFavorite) -> dict[str, Any]:
@@ -97,27 +93,15 @@ def _projection_notice(row: UCReport) -> dict[str, Any]:
     避免用户把投影数字误读为 AI 视觉结论（INTERFACE_FREEZE §2.5）。
     其他来源（如演示种子数据）不构成 AI 结论，标注为无模型来源。
 
-    另据 ``sync_report`` 写入 ``metrics["_provenance"]`` 的信息，明示该次分析是否发生
-    降级（真实模型不可用而走了规则/降级路径）。降级报告与真实 AI 报告必须可被用户区分。
+    「本次分析是否降级」不在本表存储（uc_reports 无对应列），由
+    ``analysis_router.report`` 从第三阶段报告实时读取并在同步响应中透出。
     """
     if row.source == "ai_analysis":
-        provenance = (row.metrics or {}).get(PROVENANCE_KEY)
-        notice: dict[str, Any] = {
+        return {
             "formula": "deterministic-projection/v1",
             "is_model_output": False,
             "notice": "以上六项指标由报告数据按固定公式换算得出，不是模型直接生成的结论。",
         }
-        if isinstance(provenance, dict):
-            degraded = bool(provenance.get("degraded"))
-            notes = provenance.get("degradation_notes") or []
-            notice["analysis_degraded"] = degraded
-            notice["degradation_notes"] = notes
-            if degraded:
-                notice["notice"] = (
-                    "以上六项指标由报告数据按固定公式换算得出，不是模型直接生成的结论；"
-                    "且本次分析在部分环节出现降级（未完全使用真实模型），结果仅供参考。"
-                )
-        return notice
     return {
         "formula": None,
         "is_model_output": False,

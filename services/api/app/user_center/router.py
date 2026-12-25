@@ -1,10 +1,12 @@
 """个人中心与认证 API 路由（统一挂载在 /api/v1 下）。"""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.rate_limit import enforce_rate_limit
@@ -21,6 +23,7 @@ from . import (
 )
 from .deps import AuthContext, get_session, report_cascade, require_auth
 from .integrations import integrations_status, raise_unconfigured
+from .models import UCReport
 from .schemas import (
     AccountDeleteIn,
     CheckinCreateIn,
@@ -38,6 +41,8 @@ from .schemas import (
     RewardClaimIn,
 )
 from .timeutil import local_today
+
+logger = logging.getLogger(__name__)
 
 auth_router = APIRouter(prefix="/auth", tags=["认证"])
 uc_router = APIRouter(prefix="/user-center", tags=["个人中心"])
@@ -376,7 +381,41 @@ def delete_data(
     ctx: AuthContext = Depends(require_auth),
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    return privacy_service.delete_user_data(session, ctx.user_id, list(payload.scopes))
+    # 隐私删除「报告」时，除 uc_reports 投影行外还要清理第三阶段派生数据源
+    # （reports 行 / 照片文件 / 快照缓存）。否则用户以为删了报告，原始 AI 报告仍可访问，
+    # 与「隐私删除应覆盖派生数据源」的预期不符（phase8 chain-05）。
+    # 此处先取 AI 投影报告的 source_ref，删除后逐个交给注入的 report_cascade；
+    # report_cascade 内部校验 AnalysisLink 归属，不会越权删除他人数据。
+    scopes = list(payload.scopes)
+    ai_refs: list[str] = []
+    if "reports" in scopes or "all" in scopes:
+        ai_refs = [
+            str(ref)
+            for ref in session.execute(
+                select(UCReport.source_ref).where(
+                    UCReport.user_id == ctx.user_id,
+                    UCReport.source == "ai_analysis",
+                    UCReport.source_ref.is_not(None),
+                )
+            ).scalars()
+            if ref
+        ]
+
+    result = privacy_service.delete_user_data(session, ctx.user_id, scopes)
+
+    if ai_refs:
+        cascaded = {"analysis": 0, "photo_files": 0, "snapshot": 0}
+        for analysis_id in ai_refs:
+            try:
+                counts = report_cascade(ctx.user_id, analysis_id)
+            except Exception:  # noqa: BLE001 - 级联失败不应让隐私删除整体失败
+                logger.warning("隐私删除级联清理失败 analysis_id=%s", analysis_id, exc_info=True)
+                continue
+            for key in cascaded:
+                cascaded[key] += int((counts or {}).get(key, 0))
+        result["cascade"] = cascaded
+
+    return result
 
 
 @uc_router.post("/account/delete", summary="注销账号（删除全部个人数据）")

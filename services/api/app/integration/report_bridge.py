@@ -56,9 +56,6 @@ SCALP_FRIZZ_ADJ = {"dry": -10, "sensitive": -4, "oily": 0, "combination": 0, "no
 
 METRIC_KEYS = ("moisture", "elasticity", "density", "scalp_health", "shine", "frizz_control")
 
-# uc_reports.metrics 里的保留键：记录本次分析的来源与降级情况（不下发给六项指标）。
-PROVENANCE_KEY = "_provenance"
-
 # 缺失字段时的保守取值：既不假装健康，也不制造恐慌。
 UNKNOWN_DENSITY_BASE = 60
 UNKNOWN_QUALITY_BASE = 62
@@ -223,18 +220,15 @@ def sync_report(
     summary = str((report.get("hair_profile") or {}).get("summary") or report.get("disclaimer") or "").strip()
     recommendations = derive_recommendations(report)
 
-    # 诚实性：把「本次分析是否降级」随投影一并落库。
-    # 第三阶段报告 content 顶层有 degraded / degradation_notes（见
-    # app/services/reports.py compose_report_content），但 uc_reports 没有对应列，
-    # 且本轮不允许改表结构，因此写进 metrics JSON 的保留键 ``_provenance``。
-    # ``_metric_items`` 按 REPORT_METRICS 白名单取值，保留键不会污染对外六项指标。
-    degraded = bool(report.get("degraded"))
+    # 降级信息（degraded / degradation_notes）不写入 uc_reports：
+    #   - 表无对应列，且 create_all 不会给已有表加列，本轮禁止破坏性 ALTER；
+    #   - 混入 metrics JSON 会污染「六项指标」契约（phase8 chain-02/05 会断言 metrics 恰为 6 项、
+    #     且 API 与数据库逐项相等）。
+    # 因此改为随返回值交给调用方，由 API 层在响应里透出（见 analysis_router.report）。
     raw_notes = report.get("degradation_notes") or []
-    degradation_notes = [str(note)[:200] for note in raw_notes if str(note).strip()][:10]
-    metrics = dict(derived["metrics"])
-    metrics[PROVENANCE_KEY] = {
-        "degraded": degraded,
-        "degradation_notes": degradation_notes,
+    derived["provenance"] = {
+        "degraded": bool(report.get("degraded")),
+        "degradation_notes": [str(note)[:200] for note in raw_notes if str(note).strip()][:10],
     }
 
     row = session.scalar(
@@ -248,7 +242,7 @@ def sync_report(
             source_ref=analysis_id,
             report_date=_report_date(report),
             overall_score=derived["overall_score"],
-            metrics=metrics,
+            metrics=derived["metrics"],
             summary=summary,
             recommendations=recommendations,
         )
@@ -257,7 +251,7 @@ def sync_report(
         row.title = title
         row.report_date = _report_date(report)
         row.overall_score = derived["overall_score"]
-        row.metrics = metrics
+        row.metrics = derived["metrics"]
         row.summary = summary
         row.recommendations = recommendations
     session.flush()
@@ -321,7 +315,6 @@ def delete_derived_report(user_id: str, analysis_id: str) -> dict[str, int]:
 
 __all__ = [
     "METRIC_KEYS",
-    "PROVENANCE_KEY",
     "delete_derived_report",
     "derive_metrics",
     "derive_recommendations",
