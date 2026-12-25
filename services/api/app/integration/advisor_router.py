@@ -18,13 +18,15 @@
    ``{code, message, data, request_id, error{code,message,details,request_id}}``，
    数值码沿用冻结表（42200 VALIDATION_ERROR / 42900 RATE_LIMITED），在统一入口与单模块入口下一致。
 4. **真实模型优先，失败降级**：网关取 ``app.state.runtime.gateway``（第三阶段装配）。未配置文本模型 /
-   调用失败 / 输出不合法 / 预算超限 → ``app.ai.advisor_rules`` 规则回复，带 ``disclaimer: true``
-   并在正文注明本次未调用在线大模型（绝不伪造模型输出）。
+   调用失败 / 输出不合法 / 单会话每日配额（``ADVISOR_MODEL_DAILY_QUOTA``）超限 → ``app.ai.advisor_rules``
+   规则回复，带 ``disclaimer: true`` 并在正文注明本次未调用在线大模型（绝不伪造模型输出）。
 5. **不建新表**：历史存 Redis JSON 列表（最近 20 条），不查商品库、不写业务表；
    真实调用的模型日志由 AIGateway 落 ``ai_calls``（``agent=AdvisorAgent``、``step=advisor_reply``，
    无 analysis_id）。
-6. 主控挂载：在统一入口 ``app/main.py`` 中 ``from app.integration.advisor_router import register``
-   然后 ``register(app)`` 即可（本文件不改 main.py）。
+6. **消息增补字段**：除契约字段外，每条消息附带 ``id`` / ``createdAt``——Web 端 ``ChatMessage``
+   类型要求两者必填，服务端补齐后前端无需自行合成；对只读契约字段的调用方是无害附加信息。
+7. 主控挂载：在统一入口 ``app/main.py`` 中 ``from app.integration.advisor_router import register``
+   然后 ``register(app)`` 即可（本文件不改 main.py；``register`` 会自动把路由插到 SPA catch-all 之前）。
 """
 
 from __future__ import annotations
