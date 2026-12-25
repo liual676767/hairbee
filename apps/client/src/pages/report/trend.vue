@@ -127,7 +127,7 @@ const dataPointCount = computed(() => (scored.value.length ? 2 : 0))
             </view>
 
             <view v-if="item.points.length" class="chart-wrap chart-wrap--small">
-              <HbTrendLine :points="item.points" :height="112" tone="gold" :show-value="true" />
+              <HbTrendLine :points="item.points" :height="112" tone="gold" :show-value="false" />
             </view>
             <text v-else class="dim-nodata">该维度缺少前一次记录或当前值，不做趋势推断。</text>
           </HbCard>

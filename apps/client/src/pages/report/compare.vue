@@ -117,12 +117,10 @@ const sameCount = computed(() => rows.value.filter((r) => r.comparable && r.a ==
           </view>
           <view class="cell">
             <text class="cell__value">{{ row.a }}</text>
-            <text v-if="row.comparable && row.a !== row.b" class="cell__flag">差异</text>
           </view>
           <view class="cell">
             <text class="cell__value">{{ row.b }}</text>
-            <text v-if="row.comparable && row.a !== row.b" class="cell__flag">差异</text>
-            <text v-else-if="!row.comparable" class="cell__flag cell__flag--nocomp">不可比</text>
+            <text v-if="!row.comparable" class="cell__flag cell__flag--nocomp">不可比</text>
           </view>
         </view>
       </view>
@@ -347,6 +345,11 @@ const sameCount = computed(() => rows.value.filter((r) => r.comparable && r.a ==
   color: var(--hb-text);
 }
 
+/* 差异行：只在维度列加一条玫红左线，避免每格重复贴「差异」标签 */
+.table__row--diff .cell__label-text {
+  color: var(--hb-primary-dark);
+}
+
 .cell__diff-mark {
   width: 2px;
   height: 14px;
@@ -376,7 +379,7 @@ const sameCount = computed(() => rows.value.filter((r) => r.comparable && r.a ==
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
-  color: #ffffff;
+  color: var(--hb-surface);
 }
 
 .cell__flag--nocomp {

@@ -190,7 +190,6 @@ function retry() {
               :size="112"
               :thickness="9"
               tone="gold"
-              :label="strongestFeature.label"
               :suffix="'相对值'"
               hole-bg="rgba(255, 255, 255, 0.86)"
             />

@@ -546,7 +546,7 @@ function resetAll() {
 
 .q-steps__dot--current {
   background: var(--hb-primary);
-  color: #ffffff;
+  color: var(--hb-surface);
 }
 
 .q-notice {
