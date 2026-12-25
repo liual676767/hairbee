@@ -31,13 +31,20 @@ _（逐个填写）_
 
 > 这些是「单个 Agent 视角看不到、但跨页对照后必须修」的问题。每条都要有验证。
 
-### M-01 · 首页 Hero 在 320px 下出现大片空白
+### M-01 · 首页 Hero 撑满一屏，导致固定 TabBar 压住四宫格快捷入口
 
-- **现象**：截图 `docs/ui-upgrade/screenshots/home/client-home-320-viewport.png` 显示，主标题与蜜蜂之间、蜜蜂与按钮之间有合计约 400px 的空白，首屏只呈现「标题 + 孤立的蜜蜂 + 两个按钮」，显得空旷而非精致。
-- **原因**：`.hero { min-height: calc(100vh - 180px); display:flex; justify-content:space-between }` 强制 Hero 撑满一屏，而内容量不足（1 行问候 + 2 行标题 + 1 张图 + 2 个按钮），`justify-content: space-between` 把空隙平均分配。
-- **修复方向**：去掉 `min-height: calc(100vh - 180px)`，改为内容驱动的自然高度（建议 `padding: 24px 18px 20px`，图片 `200×200`，标题与图片间距 `16px`）。首屏「不超过 3 个功能入口」的要求仍然满足，因为快捷入口本来就在 Hero 之外。
-- **验证**：320 / 390 / 430 三档截图，Hero 底部到快捷入口之间无 > 32px 的异常空隙。
-- **状态**：待修
+- **现象（两处，同一根因）**：
+  1. `320×800` 截图 `docs/ui-upgrade/screenshots/home/client-home-320-viewport.png`：主标题与蜜蜂之间、蜜蜂与按钮之间有合计约 400px 空白，首屏呈现为「标题 + 孤立蜜蜂 + 两个按钮」，空旷而非精致。
+  2. `390×844` 整页截图 `docs/ui-upgrade/screenshots/home/client-home-390-full.png`：**四宫格快捷入口（测发质 / 洗发水 / 成分查询 / 洗护顾问）正好落在固定 TabBar 下方**，静止状态下被完全遮挡，必须再滚动才能看到。
+- **原因**：`.hero { min-height: calc(100vh - 180px); display:flex; flex-direction:column; justify-content:space-between }`
+  - 180px 的估算未含「演示横幅 + 导航 + tabbar + safe-area」实际总高，Hero 实际撑到折线位置，快捷入口被推到折线上沿；
+  - 内容量（1 行问候 + 2 行标题 + 1 张图 + 2 按钮）不足一屏，`space-between` 把多余空间平均分配成两大块空白。
+- **修复方向**：
+  1. 去掉 `min-height`，改内容驱动高度（建议 `padding: 24px 18px 20px`，蜜蜂 `200×200`，标题与图片间距 `16px`，图片与按钮间距 `20px`）。
+  2. 首屏「不超过 3 个功能入口」的要求仍满足（快捷入口本就在 Hero 之外）。
+  3. 复核 `HbPage` 的 `hb-tab-spacer` 是否生效（spacer 在页面末尾，只能防「内容被压到底部」，不能防「中间元素正好落在 tabbar 高度区间」）。
+- **验证**：320 / 390 / 430 三档整页截图，确认：① Hero 无 > 32px 异常空隙；② 快捷入口完整可见且不被 TabBar 覆盖。
+- **状态**：待修（优先级最高，首页是比赛演示第一屏）
 
 ### M-02 · `mine` 页 `coupon` 图标不存在
 
