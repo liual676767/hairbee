@@ -36,21 +36,24 @@ const run = async () => {
   /* ---------- 1. 首页 → 拍照 → 问卷 → 分析 → 报告 ---------- */
   await page.goto(`${BASE}/#/home`, { waitUntil: "domcontentloaded" });
   await wait(1200);
-  await see("先懂头皮");
+  // 首页主标题已按任务书统一为「懂你的发质，选对每一次洗护。」
+  await see("懂你的发质");
+  await see("选对每一次洗护");
   await see("综合状态");
-  pass("首页加载", "标题、综合状态卡渲染");
+  pass("首页加载", "主标题（任务书文案）、综合状态卡渲染");
 
-  await page.getByRole("button", { name: /开始测发质/ }).click();
+  await page.getByRole("button", { name: /立即检测发质/ }).click();
   await page.waitForURL("**/detect/photo", { timeout: 4000 });
   await wait(600);
   await see("让头皮，先说话");
   pass("首页 CTA → 拍照检测页");
 
-  // 未选照片点击下一步，应提示而不是跳转
-  await page.getByRole("button", { name: /下一步 · 回答 8 道小题/ }).click();
-  await wait(300);
-  if (!page.url().includes("/detect/photo")) throw new Error("未选照片却离开了拍照页");
-  pass("未选照片时拦截并提示");
+  // 未选照片时：主 CTA 应为真禁用（比「点了不跳转」更严格），并给出禁用原因
+  const nextCta = page.getByRole("button", { name: /下一步 · 回答 8 道小题/ });
+  if (!(await nextCta.isDisabled())) throw new Error("未选照片时「下一步」应为 disabled");
+  const ctaReason = await page.locator(".frame-actions__note, .photo__hint").first().innerText().catch(() => "");
+  if (ctaReason && !/勾选|照片|授权/.test(ctaReason)) throw new Error(`禁用原因文案未说明缺什么：${ctaReason}`);
+  pass("未选照片时 CTA 禁用并给出原因");
 
   // 真实文件上传路径
   await page.locator('input[type="file"]').first().setInputFiles(path.resolve("public/assets/bee.png"));
@@ -66,15 +69,14 @@ const run = async () => {
   await shot("photo-sample");
   pass("示例照片载入");
 
-  // 未勾选授权时继续应被拦截
-  await page.getByRole("button", { name: /下一步 · 回答 8 道小题/ }).click();
-  await wait(350);
-  if (!page.url().includes("/detect/photo")) throw new Error("未勾选照片授权却离开了拍照页");
+  // 有照片但未勾选授权：CTA 仍应为禁用（授权是硬前置）
+  if (!(await nextCta.isDisabled())) throw new Error("未勾选照片授权时「下一步」应为 disabled");
   await page.locator(".consent__box").click();
   await wait(350);
   const consentChecked = await page.locator(".consent").getAttribute("aria-checked");
   if (consentChecked !== "true") throw new Error("照片授权勾选未生效");
-  pass("照片授权必须显式勾选");
+  if (await nextCta.isDisabled()) throw new Error("已勾选授权后「下一步」仍为禁用");
+  pass("照片授权必须显式勾选（未勾选时 CTA 禁用）");
 
   await page.getByRole("button", { name: /下一步 · 回答 8 道小题/ }).click();
   await page.waitForURL("**/detect/quiz", { timeout: 4000 });
@@ -170,13 +172,16 @@ const run = async () => {
   await page.locator(".products-search__clear").click();
   await page.getByRole("button", { name: "全部", exact: true }).click();
   await wait(700);
+  // 排序交互已从「单按钮循环切换」改为「打开弹层直接选择」（见 products 页 sortSheet）
   await page.locator(".products-sort").click();
-  await page.locator(".products-sort").click();
+  const sortSheet = page.locator(".sortlist");
+  await sortSheet.waitFor({ state: "visible", timeout: 5000 });
+  await page.locator(".sortlist__row", { hasText: "价格从高到低" }).click();
   await wait(700);
   const firstAfterSort = await page.locator(".pcard__name").first().innerText();
   if (!firstAfterSort.includes("净屑周期")) throw new Error(`价格降序首位应为净屑周期，实际 ${firstAfterSort}`);
   await shot("products-sorted");
-  pass("排序切换：价格从高到低", firstAfterSort);
+  pass("排序切换：价格从高到低（弹层直选）", firstAfterSort);
 
   await page.locator(".pcard__fav").first().click();
   await wait(500);
@@ -189,10 +194,15 @@ const run = async () => {
   await see("净屑周期调理洗发液");
   await see("为什么它适合你");
   await shot("product-detail-003");
-  // 演示商品没有购买链接：按钮应为诚实的说明入口，且不得伪造“已复制”
-  const buyText = await page.locator(".buybar__cta").innerText();
+  // 演示商品没有购买链接：CTA 必须真禁用（不是看起来像能点），且常驻说明无真实购买链接
+  const buyCta = page.locator(".buybar__cta");
+  const buyText = await buyCta.innerText();
   if (buyText.includes("旗舰店")) throw new Error(`购买按钮仍在承诺跳到官方旗舰店：${buyText}`);
-  await page.locator(".buybar__cta").click();
+  if (!(await buyCta.isDisabled())) throw new Error("演示态购买按钮应为 disabled（当前仍可点击）");
+  const buyNote = await page.locator(".buybar__note").innerText();
+  if (!buyNote.includes("无真实购买链接")) throw new Error(`缺少常驻购买说明，实际：${buyNote}`);
+  // 禁用按钮不可点击，改为从商品说明入口核对文案（不得伪造「已复制」）
+  await page.locator(".buybar__note--link").click();
   await wait(600);
   await see("演示商品说明");
   await see("没有购买链接");
@@ -201,7 +211,7 @@ const run = async () => {
   await shot("product-detail-buy");
   await page.getByRole("button", { name: "知道了" }).click();
   await wait(400);
-  pass("商品详情页与购买说明（演示态，无购买链接）", buyText.replace(/\n/g, " "));
+  pass("商品详情页与购买说明（演示态，CTA 已禁用 + 常驻说明）", buyNote.replace(/\n/g, " "));
 
   /* ---------- 4. 成分速查 ---------- */
   await page.goto(`${BASE}/#/ingredients`, { waitUntil: "domcontentloaded" });
@@ -302,11 +312,12 @@ const run = async () => {
   await see("长按识别，测测你的发质");
   await shot("report-share");
   await page.getByRole("button", { name: "保存海报" }).click();
-  await wait(400);
-  await see("长按海报即可保存");
+  await wait(500);
+  // 演示环境不导出图片，只给出诚实提示（不伪造「已保存到相册」）
+  await see("未实现图片导出");
   await page.getByRole("button", { name: "关闭" }).click();
   await wait(500);
-  pass("分享海报弹层与保存提示");
+  pass("分享海报弹层与保存提示（演示态如实说明）");
 
   /* ---------- 9. 拍照页跳过照片 → 问卷 ---------- */
   await page.goto(`${BASE}/#/detect/photo`, { waitUntil: "domcontentloaded" });

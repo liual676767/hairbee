@@ -238,7 +238,15 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
           >
             前往购买
           </button>
-          <span class="buybar__note">{{ hasPurchaseLink ? "购买渠道由商品来源方提供" : "演示数据，无真实购买链接" }}</span>
+          <button
+            type="button"
+            class="buybar__note"
+            :class="{ 'buybar__note--link': !hasPurchaseLink }"
+            :disabled="hasPurchaseLink"
+            @click="openPurchaseNotice"
+          >
+            {{ hasPurchaseLink ? "购买渠道由商品来源方提供" : "演示数据，无真实购买链接 · 查看说明" }}
+          </button>
         </div>
       </div>
 
@@ -640,5 +648,17 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   color: var(--muted);
   text-align: center;
   line-height: 1.3;
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+}
+
+/* 演示态：说明本身作为可点的说明入口（禁用按钮不能承载点击） */
+.buybar__note--link {
+  color: var(--rose-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 </style>
