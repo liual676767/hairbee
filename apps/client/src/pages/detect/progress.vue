@@ -1,101 +1,349 @@
 <script setup lang="ts">
+/**
+ * 分析流程说明（状态占位）
+ *
+ * 设计依据 PAGE_AUDIT.md §2.8 + AGENTS.md 诚实性要求：
+ *  - 当前没有真实分析任务，因此不展示任何跑动的进度条 / 百分比；
+ *  - 只做「5 个阶段的职责说明」+ 真实状态机的字段解释；
+ *  - 明确写出「当前无真实分析任务，不展示虚假进度」。
+ */
+import { computed } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbTag from '@/components/HbTag.vue'
 import { useAppStore } from '@/stores/app'
+import { useDetectStore } from '@/stores/detect'
 import { go, goTab, ROUTES } from '@/router/navigation'
+import { ensureSessionForMode } from '@/utils/session'
 
 const appStore = useAppStore()
+const detectStore = useDetectStore()
 
-const agents = [
-  { name: '总控智能体 Orchestrator', role: '识别意图、创建任务、调度子智能体、合并结果', status: '等待接入' },
-  { name: '图像分析智能体 Vision', role: '识别照片可见特征并标注局限，不判断医学指标', status: '等待接入' },
-  { name: '发质知识分析智能体 HairProfile', role: '结合问卷、照片与审核知识库生成发质档案', status: '等待接入' },
-  { name: '商品推荐智能体 Recommendation', role: '规则过滤、向量召回、可解释排序，只推荐真实商品', status: '等待接入' },
-  { name: '内容生成智能体 Content', role: '生成通俗报告文字与养护建议，需经过安全校验', status: '等待接入' }
+onShow(() => {
+  ensureSessionForMode()
+})
+
+/** 5 个阶段：说明每个阶段「由谁做、产出什么、当前是否可用」 */
+const stages = [
+  {
+    index: '01',
+    name: '影像预处理',
+    owner: '服务端',
+    output: '方向校正、EXIF 清理、尺寸归一',
+    detail: '上传后由服务端完成，客户端不做像素级处理，避免不同机型结果不一致。',
+    ready: false
+  },
+  {
+    index: '02',
+    name: '可见特征识别',
+    owner: '视觉智能体',
+    output: '出油、可见头屑、发根密度等可观察项 + 局限说明',
+    detail: '只描述照片里能看到的，不推断含水率、毛囊健康等需要专业设备的信息。',
+    ready: false
+  },
+  {
+    index: '03',
+    name: '问卷结构化',
+    owner: '规则引擎',
+    output: '发质诉求、烫染史、洗护频率、预算与禁忌',
+    detail: '纯规则提取，不调用模型；与照片结论冲突时记录矛盾标记并提示，而不是强行统一。',
+    ready: true
+  },
+  {
+    index: '04',
+    name: '知识库比对',
+    owner: 'RAG 检索',
+    output: '带来源的洗护原理与成分方向',
+    detail: '每条建议都要能追溯到经审核的知识条目，引用记入 evidence。',
+    ready: false
+  },
+  {
+    index: '05',
+    name: '报告生成与安全审核',
+    owner: '内容智能体 + 规则器',
+    output: '结构化报告 + 绝对化用语 / 医疗宣称拦截',
+    detail: '硬规则优先于大模型；不通过则退回修订或降级为安全模板。',
+    ready: false
+  }
 ]
+
+const stateMachine = [
+  'CREATED',
+  'CONSENT_CONFIRMED',
+  'IMAGE_UPLOADED',
+  'IMAGE_VALIDATED',
+  'QUESTIONNAIRE_COMPLETED',
+  'ANALYZING',
+  'KNOWLEDGE_RETRIEVING',
+  'PROFILE_GENERATED',
+  'RECOMMENDING',
+  'REPORT_GENERATED',
+  'COMPLETED'
+]
+
+const readyCount = computed(() => stages.filter((s) => s.ready).length)
+const draftSummary = computed(() => {
+  if (!detectStore.hasDraft) return '当前没有检测草稿'
+  const photos = detectStore.imageCount
+  const answered = Object.keys(detectStore.answers).filter((key) => {
+    const v = (detectStore.answers as any)[key]
+    return Array.isArray(v) ? v.length > 0 : Boolean(v)
+  }).length
+  return `本机草稿：${photos} 张照片 · ${answered} 项问卷已填`
+})
 </script>
 
 <template>
-  <HbPage title="AI 分析进度" :back="true">
-    <view class="progress-hero">
-      <image class="progress-hero__bee" src="/static/brand/bee.png" mode="aspectFit" />
-      <view class="hb-flex-1">
-        <text class="hb-h2">分析任务尚未启动</text>
-        <text class="hb-body progress-hero__desc">
-          AI 拍照检测与多智能体协同工作流将在第二阶段接入。当前页面不会展示虚假进度或伪造运行状态。
-        </text>
+  <HbPage title="分析流程说明" :back="true">
+    <!-- 状态占位：明确写出没有真实任务 -->
+    <view class="status">
+      <view class="status__head">
+        <view class="status__dot" />
+        <text class="status__label">当前没有进行中的分析任务</text>
+      </view>
+      <text class="status__title">分析链路尚未接入</text>
+      <text class="status__desc">
+        发小蜜不会伪造进度或运行状态。这里展示的是接入后真实的 5 个处理阶段；在链路打通之前，页面不会出现跑动的进度条或百分比。
+      </text>
+      <view class="status__foot">
+        <HbTag variant="gold">演示数据</HbTag>
+        <text class="status__draft">{{ draftSummary }}</text>
       </view>
     </view>
 
-    <view class="hb-notice hb-mt-4">
-      第二阶段接入后，总控智能体会按真实状态机推进：CREATED → CONSENT_CONFIRMED → IMAGE_UPLOADED → IMAGE_VALIDATED → QUESTIONNAIRE_COMPLETED → ANALYZING → KNOWLEDGE_RETRIEVING → PROFILE_GENERATED → RECOMMENDING → REPORT_GENERATED → COMPLETED，并记录每个智能体的真实耗时、模型与调用成本。
-    </view>
-
+    <!-- 5 个阶段：静态说明 -->
     <view class="hb-mt-5">
-      <text class="hb-card-title">多智能体协同分工</text>
-      <view class="agent-list">
-        <HbCard v-for="agent in agents" :key="agent.name" padding="14px 16px">
-          <view class="hb-between">
-            <text class="agent-name">{{ agent.name }}</text>
-            <HbTag variant="gray">{{ agent.status }}</HbTag>
+      <view class="hb-between">
+        <text class="hb-card-title">5 个处理阶段</text>
+        <text class="stage-count">{{ readyCount }} / {{ stages.length }} 已具备</text>
+      </view>
+      <view class="stages">
+        <HbCard v-for="stage in stages" :key="stage.index" padding="14px 16px">
+          <view class="stage">
+            <text class="stage__index">{{ stage.index }}</text>
+            <view class="hb-flex-1">
+              <view class="stage__title-row">
+                <text class="stage__name">{{ stage.name }}</text>
+                <HbTag :variant="stage.ready ? 'green' : 'gray'">{{ stage.ready ? '已具备' : '待接入' }}</HbTag>
+              </view>
+              <text class="stage__owner">{{ stage.owner }}</text>
+              <text class="stage__output">产出：{{ stage.output }}</text>
+              <text class="stage__detail">{{ stage.detail }}</text>
+            </view>
           </view>
-          <text class="agent-role">{{ agent.role }}</text>
         </HbCard>
       </view>
+    </view>
+
+    <!-- 真实状态机字段 -->
+    <view class="hb-mt-5">
+      <text class="hb-card-title">接入后的真实状态机</text>
+      <HbCard class="hb-mt-3" padding="14px 16px">
+        <view class="machine">
+          <view v-for="(state, index) in stateMachine" :key="state" class="machine__row">
+            <view class="machine__rail">
+              <view class="machine__dot" />
+              <view v-if="index < stateMachine.length - 1" class="machine__line" />
+            </view>
+            <text class="machine__name">{{ state }}</text>
+          </view>
+        </view>
+        <text class="machine__note">每个状态都会记录真实耗时、模型与调用成本；失败与超时会进入明确的失败态并如实告知，不会用「AI 正在思考」掩盖。</text>
+      </HbCard>
     </view>
 
     <view class="progress-actions">
       <HbButton size="lg" @click="go(ROUTES.questionnaire)">返回问卷修改</HbButton>
       <HbButton v-if="appStore.isDemoMode" variant="secondary" size="md" @click="goTab('report')">查看演示报告样例</HbButton>
-      <HbButton variant="ghost" size="md" @click="goTab('home')">返回首页</HbButton>
+      <HbButton variant="ghost" size="md" @click="go(ROUTES.uploadQuality)">返回照片检查</HbButton>
     </view>
   </HbPage>
 </template>
 
 <style lang="scss" scoped>
-.progress-hero {
+.status {
+  margin-top: 4px;
+  padding: 18px 16px;
+  border-radius: var(--hb-radius-lg);
+  background: var(--hb-gradient-warm);
+}
+
+.status__head {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 18px 16px;
-  border-radius: var(--hb-radius-lg);
-  background: linear-gradient(150deg, #fff1ec 0%, #fff5e9 100%);
+  gap: 6px;
 }
 
-.progress-hero__bee {
-  width: 78px;
-  height: 78px;
+.status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hb-primary-dark);
   flex-shrink: 0;
 }
 
-.progress-hero__desc {
-  display: block;
-  margin-top: 6px;
-  font-size: 13px;
+.status__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--hb-primary-dark);
 }
 
-.agent-list {
+.status__title {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--hb-font-serif);
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--hb-text);
+}
+
+.status__desc {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--hb-text-2);
+}
+
+.status__foot {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status__draft {
+  font-size: 11px;
+  color: var(--hb-text-2);
+}
+
+.stage-count {
+  font-size: 11px;
+  color: var(--hb-text-3);
+}
+
+.stages {
   margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.agent-name {
+.stage {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.stage__index {
+  width: 28px;
+  flex-shrink: 0;
+  font-family: var(--hb-font-num);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--hb-primary);
+}
+
+.stage__title-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage__name {
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--hb-text);
 }
 
-.agent-role {
+.stage__owner {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--hb-text-3);
+}
+
+.stage__output {
   display: block;
   margin-top: 5px;
   font-size: 12px;
+  line-height: 1.55;
+  color: var(--hb-text);
+}
+
+.stage__detail {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
   line-height: 1.6;
   color: var(--hb-text-2);
+}
+
+.machine {
+  display: flex;
+  flex-direction: column;
+}
+
+.machine__row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.machine__rail {
+  width: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.machine__dot {
+  width: 5px;
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--hb-primary);
+  flex-shrink: 0;
+}
+
+.machine__line {
+  width: 1px;
+  flex: 1;
+  min-height: 12px;
+  background: var(--hb-line);
+}
+
+.machine__name {
+  flex: 1;
+  padding: 1px 0 8px;
+  font-family: var(--hb-font-num);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--hb-text-2);
+}
+
+.machine__note {
+  display: block;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hb-line);
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--hb-text-3);
 }
 
 .progress-actions {
