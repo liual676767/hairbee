@@ -98,4 +98,10 @@ apps/miniprogram/verification/
 # ============ UI 升级阶段的本地审计产物（不入库） ============
 .tmp-audit/
 **/.mimosa/
-docs/ui-upgrade/screenshots/
+docs/ui-upgrade/screenshots/**/*.png
+docs/ui-upgrade/screenshots/**/capture-report.json
+# 截图产物（保留目录说明与索引文档，产物本身不入库）
+docs/ui-upgrade/screenshots/**/*.png
+docs/ui-upgrade/screenshots/**/capture-report.json
+apps/web/docs/qa/
+apps/web/docs/qa-client/
