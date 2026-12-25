@@ -171,6 +171,11 @@ def _gateway_ready(gateway: Any) -> bool:
     return hasattr(gateway, "complete_text_json")
 
 
+def gateway_ready(gateway: Any) -> bool:
+    """对外暴露的可用性探测（路由层据此决定是否消耗每日配额）。"""
+    return _gateway_ready(gateway)
+
+
 def _allowed_product_ids(available_products: Iterable[Any] | None) -> set[str]:
     ids: set[str] = set()
     for product in available_products or []:
@@ -287,6 +292,7 @@ __all__ = [
     "build_reply",
     "build_model_messages",
     "finalise_model_output",
+    "gateway_ready",
     "load_system_prompt",
     "system_prompt",
     "AIGateway",

@@ -43,15 +43,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.ai.advisor import MAX_TEXT_LENGTH, build_reply
+from app.ai.advisor import MAX_TEXT_LENGTH, build_reply, gateway_ready
 from app.ai.advisor_rules import ADVISOR_SUGGESTIONS
 from app.integration.envelope import merged_error
 
 logger = logging.getLogger("hairbee.integration.advisor")
 
 ADVISOR_RATE_LIMIT_PER_MINUTE = 10
+# 单个会话 24 小时内最多调用真实模型的次数（超出后规则降级，避免单会话打爆费用）
+ADVISOR_MODEL_DAILY_QUOTA = 200
+DAY_SECONDS = 24 * 60 * 60
 ANON_HISTORY_TTL_SECONDS = 30 * 60
-USER_HISTORY_TTL_SECONDS = 24 * 60 * 60
+USER_HISTORY_TTL_SECONDS = DAY_SECONDS
 MAX_HISTORY_MESSAGES = 20
 _SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
@@ -197,6 +200,12 @@ class _RedisBridge:
     def _set_sync(self, key: str, items: list[dict[str, Any]], ttl: int) -> None:
         self.client.set(key, json.dumps(items, ensure_ascii=False), ex=ttl)
 
+    def _count_sync(self, key: str, ttl: int) -> int:
+        current = int(self.client.incr(key))
+        if current == 1:
+            self.client.expire(key, ttl)
+        return current
+
     async def append_history(self, relative: str, items: list[dict[str, Any]], ttl: int) -> None:
         try:
             history = await self.get_history(relative)
@@ -210,6 +219,20 @@ class _RedisBridge:
 
     def ttl_sync(self, relative: str) -> int:
         return int(self.client.ttl(self._key(relative)) or 0)
+
+    async def consume_daily_quota(self, relative: str, ttl: int, limit: int) -> tuple[bool, int]:
+        """真实模型调用的每日配额（按会话维度）；返回 (是否超限, 已用次数)。
+
+        超限后**不阻断对话**，而是由调用方降级到规则回复（任务书：预算超限降级）。
+        """
+        try:
+            used = await asyncio.wait_for(
+                run_in_threadpool(self._count_sync, self._key(relative), ttl), timeout=1.5
+            )
+        except Exception as exc:  # noqa: BLE001 - 配额组件不可用时按未超限处理
+            logger.warning("顾问每日配额计数失败，本次放行：%s", exc)
+            return False, 0
+        return used > limit, int(used)
 
 
 def _bridge(request: Request) -> _RedisBridge | None:
@@ -336,10 +359,29 @@ async def post_message(
             )
 
     history = (await bridge.get_history(relative)) if bridge is not None else []
+
+    # 真实模型调用的每日配额（按会话维度）：超限即降级规则回复，不伪造、不返回 5xx。
+    gateway = _gateway(request)
+    model_allowed = True
+    if bridge is not None and gateway_ready(gateway):
+        exceeded, used = await bridge.consume_daily_quota(
+            f"quota:{relative}", DAY_SECONDS, ADVISOR_MODEL_DAILY_QUOTA
+        )
+        if exceeded:
+            model_allowed = False
+            logger.info(
+                "顾问真实模型调用达到每日配额（used=%s limit=%s），本次降级规则回复 key=%s",
+                used,
+                ADVISOR_MODEL_DAILY_QUOTA,
+                relative,
+            )
+    if not model_allowed:
+        gateway = None
+
     reply = await build_reply(
         text,
         history[-MAX_HISTORY_MESSAGES:],
-        _gateway(request),
+        gateway,
         available_products=payload.available_products,
         user_id=user_id,
     )
@@ -408,5 +450,6 @@ __all__ = [
     "AdvisorMessageIn",
     "session_key",
     "ADVISOR_RATE_LIMIT_PER_MINUTE",
+    "ADVISOR_MODEL_DAILY_QUOTA",
     "MAX_HISTORY_MESSAGES",
 ]

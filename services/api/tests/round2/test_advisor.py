@@ -534,3 +534,19 @@ def test_register_beats_spa_catchall_when_mounted_after_it(spa_ctx):
         # 静态资源仍由 SPA 兜底
         spa = client.get("/advisor")
         assert spa.status_code == 200 and spa.json() == {"spa": "advisor"}
+
+
+# --------------------------------------------------------------------------- 13. 每日配额超限降级
+def test_daily_model_quota_exceeded_degrades_to_rule_reply(llm_ctx, monkeypatch):
+    monkeypatch.setattr(advisor_router, "ADVISOR_MODEL_DAILY_QUOTA", 2)
+    headers = {"X-Advisor-Session": "sess-quota-0001"}
+    with llm_ctx.client as client:
+        first = client.post("/api/v1/advisor/messages", json={"text": "出油快怎么办"}, headers=headers).json()
+        second = client.post("/api/v1/advisor/messages", json={"text": "还是出油"}, headers=headers).json()
+        third = client.post("/api/v1/advisor/messages", json={"text": "继续出油"}, headers=headers).json()
+    assert "disclaimer" not in first["reply"], "配额内应走真实模型"
+    assert "disclaimer" not in second["reply"], "配额内应走真实模型"
+    assert third["reply"]["disclaimer"] is True, "超出每日配额必须降级规则回复"
+    assert RULE_NOTICE in third["reply"]["text"]
+    assert len(llm_ctx.stub.requests) == 2, "超配额后不得再发起模型调用（费用护栏）"
+    assert _redis_ttl("quota:advisor:anon:sess-quota-0001") > 86000
