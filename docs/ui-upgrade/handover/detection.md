@@ -113,7 +113,16 @@ docs/ui-upgrade/handover/detection.md               （本文件）
 |---|---|---|
 | 1 | `86db9f8` | `feat(detect): 新增 HbScoreRing / HbTrendLine 图表组件并扩展 HbBarChart` |
 | 2 | `43003cc` | `feat(detect): 小程序检测流程 4 页与报告中心 6 页升级` |
-| 3 | 见 `git log` | `feat(detect): H5 检测与报告视图升级、ReportView 拆分与 ScoreRing caption` |
+| 3 | `9059718` | `feat(detect): H5 检测与报告视图升级、ReportView 拆分与 ScoreRing caption` |
+| 4 | `9a8e3e8` | `docs(detect): 第三阶段交接文档与 320/390/430 截图核验产物` |
+| 5 | `e0ffd3a` | `style(detect): 收敛检测与报告页残留裸 hex 到 --hb-* 令牌` |
+| 6 | `64199e2` | `docs(detect): 同步最终构建后的 390px 报告截图与检测指标` |
+| 7 | `85d5ee1` | `docs(detect): 交接文档补全全部 commit SHA` |
+| 8 | `d7a563b` | `chore(detect): 截图 PNG 移出版本控制，与 feature/ui-integration 的决策对齐` |
+
+> 说明：`feature/ui-integration` 已在 `b2350fe` 把截图 PNG 移出版本控制（136 个 PNG / 36MB）。
+> 第 8 个 commit 是我的分支与之对齐的动作：PNG 从索引移除但**保留在磁盘**，
+> 仅 4 份 `report-*.json` 检测指标继续入库。截图验收以磁盘文件为准。
 
 ---
 
@@ -175,7 +184,13 @@ docs/ui-upgrade/screenshots/detection/
 5. **H5 `ReportPoster.vue` 的二维码是占位点阵**（页面内已注明「演示版式」），非真实二维码；`AnalyzingView` 仍是替换式跳转，进度环由 `conic-gradient` 绘制（H5 支持，不受小程序限制）。
 6. **后端限流**：连续截图会触发后端 429（`/auth/demo` 频率限制），重跑单页即可。不影响前端逻辑。
 7. **截图用的 API 回填是脚本层适配**，不是前端代码的一部分。若第五阶段要在 5302 端口直接看真实数据，需要把该端口加入后端 `CORS_ORIGINS`（属后端变更，我未改）。
-8. `apps/web/docs/qa/` 下的 `320/390/430` 目录是 `qa-capture.mjs` 的默认输出（脚本固定写 `docs/qa`，在 `apps/web` 下运行即为 `apps/web/docs/qa`）。我按任务要求把需要的图复制到了 `docs/ui-upgrade/screenshots/detection/`，`apps/web/docs/qa` 可视为临时产物。
+8. **截图 PNG 未入库**：`feature/ui-integration` 在 `b2350fe` 决定把截图移出版本控制（36MB 二进制），
+   我的 `d7a563b` 与之对齐 —— `docs/ui-upgrade/screenshots/detection/` 下的 108 个 PNG 仍在磁盘上可查阅，
+   但不再被 git 跟踪；入库的只有 4 份 `report-*.json`（每页 `bad/clip/err` 计数与死锁检查结果）。
+   第五阶段做 `SCREENSHOT_INDEX.md` 时请以磁盘文件 + 这些 json 为准，不要期待 `git archive` 里带图。
+9. `apps/web/docs/qa/` 是 `qa-capture.mjs` 的默认输出目录（脚本固定写 `docs/qa`，在 `apps/web` 下运行即为
+   `apps/web/docs/qa`）。我按任务要求把需要的图复制到了 `docs/ui-upgrade/screenshots/detection/`，
+   并删掉了自己在 `apps/web/docs/qa` 下新增的 320/390/430 目录（该目录含仓库原有的已跟踪文件，已恢复原状）。
 
 ---
 

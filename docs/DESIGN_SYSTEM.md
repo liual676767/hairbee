@@ -8,7 +8,9 @@
 
 ## 2. 颜色系统（严格对齐总指令）
 
-唯一令牌源：`packages/design-tokens/tokens.json`；同步文件：`apps/client/src/styles/tokens.scss`（运行时 CSS 变量 `--hb-*`）与 `apps/admin/src/styles/tokens.css`。
+唯一令牌源：`packages/design-tokens/tokens.json`；同步文件：`apps/client/src/styles/tokens.scss`（运行时 CSS 变量 `--hb-*`）、`apps/web/src/styles/tokens.css` 与 `apps/admin/src/styles/tokens.css`。
+
+- 同步说明：tokens v2.0（依据 `docs/ui-upgrade/DESIGN_BASELINE.md`，字号收敛为 8 级、圆角 5 级、新增 8 个语义浅底/深字色）已同步到用户端 H5（`apps/web/src/styles/tokens.css`）与小程序端（`apps/client/src/styles/tokens.scss`）；`apps/admin/src/styles/tokens.css` 目前只同步核心色与管理端侧边栏色，尚未纳入 v2.0 的字号阶梯、圆角、阴影与语义浅底色。下方色表与第 3 节的字号/圆角数值是早期摘要，完整令牌以 `tokens.json` 为准。
 
 | 用途 | 色值 | 变量名（用户端） |
 |---|---|---|

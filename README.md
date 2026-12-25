@@ -26,8 +26,13 @@
 ```text
 hairbee/
 ├── apps/
+│   ├── web/                   # 用户端 H5 体验版（Vue3 + Vite，mock / remote 双适配）：GitHub Pages 静态演示的构建源
 │   ├── client/                # uni-app + Vue3 + TS + Pinia 用户端（H5 / 微信小程序）
-│   └── admin/                 # Vue3 + TS + Vite + Element Plus + ECharts 管理后台
+│   ├── admin/                 # Vue3 + TS + Vite + Element Plus + ECharts 管理后台
+│   ├── web-admin/             # OPC 智能运营中心（Vue3 + Element Plus + ECharts + Pinia）
+│   ├── web-user-center/       # 用户中心 Web（Vue3 + Vite）：收藏/积分/会员/邀请/通知等，含 Vitest 与 Playwright 测试
+│   ├── ai-web/                # 第三阶段 AI 联调前端（uni-app H5）
+│   └── miniprogram/           # 微信小程序（uni-app），默认 mock 演示数据，可切 remote 接统一后端
 ├── services/api/              # FastAPI + SQLAlchemy 2 异步服务端
 │   ├── app/{api,core,models,schemas,services,agents,workflows,knowledge,recommendation,providers,tasks,utils}
 │   ├── migrations/            # Alembic 迁移
