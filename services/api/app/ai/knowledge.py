@@ -1,13 +1,20 @@
 """发小蜜护理知识库与检索（PostgreSQL + pgvector）。
 
-检索优先使用真实 Embedding 模型：文档向量写入 `knowledge_chunks.embedding`（pgvector），
-通过余弦距离 SQL 排序。Embedding 未配置或调用失败时，显式降级为本地关键词检索
-（mode=lexical_fallback），不伪造语义向量结果。
+检索优先级（本轮知识库统一，见 docs/round2/D_REPORT.md）：
+
+1. **权威库优先**：`reco_kb_chunks JOIN reco_kb_documents`（仅当前已发布知识库版本 + 已审核 + 启用），
+   Embedding 可用时走向量余弦、否则走本地哈希向量 + 词法混合（复用
+   `app.recommendation.knowledge_search.search_published_knowledge`），结果带 `evidence`
+   （reco_kb_documents 的 id / doc_uid / title / kb_code）与版本信息。
+2. **内嵌降级**：权威库不可用（缺表 / 无已发布版本 / 无命中 / 查询异常）时，回落到第三阶段内嵌
+   `KNOWLEDGE_DOCS`（`knowledge_chunks` 表）：Embedding 已配置走向量检索，否则显式降级为本地关键词
+   检索（mode=lexical_fallback），不伪造语义向量结果。
 """
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import re
 import time
@@ -23,6 +30,8 @@ from sqlalchemy.orm import sessionmaker
 from ..models import KnowledgeChunk
 from .errors import AIError
 from .gateway import AIGateway, CallContext
+
+logger = logging.getLogger("hairbee.ai.knowledge")
 
 KNOWLEDGE_DOCS: list[dict[str, Any]] = [
     {
@@ -107,12 +116,18 @@ class RetrievedDoc:
     tags: list[str]
     content: str
     score: float
+    # 引用来源（本轮知识库统一新增）：权威库命中时给出 reco_kb_documents 的 id/title/kbase；
+    # 内嵌降级文档没有 reco 来源，evidence 为空 dict（保持向后兼容，不出现在 prompt 中）。
+    evidence: dict[str, Any] = field(default_factory=dict)
 
     def prompt_dict(self) -> dict[str, Any]:
         return {"id": self.id, "title": self.title, "tags": self.tags, "content": self.content}
 
     def public_dict(self) -> dict[str, Any]:
-        return {"id": self.id, "title": self.title, "score": round(self.score, 4)}
+        payload: dict[str, Any] = {"id": self.id, "title": self.title, "score": round(self.score, 4)}
+        if self.evidence:
+            payload["evidence"] = dict(self.evidence)
+        return payload
 
 
 @dataclass
@@ -131,6 +146,10 @@ class RetrievalResult:
 
     def public_sources(self) -> list[dict[str, Any]]:
         return [d.public_dict() for d in self.docs]
+
+    def evidence_list(self) -> list[dict[str, Any]]:
+        """仅返回带来源的条目（reco_kb_* 命中）；内嵌降级文档不产生 evidence。"""
+        return [dict(d.evidence) for d in self.docs if d.evidence]
 
 
 def _char_ngrams(text: str) -> set[str]:
@@ -153,6 +172,9 @@ class KnowledgeBase:
         # 非敏感公共知识缓存：相同归一化查询直接复用上次检索结果（内存 LRU + TTL）
         self._query_cache: dict[str, tuple[float, RetrievalResult]] = {}
         self._vectors_checked_at: float = 0.0
+        # 权威库（reco_kb_*）检索配置：与推荐域共用 RECO_EMBEDDING_* 配置，但数据库连接
+        # 复用第三阶段 Runtime 的 session_factory（同一库），不额外建立连接池。
+        self._reco_settings_obj: Any | None = None
 
     # ------------------------------------------------------------------ seed / cache
     def ensure_seeded(self) -> int:
@@ -284,7 +306,9 @@ class KnowledgeBase:
                 rows = session.execute(
                     text(
                         "SELECT c.id AS chunk_id, c.doc_uid AS doc_uid, c.chunk_index AS chunk_index, "
-                        "       d.title AS title, d.tags AS tags, c.content AS content, d.section AS section "
+                        "       d.id AS document_id, d.kb_code AS kb_code, d.title AS title, d.tags AS tags, "
+                        "       d.source_citation AS source_citation, c.section_path AS section_path, "
+                        "       c.content AS content, d.section AS section "
                         "FROM reco_kb_chunks c "
                         "JOIN reco_kb_documents d ON d.id = c.document_id "
                         "JOIN reco_dataset_versions v ON v.id = c.dataset_version_id "
@@ -338,6 +362,14 @@ class KnowledgeBase:
                         tags=tags,
                         content=content,
                         score=round(score, 4),
+                        evidence={
+                            "document_id": row["document_id"],
+                            "doc_id": doc_id,
+                            "title": title or doc_id,
+                            "kbase": str(row["kb_code"] or ""),
+                            "section_path": str(row["section_path"] or ""),
+                            "source_citation": str(row["source_citation"] or ""),
+                        },
                     ),
                 )
             )
@@ -357,11 +389,112 @@ class KnowledgeBase:
         merged = list(result.docs) + [d for d in extra if d.id not in known]
         meta = dict(result.meta or {})
         meta["published_knowledge"] = {"reco_sources": len(extra), "reco_ids": [d.id for d in extra]}
-        return RetrievalResult(
+        merged_result = RetrievalResult(
             docs=merged,
             mode=result.mode,
             degraded=result.degraded,
             fallback_reason=result.fallback_reason,
+            meta=meta,
+        )
+        if merged_result.evidence_list():
+            meta["evidence"] = merged_result.evidence_list()
+        return merged_result
+
+    # ------------------------------------------------------------------ reco_kb_* authoritative retrieval
+    def _reco_settings(self) -> Any:
+        """权威库检索配置（RECO_EMBEDDING_*）。
+
+        注意：第三阶段的真实 Embedding 配置同名不同前缀（EMBEDDING_API_KEY / EMBEDDING_MODEL），
+        而 reco_kb_chunk_embeddings 里存的是第四阶段用 RECO_EMBEDDING_* 生成的向量（provider/model
+        必须完全匹配才会参与向量召回）。因此这里一律以 RECO_EMBEDDING_* 为准，不在两者间做隐式映射：
+        映射错误会让向量检索静默失配，比显式降级更危险。
+        """
+        if self._reco_settings_obj is None:
+            from ..recommendation.config import get_reco_settings
+
+            self._reco_settings_obj = get_reco_settings()
+        return self._reco_settings_obj
+
+    def _reco_search(self, query: str) -> dict[str, Any] | None:
+        """同步调用第四阶段统一检索，只读 reco_kb_*；失败一律返回 None 交由内嵌知识库降级。"""
+        try:
+            from ..recommendation.knowledge_search import search_published_knowledge
+
+            return search_published_knowledge(
+                query=query,
+                limit=self.top_k,
+                settings=self._reco_settings(),
+                session_factory=self.session_factory,
+            )
+        except Exception as exc:  # noqa: BLE001 — 权威库不可用时必须能回落到内嵌知识库
+            logger.warning("reco_kb 权威库检索不可用，回落到内嵌知识库：%s", exc)
+            return None
+
+    def _result_from_reco(self, payload: dict[str, Any] | None) -> RetrievalResult | None:
+        """把 search_published_knowledge 的结构转换为 RetrievalResult；无可用命中时返回 None。"""
+        if not payload or not payload.get("available"):
+            return None
+        rows = payload.get("results") or []
+        if not rows:
+            return None
+        retrieval = payload.get("retrieval") or {}
+        vector = retrieval.get("vector") or {}
+        degraded = bool(payload.get("degraded"))
+        reasons = [str(r) for r in (payload.get("degraded_reasons") or [])]
+        docs: list[RetrievedDoc] = []
+        for row in rows:
+            evidence = dict(row.get("evidence") or {})
+            evidence.setdefault("chunk_id", row.get("chunk_id"))
+            docs.append(
+                RetrievedDoc(
+                    id=str(row.get("doc_uid") or row.get("chunk_id")),
+                    title=str(row.get("title") or ""),
+                    tags=list(row.get("tags") or []),
+                    content=str(row.get("content") or ""),
+                    score=float(row.get("score") or 0.0),
+                    evidence=evidence,
+                )
+            )
+        if vector.get("used"):
+            mode = "reco_kb_hybrid" if not degraded else "reco_kb_hybrid_degraded"
+        else:
+            mode = "reco_kb_lexical"
+        if degraded:
+            reason = "EMBEDDING_DEGRADED: " + "、".join(reasons) if reasons else "EMBEDDING_DEGRADED"
+            if "LOCAL_HASH_DEMO_VECTOR_NON_SEMANTIC" in reasons:
+                reason += (
+                    "（真实 Embedding 未配置：检索使用 local_hash 词面向量与 ILIKE 词法混合，"
+                    "semantic=false，仅演示/降级用途，不代表语义检索效果）"
+                )
+        else:
+            reason = None
+        version = payload.get("version") or {}
+        meta: dict[str, Any] = {
+            "knowledge_source": "reco_kb",
+            "vector_store": "reco_kb_pgvector" if vector.get("used") else "reco_kb_lexical",
+            "knowledge_cache": "miss",
+            "reco_kb": {
+                "version_id": version.get("version_id"),
+                "version_tag": version.get("version_tag"),
+                "mode": payload.get("mode"),
+                "degraded": degraded,
+                "degraded_reasons": reasons,
+                "vector": vector,
+                "lexical": retrieval.get("lexical"),
+                "fusion": retrieval.get("fusion"),
+                "embedding": retrieval.get("embedding"),
+            },
+            # 兼容 phase8 报告引用校验：记录本次并入的已发布资料 id
+            "published_knowledge": {"reco_sources": len(docs), "reco_ids": [d.id for d in docs]},
+        }
+        evidence = [dict(d.evidence) for d in docs if d.evidence]
+        if evidence:
+            meta["evidence"] = evidence
+        return RetrievalResult(
+            docs=docs,
+            mode=mode,
+            degraded=degraded,
+            fallback_reason=reason,
             meta=meta,
         )
 
@@ -378,8 +511,27 @@ class KnowledgeBase:
             if time.monotonic() - cached_at < ttl:
                 result = deepcopy(cached)
                 result.meta = dict(result.meta or {}) | {"knowledge_cache": "hit"}
+                if (result.meta or {}).get("knowledge_source") == "reco_kb":
+                    return result  # 权威库结果已是最新发布版本，不再叠加内嵌补充引用
                 return self._merge_published_reco(result, query)
             self._query_cache.pop(cache_key, None)
+
+        # 1) 权威库优先：reco_kb_chunks JOIN reco_kb_documents（仅 published + approved + active）
+        try:
+            reco_payload = await asyncio.to_thread(self._reco_search, query)
+        except Exception as exc:  # noqa: BLE001 — 权威库任何异常都必须能回落内嵌知识库
+            logger.warning("reco_kb 权威库检索异常，回落到内嵌知识库：%s", exc)
+            reco_payload = {"available": False, "mode": "reco_kb_unavailable", "results": []}
+        reco_result = self._result_from_reco(reco_payload)
+        if reco_result is not None:
+            if ttl > 0 and max_entries > 0:
+                if len(self._query_cache) >= max_entries:
+                    oldest = min(self._query_cache, key=lambda k: self._query_cache[k][0])
+                    self._query_cache.pop(oldest, None)
+                self._query_cache[cache_key] = (time.monotonic(), deepcopy(reco_result))
+            return reco_result
+
+        # 2) 内嵌降级：第三阶段 KNOWLEDGE_DOCS（knowledge_chunks）向量检索 / 本地关键词检索
         try:
             await self._ensure_doc_vectors(ctx)
             q_result = await self.gateway.embed([query], ctx)
@@ -411,7 +563,19 @@ class KnowledgeBase:
                 mode="embedding",
                 degraded=False,
                 fallback_reason=None,
-                meta=q_result.meta.to_dict() | {"vector_store": "pgvector", "knowledge_cache": "miss"},
+                meta=(
+                    q_result.meta.to_dict()
+                    | {
+                        "vector_store": "pgvector",
+                        "knowledge_cache": "miss",
+                        "knowledge_source": "embedded_knowledge_chunks",
+                        "reco_kb": {
+                            "mode": (reco_payload or {}).get("mode"),
+                            "available": bool((reco_payload or {}).get("available")),
+                            "reason": (reco_payload or {}).get("reason"),
+                        },
+                    }
+                ),
             )
             if ttl > 0 and max_entries > 0:
                 if len(self._query_cache) >= max_entries:
@@ -427,6 +591,14 @@ class KnowledgeBase:
                 mode="lexical_fallback",
                 degraded=True,
                 fallback_reason=f"{code}: {message}",
-                meta={"embedding_error_code": code},
+                meta={
+                    "embedding_error_code": code,
+                    "knowledge_source": "embedded_knowledge_chunks",
+                    "reco_kb": {
+                        "mode": (reco_payload or {}).get("mode"),
+                        "available": bool((reco_payload or {}).get("available")),
+                        "reason": (reco_payload or {}).get("reason"),
+                    },
+                },
             )
             return self._merge_published_reco(fallback, query)
