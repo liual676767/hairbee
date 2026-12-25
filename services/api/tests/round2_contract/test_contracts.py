@@ -379,10 +379,42 @@ def test_upload_rejects_path_traversal_filename(client, app, clean_state):
 # 7. 诚实性约束：未配置模型密钥时不得伪造 AI 输出
 # ============================================================================
 def _synth_photo(seed: int = 1) -> bytes:
-    """合成一张通过本地质检的测试照片（复用 phase8 harness 的生成器，只读引用）。"""
-    from tests.phase8_e2e.harness import make_photo
+    """合成一张可通过本地质检的测试照片。
 
-    return make_photo(seed=seed)
+    本套件自包含实现（不跨套件导入 ``tests.phase8_e2e.harness``）：
+    后者在模块导入期就强制读取根 ``.env`` 的 ``DATABASE_URL``，缺变量时直接
+    ``SystemExit``，会让本目录的契约测试在无 phase8 环境的机器上整体崩溃。
+    生成逻辑与 phase8 版本等价（确定性随机发丝纹理，900x1200，满足最短边 >=600）。
+    """
+    import io
+    import math
+    import random
+
+    from PIL import Image, ImageDraw
+
+    rng = random.Random(seed)
+    w, h = 900, 1200
+    img = Image.new("RGB", (w, h), (212, 182, 158))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((w * 0.14, h * 0.18, w * 0.86, h * 0.82), fill=(236, 210, 190))
+    draw.ellipse((w * 0.30, h * 0.40, w * 0.70, h * 0.60), fill=(224, 193, 172))
+    line_color = (30, 22, 18)
+    for _ in range(520):
+        x0 = rng.uniform(-0.1 * w, 1.1 * w)
+        y0 = rng.uniform(-0.05 * h, 1.05 * h)
+        length = rng.uniform(0.08 * h, 0.45 * h)
+        angle = rng.uniform(-0.7, 0.7) + (0.0 if rng.random() < 0.5 else 1.57)
+        x1 = x0 + length * math.cos(angle)
+        y1 = y0 + length * math.sin(angle)
+        draw.line((x0, y0, x1, y1), fill=line_color, width=rng.choice([2, 2, 3, 4]))
+    for _ in range(180):
+        cx = rng.uniform(0, w)
+        cy = rng.uniform(0, h)
+        r = rng.uniform(1.5, 4.5)
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=rng.choice([(245, 232, 220), (80, 55, 40), (190, 150, 120)]))
+    out = io.BytesIO()
+    img.save(out, format="JPEG")
+    return out.getvalue()
 
 
 _QUESTIONNAIRE = {

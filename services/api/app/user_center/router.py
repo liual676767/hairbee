@@ -4,7 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
+
+from app.core.rate_limit import enforce_rate_limit
 
 from . import (
     auth_service,
@@ -16,7 +19,7 @@ from . import (
     profile_service,
     support_service,
 )
-from .deps import AuthContext, get_session, require_auth
+from .deps import AuthContext, get_session, report_cascade, require_auth
 from .integrations import integrations_status, raise_unconfigured
 from .schemas import (
     AccountDeleteIn,
@@ -38,6 +41,12 @@ from .timeutil import local_today
 
 auth_router = APIRouter(prefix="/auth", tags=["认证"])
 uc_router = APIRouter(prefix="/user-center", tags=["个人中心"])
+
+# 短信相关端点的 IP 维度限流阈值（每分钟）。
+# 服务层已有「同一用户 60 秒一次」与「单条验证码 5 次尝试」的约束，
+# 这里限制的是同一 IP 跨账号的调用频率，用于封堵短信轰炸与验证码爆破。
+UC_SMS_IP_LIMIT_PER_MINUTE = 5
+UC_SMS_BIND_IP_LIMIT_PER_MINUTE = 10
 
 
 # ============================== 认证 ==============================
@@ -82,21 +91,29 @@ def patch_profile(
 
 
 @uc_router.post("/phone/send-code", summary="发送手机号绑定验证码（适配器）")
-def send_phone_code(
+async def send_phone_code(
     payload: PhoneSendIn,
+    request: Request,
     ctx: AuthContext = Depends(require_auth),
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    return profile_service.send_phone_code(session, ctx.user, payload)
+    # 服务层已按「同一用户 60 秒一次」节流；此处补 IP 维度，防止攻击者注册多个账号
+    # 轮流触发短信下发（短信轰炸面）。IP 维度跨账号生效，是服务层节流无法覆盖的。
+    await enforce_rate_limit(request, "uc_sms", UC_SMS_IP_LIMIT_PER_MINUTE)
+    return await run_in_threadpool(profile_service.send_phone_code, session, ctx.user, payload)
 
 
 @uc_router.post("/phone/bind", summary="校验验证码并绑定/更换手机号")
-def bind_phone(
+async def bind_phone(
     payload: PhoneBindIn,
+    request: Request,
     ctx: AuthContext = Depends(require_auth),
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    return profile_service.bind_phone(session, ctx.user, payload)
+    # 服务层按「单条验证码最多 5 次尝试」限制；IP 维度再兜一层，
+    # 防止攻击者反复申请新验证码并高频爆破 6 位数字。
+    await enforce_rate_limit(request, "uc_sms_bind", UC_SMS_BIND_IP_LIMIT_PER_MINUTE)
+    return await run_in_threadpool(profile_service.bind_phone, session, ctx.user, payload)
 
 
 # ============================== 我的收藏 ==============================
@@ -159,6 +176,21 @@ def get_hair_trends(
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     return content_service.hair_trends(session, ctx.user_id, metric)
+
+
+@uc_router.delete("/reports/{report_id}", summary="删除我的单条报告（含派生数据）")
+def delete_report(
+    report_id: str,
+    ctx: AuthContext = Depends(require_auth),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    # 先删 uc_reports 本行，拿到 source_ref 后再级联清理第三阶段派生数据
+    # （reports 行 / 照片文件 / 快照缓存，由统一入口注入的钩子完成）。
+    result = content_service.delete_report(session, ctx.user_id, report_id)
+    deleted = result.get("deleted") or {}
+    if deleted.get("source") == "ai_analysis" and deleted.get("source_ref"):
+        result["cascade"] = report_cascade(ctx.user_id, str(deleted["source_ref"]))
+    return result
 
 
 # ============================== 蜜豆积分 ==============================

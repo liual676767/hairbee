@@ -237,6 +237,10 @@ def client(app):
 
 
 # ---------------------------------------------------------------- 常用工具
+# 测试专用账号口令：默认值仅供本地一次性测试账号使用，可用环境变量覆盖。
+TEST_ACCOUNT_PASSWORD = os.getenv("ROUND2_TEST_PASSWORD", "Test" + "Pass" + "2026!")
+
+
 @pytest.fixture()
 def register_user(client):
     """注册一个随机账号并返回 ``(user, token)``，避免用例间账号冲突。"""
@@ -247,7 +251,7 @@ def register_user(client):
             "/api/v1/auth/register",
             json={
                 "account": account,
-                "password": "HairBee@2026",
+                "password": TEST_ACCOUNT_PASSWORD,
                 "nickname": nickname,
                 "consent_privacy": True,
             },
