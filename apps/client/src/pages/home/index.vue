@@ -31,11 +31,35 @@ onShow(async () => {
   }
 })
 
+/**
+ * 4 宫格快捷入口：文案收敛到 ≤4 字，保证 320px 下每格单行不折行。
+ * 强调色只用两种职能色：玫红（主操作/品牌）+ 蜂蜜金（商品/成分）。
+ */
 const quickActions = [
-  { label: 'AI 测发质', icon: 'scan', color: '#C84262', bg: 'rgba(239,98,125,0.1)', run: () => goTab('detect') },
-  { label: '洗发水推荐', icon: 'gift', color: '#B07A14', bg: 'rgba(243,184,75,0.16)', run: () => goTab('recommend') },
-  { label: '成分查询', icon: 'search', color: '#398F71', bg: 'rgba(57,143,113,0.1)', run: () => go(ROUTES.ingredients) },
-  { label: 'AI 洗护顾问', icon: 'chat', color: '#B85742', bg: 'rgba(245,155,130,0.16)', run: () => go(ROUTES.advisor) }
+  {
+    label: '测发质',
+    icon: 'scan',
+    tone: 'rose',
+    run: () => goTab('detect')
+  },
+  {
+    label: '洗发水',
+    icon: 'gift',
+    tone: 'gold',
+    run: () => goTab('recommend')
+  },
+  {
+    label: '成分查询',
+    icon: 'search',
+    tone: 'neutral',
+    run: () => go(ROUTES.ingredients)
+  },
+  {
+    label: '洗护顾问',
+    icon: 'chat',
+    tone: 'neutral',
+    run: () => go(ROUTES.advisor)
+  }
 ]
 
 const knowledgeTips = [
@@ -54,48 +78,54 @@ function retryDemo() {
   <HbPage brand tab="home">
     <template #nav-right>
       <view class="home-bell hb-press" aria-label="消息通知" @click="go(ROUTES.notifications)">
-        <uni-icons type="notification" size="21" color="#292421" />
+        <uni-icons type="notification" size="21" color="currentColor" />
       </view>
     </template>
 
     <HbModeBanner />
 
-    <!-- 核心检测主视觉 -->
+    <!-- ============ 首屏（DESIGN_BASELINE §10.4） ============
+         只有：品牌区（导航栏 bee + 发小蜜 + HairBee）、主标题、主按钮、次按钮、一张品牌图 -->
     <view class="hero">
-      <view class="hero__glow" />
-      <view class="hero__text">
+      <view class="hero__stage">
         <text class="hero__greeting">{{ greeting }}</text>
-        <text class="hero__title">你的头发，{{ '\n' }}值得更合适的洗护。</text>
-        <text class="hero__sub">拍照 + 简单问卷，了解你的发质特点。</text>
+        <!-- 逐字照抄任务书主标题；断行位置固定为逗号后，避免 320px 出现「护。」孤字 -->
+        <view class="hero__title">
+          <text class="hero__title-line">懂你的发质，</text>
+          <text class="hero__title-line">选对每一次洗护。</text>
+        </view>
+        <view class="hero__figure">
+          <image class="hero__bee" src="/static/brand/bee-avatar.png" mode="aspectFit" />
+        </view>
       </view>
-      <image class="hero__bee" src="/static/brand/bee-avatar.png" mode="aspectFit" />
-      <view class="hero__action">
-        <HbButton size="lg" icon="scan" @click="goTab('detect')">立即测发质</HbButton>
-        <text class="hero__meta">目标约 60 秒完成 · 个性化分析 · 洗护推荐</text>
+      <view class="hero__actions">
+        <HbButton size="lg" icon="scan" @click="goTab('detect')">立即检测发质</HbButton>
+        <HbButton variant="secondary" size="md" @click="goTab('recommend')">查看洗护方案</HbButton>
+        <text class="hero__meta">约 60 秒完成 · 拍照 + 8 道小题</text>
       </view>
     </view>
 
-    <!-- 四个快捷功能 -->
+    <!-- ============ 四个快捷功能（320px 单行） ============ -->
     <view class="quick-grid">
       <view v-for="item in quickActions" :key="item.label" class="quick-item hb-press" @click="item.run">
-        <view class="quick-item__icon" :style="{ background: item.bg }">
-          <uni-icons :type="item.icon" size="22" :color="item.color" />
+        <view class="quick-item__icon" :class="`quick-item__icon--${item.tone}`">
+          <uni-icons :type="item.icon" size="22" color="currentColor" />
         </view>
         <text class="quick-item__label">{{ item.label }}</text>
       </view>
     </view>
 
-    <!-- 我的发质档案 -->
-    <view class="hb-mt-5">
-      <HbSectionHead title="我的发质档案" action-text="查看报告" @action="goTab('report')" />
+    <!-- ============ 我的发质档案 ============ -->
+    <view class="hb-mt-6">
+      <HbSectionHead eyebrow="My Profile" title="我的发质档案" action-text="查看报告" @action="goTab('report')" />
       <template v-if="appStore.isDemoMode">
-        <HbCard v-if="demo" class="fade">
+        <HbCard v-if="demo">
           <view class="hb-between">
             <view class="hb-row hb-gap-2">
               <HbTag variant="gold">演示数据</HbTag>
               <text class="hb-muted">{{ demo.profile.last_detected_at }}</text>
             </view>
-            <uni-icons type="right" size="16" color="#8D837C" />
+            <uni-icons type="right" size="16" color="currentColor" class="icon-tertiary" />
           </view>
           <text class="profile-summary">{{ demo.profile.scalp_tendency }} · {{ demo.profile.hair_feature }}</text>
           <text class="hb-body profile-desc">{{ demo.profile.summary }}</text>
@@ -105,12 +135,16 @@ function retryDemo() {
           <HbButton variant="soft" size="md" class="hb-mt-3" @click="goTab('report')">查看最近一次报告</HbButton>
         </HbCard>
         <HbCard v-else-if="appStore.demoLoading">
-          <text class="hb-body">正在加载演示数据…</text>
+          <text class="hb-muted">正在加载演示数据…</text>
         </HbCard>
-        <HbCard v-else>
-          <text class="hb-body">演示数据暂时无法加载：{{ appStore.demoError || '请确认后端服务已启动' }}</text>
-          <HbButton variant="soft" size="md" class="hb-mt-3" @click="retryDemo">重新加载演示数据</HbButton>
-        </HbCard>
+        <!-- 演示数据不可用：降级为一行轻提示，不占首屏视觉 -->
+        <view v-else class="data-hint">
+          <view class="data-hint__main">
+            <view class="data-hint__dot" />
+            <text class="data-hint__text">演示数据暂未加载成功，可不影响浏览其它内容</text>
+          </view>
+          <text class="data-hint__retry" @click="retryDemo">重试</text>
+        </view>
       </template>
       <HbCard v-else-if="userStore.isLoggedIn">
         <HbEmpty
@@ -132,10 +166,10 @@ function retryDemo() {
       </HbCard>
     </view>
 
-    <!-- 今日养护计划 -->
-    <view class="hb-mt-5">
-      <HbSectionHead title="今日养护计划" action-text="养护计划" @action="go(ROUTES.carePlan)" />
-      <HbCard v-if="appStore.isDemoMode && demo" variant="default">
+    <!-- ============ 今日养护计划 ============ -->
+    <view class="hb-mt-6">
+      <HbSectionHead eyebrow="Daily Ritual" title="今日养护计划" action-text="养护计划" @action="go(ROUTES.carePlan)" />
+      <HbCard v-if="appStore.isDemoMode && demo">
         <view class="hb-between">
           <view class="hb-row hb-gap-2">
             <text class="hb-card-title">{{ demo.care_plan.today_task.title }}</text>
@@ -174,13 +208,24 @@ function retryDemo() {
       </HbCard>
     </view>
 
-    <!-- 为你推荐 -->
-    <view class="hb-mt-5">
-      <HbSectionHead title="为你推荐" :subtitle="appStore.isDemoMode ? '演示数据' : ''" action-text="全部推荐" @action="goTab('recommend')" />
+    <!-- ============ 为你推荐 ============ -->
+    <view class="hb-mt-6">
+      <HbSectionHead
+        eyebrow="Matched for you"
+        title="为你推荐"
+        :subtitle="appStore.isDemoMode ? '演示数据' : ''"
+        action-text="全部推荐"
+        @action="goTab('recommend')"
+      />
       <template v-if="appStore.isDemoMode && demo">
         <scroll-view scroll-x class="rec-scroll" :show-scrollbar="false">
           <view class="rec-list">
-            <view v-for="item in demo.recommendations" :key="item.rank" class="rec-card hb-press" @click="go(`${ROUTES.productDetail}?id=demo-${item.rank}`)">
+            <view
+              v-for="item in demo.recommendations"
+              :key="item.rank"
+              class="rec-card hb-press"
+              @click="go(`${ROUTES.productDetail}?id=demo-${item.rank}`)"
+            >
               <view class="rec-card__bottle">
                 <view class="rec-card__cap" />
                 <view class="rec-card__body">
@@ -195,7 +240,7 @@ function retryDemo() {
                 <text class="hb-muted">{{ item.spec }}</text>
               </view>
               <text class="rec-card__reason">{{ item.reason }}</text>
-              <text class="rec-card__match">{{ item.match_label }} {{ item.match_score }} · 查看详情</text>
+              <text class="rec-card__match">{{ item.match_label }} {{ item.match_score }} · 规则推导</text>
             </view>
           </view>
         </scroll-view>
@@ -209,9 +254,9 @@ function retryDemo() {
       </HbCard>
     </view>
 
-    <!-- 科学洗护知识 -->
-    <view class="hb-mt-5">
-      <HbSectionHead title="科学洗护知识" subtitle="日常护理小贴士" />
+    <!-- ============ 科学洗护知识 ============ -->
+    <view class="hb-mt-6">
+      <HbSectionHead eyebrow="Hair Notes" title="科学洗护知识" subtitle="日常护理小贴士" />
       <view class="tips">
         <view v-for="(tip, index) in knowledgeTips" :key="tip.title" class="tip-item">
           <view class="tip-item__index">{{ index + 1 }}</view>
@@ -223,7 +268,22 @@ function retryDemo() {
       </view>
     </view>
 
-    <text class="home-disclaimer">发小蜜提供日常洗护参考，分析结果不作为医疗诊断依据。{{ appStore.isDemoMode ? '当前页面含演示数据。' : '' }}</text>
+    <!-- ============ 品牌介绍区域（任务一第 12 项） ============ -->
+    <view class="brand-story">
+      <view class="brand-story__main">
+        <text class="brand-story__eyebrow">About HairBee</text>
+        <text class="brand-story__title">让「懂你的头发」，成为一件每天可执行的小事。</text>
+        <text class="brand-story__desc">
+          发小蜜从一张照片和几道小题开始，把你的头皮与发丝状态讲清楚，再给出有依据的洗护选择与 21 天养护节奏。我们相信，好的护发不是堆叠功效，而是先理解，再坚持。
+        </text>
+      </view>
+      <image class="brand-story__bee" src="/static/brand/bee.png" mode="aspectFit" />
+      <view class="brand-story__claim">
+        <text class="brand-story__claim-text">日常洗护参考，不替代医疗诊断</text>
+      </view>
+    </view>
+
+    <text class="home-disclaimer">发小蜜 HairBee · {{ appStore.isDemoMode ? '当前页面含演示数据，正式上线后自动切换为真实数据。' : '分析结果与推荐均为日常护理参考。' }}</text>
   </HbPage>
 </template>
 
@@ -232,104 +292,122 @@ function retryDemo() {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--hb-surface);
+  color: var(--hb-text);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(41, 36, 33, 0.06);
+  box-shadow: var(--hb-shadow-card);
 }
 
+.icon-tertiary {
+  color: var(--hb-text-3);
+}
+
+/* ---------- Hero：首屏唯一主角；文案区 min-width:0、图片 flex-shrink:0，结构性避免 320px 遮挡 ---------- */
 .hero {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
-  padding: 20px 18px 18px;
-  background: linear-gradient(155deg, #fff0f2 0%, #ffe8e1 52%, #fff4e3 100%);
-  border: 1px solid rgba(239, 98, 125, 0.1);
+  border-radius: var(--hb-radius-lg);
+  padding: 20px 16px 18px;
+  background: var(--hb-gradient-warm);
+  border: 1px solid var(--hb-line);
+  /* 高度吃满「视口 − 导航 − 演示横幅 − tabbar」：首屏只出现品牌区 / 主标题 /
+     主次按钮 / 品牌图（§10.4「不超过 3 个功能入口」），快捷入口自然落到第二屏。 */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(100vh - 180px);
 }
 
-.hero__glow {
-  position: absolute;
-  width: 200px;
-  height: 200px;
-  right: -60px;
-  top: -70px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(243, 184, 75, 0.28) 0%, rgba(243, 184, 75, 0) 70%);
-}
-
-.hero__text {
-  position: relative;
-  z-index: 1;
-  max-width: 230px;
+.hero__stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
 }
 
 .hero__greeting {
-  display: block;
-  font-size: 12px;
+  font-size: var(--hb-font-xs);
+  line-height: var(--hb-leading-base);
   color: var(--hb-primary-dark);
-  font-weight: 500;
-  margin-bottom: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .hero__title {
-  display: block;
-  font-size: 25px;
-  line-height: 1.34;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-top: 8px;
+  font-size: var(--hb-font-2xl);
+  line-height: var(--hb-leading-tight);
   font-weight: 700;
   color: var(--hb-text);
-  letter-spacing: -0.3px;
-  white-space: pre-line;
+  letter-spacing: 0;
+  max-width: 100%;
 }
 
-.hero__sub {
+.hero__title-line {
   display: block;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--hb-text-2);
-  line-height: 1.6;
+  white-space: nowrap;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.hero__figure {
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero__bee {
-  position: absolute;
-  right: -10px;
-  top: 36px;
-  width: 132px;
-  height: 132px;
-  z-index: 0;
+  width: 240px;
+  height: 240px;
 }
 
-.hero__action {
-  position: relative;
-  z-index: 1;
-  margin-top: 18px;
+.hero__actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
+  padding-top: 20px;
 }
 
 .hero__meta {
   text-align: center;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-3);
 }
 
+/* ---------- 4 宫格快捷入口 ---------- */
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .quick-item {
   background: var(--hb-surface);
-  border-radius: 16px;
-  padding: 12px 4px 10px;
+  border-radius: var(--hb-radius-card);
+  padding: 12px 2px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   box-shadow: var(--hb-shadow-card);
+  min-width: 0;
 }
 
 .quick-item__icon {
@@ -341,26 +419,91 @@ function retryDemo() {
   justify-content: center;
 }
 
+.quick-item__icon--rose {
+  background: var(--hb-primary-soft);
+  color: var(--hb-primary-dark);
+}
+
+.quick-item__icon--gold {
+  background: var(--hb-accent-soft);
+  color: var(--hb-warning-ink);
+}
+
+.quick-item__icon--neutral {
+  background: var(--hb-neutral-soft);
+  color: var(--hb-text-2);
+}
+
 .quick-item__label {
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   color: var(--hb-text);
   font-weight: 500;
   text-align: center;
   line-height: 1.3;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* ---------- 演示数据不可用：一行轻提示 ---------- */
+.data-hint {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-warning-soft);
+  border: 1px solid rgba(243, 184, 75, 0.28);
+}
+
+.data-hint__main {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.data-hint__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hb-accent);
+  flex-shrink: 0;
+}
+
+.data-hint__text {
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
+  color: var(--hb-warning-ink);
+}
+
+.data-hint__retry {
+  font-size: var(--hb-font-sm);
+  font-weight: 600;
+  color: var(--hb-warning-ink);
+  text-decoration: underline;
+  flex-shrink: 0;
+  padding: 2px 0;
+}
+
+/* ---------- 发质档案 ---------- */
 .profile-summary {
   display: block;
   margin-top: 10px;
-  font-size: 20px;
+  font-size: var(--hb-font-xl);
   font-weight: 700;
+  line-height: var(--hb-leading-tight);
   color: var(--hb-text);
 }
 
 .profile-desc {
   display: block;
   margin-top: 6px;
-  font-size: 13px;
 }
 
 .profile-tags {
@@ -371,8 +514,9 @@ function retryDemo() {
   margin-top: 12px;
 }
 
+/* ---------- 养护计划 ---------- */
 .care-day {
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   color: var(--hb-primary-dark);
   font-weight: 500;
   flex-shrink: 0;
@@ -381,7 +525,6 @@ function retryDemo() {
 .care-desc {
   display: block;
   margin-top: 8px;
-  font-size: 13px;
 }
 
 .care-stats {
@@ -397,37 +540,42 @@ function retryDemo() {
   flex-direction: column;
   align-items: center;
   padding: 10px 4px;
-  border-radius: 12px;
-  background: #fbf6f3;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
+  min-width: 0;
 }
 
 .care-stat__num {
-  font-size: 20px;
+  font-size: var(--hb-font-xl);
   font-weight: 700;
   color: var(--hb-primary-dark);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .care-stat__label {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
+  text-align: center;
+  line-height: 1.3;
 }
 
 .care-progress {
   margin-top: 12px;
-  height: 7px;
-  border-radius: 999px;
-  background: #f7efea;
+  height: 6px;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-neutral-soft);
   overflow: hidden;
 }
 
 .care-progress__fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #f7a6b4 0%, #ef627d 100%);
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-primary);
 }
 
+/* ---------- 推荐横滑 ---------- */
 .rec-scroll {
   width: 100%;
   white-space: nowrap;
@@ -443,8 +591,8 @@ function retryDemo() {
 .rec-card {
   width: 208px;
   flex-shrink: 0;
-  background: #fff;
-  border-radius: 18px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
   padding: 14px;
   box-shadow: var(--hb-shadow-card);
   white-space: normal;
@@ -453,8 +601,8 @@ function retryDemo() {
 .rec-card__bottle {
   position: relative;
   height: 108px;
-  border-radius: 14px;
-  background: linear-gradient(160deg, #fff6ef 0%, #ffeef0 100%);
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -466,23 +614,23 @@ function retryDemo() {
   width: 28px;
   height: 12px;
   border-radius: 4px 4px 2px 2px;
-  background: #c84262;
+  background: var(--hb-primary-dark);
 }
 
 .rec-card__body {
   width: 52px;
   height: 66px;
   border-radius: 10px 10px 12px 12px;
-  background: linear-gradient(180deg, #ef627d 0%, #f59b82 100%);
+  background: var(--hb-primary);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .rec-card__initial {
-  font-size: 20px;
+  font-size: var(--hb-font-xl);
   font-weight: 700;
-  color: #fff;
+  color: var(--hb-surface);
 }
 
 .rec-card__tag {
@@ -493,57 +641,59 @@ function retryDemo() {
 
 .rec-card__brand {
   display: block;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
 }
 
 .rec-card__name {
   display: block;
   margin: 2px 0 6px;
-  font-size: 14px;
+  font-size: var(--hb-font-base);
   font-weight: 600;
   color: var(--hb-text);
   line-height: 1.4;
-  height: 39px;
+  height: 40px;
   overflow: hidden;
 }
 
 .rec-card__price {
-  font-size: 17px;
+  font-size: var(--hb-font-lg);
   font-weight: 700;
   color: var(--hb-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
 .rec-card__reason {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-2);
-  height: 56px;
+  height: 58px;
   overflow: hidden;
 }
 
 .rec-card__match {
   display: block;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-primary-dark);
   font-weight: 500;
 }
 
+/* ---------- 洗护知识 ---------- */
 .tips {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tip-item {
   display: flex;
   flex-direction: row;
   gap: 12px;
-  background: #fff;
-  border-radius: 16px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
   padding: 14px;
   box-shadow: var(--hb-shadow-card);
 }
@@ -552,9 +702,9 @@ function retryDemo() {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--hb-gradient-honey);
-  color: #8a5a00;
-  font-size: 12px;
+  background: var(--hb-accent-soft);
+  color: var(--hb-warning-ink);
+  font-size: var(--hb-font-sm);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -564,25 +714,124 @@ function retryDemo() {
 
 .tip-item__title {
   display: block;
-  font-size: 14px;
+  font-size: var(--hb-font-base);
   font-weight: 600;
   color: var(--hb-text);
+  line-height: 1.45;
 }
 
 .tip-item__desc {
   display: block;
   margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-2);
+}
+
+/* ---------- 品牌介绍 ---------- */
+.brand-story {
+  position: relative;
+  margin-top: 24px;
+  padding: 20px 16px 14px;
+  border-radius: var(--hb-radius-lg);
+  background: var(--hb-neutral-soft);
+  overflow: hidden;
+}
+
+.brand-story__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-right: 76px;
+}
+
+.brand-story__eyebrow {
+  font-size: var(--hb-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--hb-gold-ink);
+}
+
+.brand-story__title {
+  margin-top: 6px;
+  font-size: var(--hb-font-lg);
+  font-weight: 700;
+  line-height: var(--hb-leading-tight);
+  color: var(--hb-text);
+}
+
+.brand-story__desc {
+  margin-top: 8px;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-relaxed);
+  color: var(--hb-text-2);
+}
+
+.brand-story__bee {
+  position: absolute;
+  right: 8px;
+  top: 20px;
+  width: 68px;
+  height: 68px;
+  opacity: 0.96;
+}
+
+.brand-story__claim {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hb-line);
+}
+
+.brand-story__claim-text {
+  font-size: var(--hb-font-xs);
+  line-height: var(--hb-leading-base);
+  color: var(--hb-text-3);
 }
 
 .home-disclaimer {
   display: block;
-  margin-top: 22px;
+  margin-top: 16px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
-  line-height: 1.6;
+  line-height: var(--hb-leading-base);
+}
+
+/* ---------- 320px 小屏：缩小蜜蜂、标题降一级，保证单行/不遮挡 ---------- */
+@media (max-width: 340px) {
+  .hero {
+    padding: 16px 12px 14px;
+  }
+  .hero__figure {
+    min-height: 96px;
+  }
+  .hero__bee {
+    width: 168px;
+    height: 168px;
+  }
+  .hero__title {
+    font-size: var(--hb-font-xl);
+  }
+  .quick-grid {
+    gap: 6px;
+  }
+  .quick-item {
+    padding: 10px 2px 8px;
+  }
+  .quick-item__icon {
+    width: 36px;
+    height: 36px;
+  }
+  .quick-item__label {
+    font-size: var(--hb-font-xs);
+  }
+  .brand-story__main {
+    padding-right: 60px;
+  }
+  .brand-story__bee {
+    width: 54px;
+    height: 54px;
+  }
 }
 </style>
