@@ -195,6 +195,7 @@ H5 侧 `--tabbar-space` 92px → 124px 后，滚到底时最后内容块与 TabB
 | `build:mp-weixin` 产物的真机行为 | 只验证构建退出码 |
 | Docker Compose 构建与容器内 Nginx | 本机无 Docker |
 | 真实 DeepSeek / 视觉 / Embedding 调用 | 无 API Key |
+| **H5 remote 模式的浏览器级联调** | 期间发现 `127.0.0.1:8010` 有一个运行中的 API 实例（PostgreSQL/pgvector/Redis 均 ok，`/api/v1/home/overview` 与 `/api/v1/products` 返回 200），但该实例的 CORS 白名单不含任何前端预览端口（5173–5175 / 5220 均被 `Disallowed CORS origin` 拒绝），说明它启动时用环境变量覆盖了 `CORS_ORIGINS`。**这是该实例的配置，不属于本仓代码**，我未改动它。因此 remote 模式**未做浏览器级联调**，仅验证了两件事：① 前端 `http.ts` 的 `unwrap()` 同时兼容「有信封」与「裸响应」两种形态（`/home/overview` 返回裸 JSON，不会解析失败）；② 端点本身存在且返回 200 |
 | **GitHub Pages 部署结果** | **被安全门禁阻塞，见 §6** |
 | `tests/phase8_e2e`、`tests/round2`、`tests/round2_contract` | 需独立 E2E 库与更长的编排链路，本次未执行 |
 | 小程序端真实 AI 链路 | 问卷字段与后端 `Questionnaire` 契约不对齐（`extra="forbid"`），第三阶段按指令未改字段，端上仍为演示数据 + 明确标注 |
