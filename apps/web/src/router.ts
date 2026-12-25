@@ -120,9 +120,12 @@ router.beforeEach((to) => {
   return true;
 });
 
+// 首页标签页标题沿用 index.html 的 <title>（与 meta description 同源），避免路由里再写一份口号导致两处不一致。
+const HOME_TITLE = document.title || "发小蜜 · 懂你的发质，选对每一次洗护";
+
 router.afterEach((to) => {
   const title = (to.meta.title as string | undefined) ?? "发小蜜";
-  document.title = to.path === "/home" ? "发小蜜 · 先懂头皮，再选洗发水" : `${title} · 发小蜜`;
+  document.title = to.path === "/home" ? HOME_TITLE : `${title} · 发小蜜`;
 });
 
 export default router;

@@ -4,7 +4,7 @@ import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
-import { STORAGE_KEYS, getStorage, setStorage } from '@/utils/storage'
+import { getStorage, setStorage } from '@/utils/storage'
 import { go, ROUTES } from '@/router/navigation'
 
 interface FeedbackDraft {

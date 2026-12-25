@@ -14,6 +14,7 @@ import {
 } from "lucide-vue-next";
 import PageHeader from "@/components/PageHeader.vue";
 import SheetModal from "@/components/SheetModal.vue";
+import { api } from "@/services";
 import { setPhoto, store } from "@/store";
 import { toast } from "@/composables/useToast";
 
@@ -255,7 +256,11 @@ const guideTips = [
         <span class="consent__box" :class="{ 'is-on': consent }">
           <Check v-if="consent" :size="13" :stroke-width="3" />
         </span>
-        <p>
+        <p v-if="api.mode === 'mock'">
+          我已知悉：当前为演示模式，照片仅保存在本机内存、不会上传，报告由规则演示生成，不进行真实 AI 分析。
+          <button type="button" class="consent__link" @click.stop="privacyOpen = true">查看说明</button>
+        </p>
+        <p v-else>
           我同意将照片仅用于本次 AI 发质分析，原图 <b>30 天内自动删除</b>，可随时撤回授权。
           <button type="button" class="consent__link" @click.stop="privacyOpen = true">查看说明</button>
         </p>
@@ -326,7 +331,8 @@ const guideTips = [
         </div>
         <div class="privacy__item">
           <b>02 · 存储与删除</b>
-          <p>原始照片默认在 30 天内自动删除；报告只保留结构化结论，不包含原始照片。分析完成后，本地预览也会随页面关闭清除。</p>
+          <p v-if="api.mode === 'mock'">当前为演示模式：照片不会上传，只保存在本机内存，随页面关闭清除，不涉及服务器存储与删除期限；报告仅依据问卷答案由内置规则演示生成，不读取照片内容。</p>
+          <p v-else>原始照片默认在 30 天内自动删除；报告只保留结构化结论，不包含原始照片。分析完成后，本地预览也会随页面关闭清除。</p>
         </div>
         <div class="privacy__item">
           <b>03 · 你的权利</b>

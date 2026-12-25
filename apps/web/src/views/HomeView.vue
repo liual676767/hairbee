@@ -162,7 +162,7 @@ const goQuick = (to: string) => router.push(to);
         <button type="button" class="btn btn--ghost hero__sub-cta" @click="router.push('/products')">查看洗护方案</button>
       </div>
       <p class="hero__trust">
-        <span>不诊断疾病</span><i></i><span>照片 30 天自动删除</span><i></i><span>AI 辅助生成</span>
+        <span>不诊断疾病</span><i></i><span v-if="api.mode === 'mock'">演示照片仅留本机内存</span><span v-else>照片处理以隐私说明为准</span><i></i><span>{{ api.mode === 'mock' ? '规则演示' : '分析结果以实际服务为准' }}</span>
       </p>
     </section>
 
@@ -1078,6 +1078,24 @@ const goQuick = (to: string) => router.push(to);
   color: var(--ink-3);
 }
 
+@media (max-width: 380px) {
+  .tool {
+    gap: 4px;
+    padding: 9px 4px;
+  }
+
+  .tool__icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .tool__copy b {
+    font-family: var(--font-sans);
+    font-size: var(--hb-font-sm);
+    letter-spacing: 0;
+  }
+}
+
 @media (max-width: 374px) {
   .hero {
     margin: 2px 12px 0;
@@ -1119,23 +1137,6 @@ const goQuick = (to: string) => router.push(to);
 
   .hero__sub-cta {
     justify-content: center;
-  }
-
-  .tool {
-    gap: 4px;
-    padding: 9px 4px 9px 4px;
-  }
-
-  .tool__icon {
-    width: 28px;
-    height: 28px;
-  }
-
-  /* 320px：三栏工具卡里的文字必须单行不裁切（契约 §7 图标/文字间距 6px） */
-  .tool__copy b {
-    font-family: var(--font-sans);
-    font-size: var(--hb-font-sm);
-    letter-spacing: 0;
   }
 
   .tool__copy em {
