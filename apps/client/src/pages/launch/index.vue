@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import HbButton from '@/components/HbButton.vue'
 import { useAppStore } from '@/stores/app'
-import { go, ROUTES } from '@/router/navigation'
+import { ROUTES } from '@/router/navigation'
 import { ensureSessionForMode, delay } from '@/utils/session'
 
 const appStore = useAppStore()
@@ -37,8 +38,6 @@ onMounted(async () => {
 
 <template>
   <view class="launch">
-    <view class="launch__halo launch__halo--a" />
-    <view class="launch__halo launch__halo--b" />
     <view class="launch__content">
       <image class="launch__bee hb-fade-in" src="/static/brand/bee-avatar.png" mode="aspectFit" />
       <text class="launch__name">发小蜜</text>
@@ -50,9 +49,13 @@ onMounted(async () => {
         <text class="launch__tag">21 天养护</text>
       </view>
     </view>
+
     <view class="launch__footer">
-      <view v-if="appStore.isDemoMode" class="launch__demo">当前为演示模式 · 页面内容含演示数据</view>
-      <text class="launch__skip hb-press" @click="enter">跳过等待，立即进入</text>
+      <view v-if="appStore.isDemoMode" class="launch__demo">
+        <view class="launch__demo-dot" />
+        <text class="launch__demo-text">演示模式 · 页面内容含演示数据</text>
+      </view>
+      <HbButton variant="secondary" size="md" :block="false" @click="enter">跳过等待，立即进入</HbButton>
       <text class="launch__copy">发小蜜 HairBee · 日常洗护参考，不作为医疗诊断依据</text>
     </view>
   </view>
@@ -63,34 +66,12 @@ onMounted(async () => {
   min-height: 100vh;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #fff3ee 0%, #fff9f5 46%, #fff9f5 100%);
+  background: var(--hb-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 40px 24px 32px;
-}
-
-.launch__halo {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(2px);
-}
-
-.launch__halo--a {
-  width: 280px;
-  height: 280px;
-  top: -80px;
-  right: -110px;
-  background: radial-gradient(circle, rgba(243, 184, 75, 0.24) 0%, rgba(243, 184, 75, 0) 70%);
-}
-
-.launch__halo--b {
-  width: 320px;
-  height: 320px;
-  bottom: -100px;
-  left: -140px;
-  background: radial-gradient(circle, rgba(239, 98, 125, 0.18) 0%, rgba(239, 98, 125, 0) 70%);
 }
 
 .launch__content {
@@ -108,73 +89,94 @@ onMounted(async () => {
 
 .launch__name {
   margin-top: 18px;
-  font-size: 34px;
+  font-size: var(--hb-font-3xl);
   font-weight: 700;
-  letter-spacing: 4px;
+  letter-spacing: 0.12em;
   color: var(--hb-text);
+  line-height: var(--hb-leading-tight);
 }
 
 .launch__en {
   margin-top: 4px;
-  font-size: 12px;
-  letter-spacing: 5px;
-  color: var(--hb-primary);
+  font-size: var(--hb-font-sm);
+  letter-spacing: 0.4em;
+  color: var(--hb-primary-dark);
   font-weight: 600;
 }
 
 .launch__slogan {
   margin-top: 18px;
-  font-size: 16px;
+  font-size: var(--hb-font-md);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-2);
-  letter-spacing: 0.5px;
+  text-align: center;
 }
 
 .launch__tags {
   margin-top: 22px;
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
 .launch__tag {
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   color: var(--hb-primary-dark);
-  background: rgba(239, 98, 125, 0.08);
-  border-radius: 999px;
+  background: var(--hb-primary-soft);
+  border-radius: var(--hb-radius-pill);
   padding: 6px 12px;
+  line-height: 1.4;
 }
 
 .launch__footer {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(24px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 0 24px;
 }
 
 .launch__demo {
-  font-size: 12px;
-  color: #7c5206;
-  background: #fff6e3;
-  border: 1px solid rgba(243, 184, 75, 0.35);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-warning-soft);
+  border: 1px solid rgba(243, 184, 75, 0.35);
 }
 
-.launch__skip {
-  font-size: 14px;
-  color: var(--hb-primary-dark);
-  font-weight: 500;
-  padding: 6px 12px;
+.launch__demo-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hb-accent);
+  flex-shrink: 0;
+}
+
+.launch__demo-text {
+  font-size: var(--hb-font-sm);
+  color: var(--hb-warning-ink);
+  line-height: 1.4;
 }
 
 .launch__copy {
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
   text-align: center;
+  line-height: var(--hb-leading-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-fade-in {
+    animation: none;
+  }
 }
 </style>

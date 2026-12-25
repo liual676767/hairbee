@@ -42,29 +42,28 @@ const { toasts } = useToast();
   gap: 7px;
   max-width: 100%;
   padding: 10px 16px;
-  border-radius: 999px;
-  background: rgba(44, 26, 17, 0.93);
-  color: #fff7ec;
-  font-size: 12.5px;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-ink-deep);
+  color: var(--hb-bg);
+  font-size: var(--hb-font-sm);
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
-  box-shadow: 0 16px 34px -14px rgba(44, 26, 17, 0.6);
-  backdrop-filter: blur(10px);
+  box-shadow: var(--hb-shadow-float);
 }
 
 .toast svg {
   flex-shrink: 0;
-  color: #f6c96d;
+  color: var(--hb-accent);
 }
 
 .toast--warn svg {
-  color: #ff9a86;
+  color: var(--hb-secondary);
 }
 
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity 0.24s ease, transform 0.26s var(--ease);
+  transition: opacity var(--hb-motion-base) var(--hb-motion-ease), transform var(--hb-motion-slow) var(--hb-motion-ease);
 }
 
 .toast-enter-from,

@@ -12,10 +12,10 @@
 /* The old simulation grain and milky glass read as decoration. Keep the
    paper clean; legibility comes from tonal contrast and hairlines. */
 .hero {
-  background: #FBEDE6 !important;
+  background: var(--hb-primary-soft) !important;
   border: 1px solid rgba(200, 66, 98, 0.08) !important;
-  border-radius: 26px !important;
-  box-shadow: 0 20px 44px -38px rgba(111, 62, 51, 0.45) !important;
+  border-radius: var(--hb-radius-lg) !important;
+  box-shadow: var(--hb-shadow-card) !important;
 }
 
 .hero__comb {
@@ -28,7 +28,7 @@
 }
 
 .hero__score {
-  background: #FFFDFB !important;
+  background: var(--hb-surface) !important;
   border: 1px solid rgba(200, 66, 98, 0.1) !important;
   box-shadow: 0 12px 24px -18px rgba(88, 52, 40, 0.45) !important;
   backdrop-filter: none !important;
@@ -36,22 +36,22 @@
 }
 
 .hero__cta {
-  background: var(--rose-deep) !important;
-  color: #FFF9F5 !important;
-  box-shadow: 0 12px 22px -16px rgba(200, 66, 98, 0.6) !important;
+  background: var(--hb-primary) !important;
+  color: var(--hb-surface) !important;
+  box-shadow: var(--hb-shadow-float) !important;
 }
 
 .hero__cta-arrow {
-  background: rgba(255, 249, 245, 0.14) !important;
-  color: #FFF9F5 !important;
+  background: rgba(255, 249, 245, 0.16) !important;
+  color: var(--hb-surface) !important;
 }
 
 /* Report and membership are the two editorial covers of the product. */
 .report .hero-card,
 .profile .mcard {
-  background: #C84262 !important;
-  border-radius: 24px !important;
-  box-shadow: 0 20px 42px -32px rgba(126, 36, 58, 0.7) !important;
+  background: var(--hb-primary-dark) !important;
+  border-radius: var(--hb-radius-lg) !important;
+  box-shadow: var(--hb-shadow-card) !important;
 }
 
 .report .hero-card__comb,
@@ -60,7 +60,7 @@
 }
 
 .hero-card__meta span {
-  border-radius: 6px !important;
+  border-radius: var(--hb-radius-sm) !important;
   background: rgba(255, 249, 245, 0.11) !important;
   border-color: rgba(255, 249, 245, 0.16) !important;
   backdrop-filter: none !important;
@@ -68,19 +68,19 @@
 }
 
 .hero-card__fresh {
-  color: #FFE8D8 !important;
+  color: var(--hb-bg) !important;
 }
 
 .mcard__assets {
   background: rgba(41, 36, 33, 0.16) !important;
-  border-radius: 14px !important;
+  border-radius: var(--hb-radius-md) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 .mcard__bind,
 .mcard__assets-head button {
-  border-radius: 10px !important;
+  border-radius: var(--hb-radius-sm) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -106,7 +106,7 @@
 
 .photo .frame__hint {
   background: rgba(41, 36, 33, 0.82) !important;
-  border-radius: 9px !important;
+  border-radius: var(--hb-radius-sm) !important;
 }
 
 /* Use square-ish controls for tags while retaining the single signature
@@ -140,7 +140,7 @@
 /* Desktop: one coherent atelier shell instead of a blown-up phone. */
 @media (min-width: 1024px) {
   body {
-    background: #F2E8E2;
+    background: var(--hb-neutral-soft);
   }
 
   .app-frame {
@@ -178,7 +178,7 @@
     justify-content: flex-start;
     gap: 8px;
     padding: 170px 18px 28px;
-    background: #292421;
+    background: var(--hb-text);
     border-top: 0;
     border-right: 1px solid rgba(255, 249, 245, 0.08);
     box-shadow: none;
@@ -195,7 +195,7 @@
     font-size: 25px;
     line-height: 1.55;
     letter-spacing: 0.035em;
-    color: #FFF9F5;
+    color: var(--hb-bg);
   }
 
   .tabbar::after {
@@ -203,7 +203,7 @@
     position: absolute;
     left: 26px;
     bottom: 36px;
-    font-size: 10px;
+    font-size: var(--hb-font-xs);
     letter-spacing: 0.18em;
     color: rgba(255, 249, 245, 0.46);
   }
@@ -214,9 +214,9 @@
     gap: 12px;
     min-height: 50px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: var(--hb-radius-md);
     color: rgba(255, 249, 245, 0.6);
-    font-size: 13px;
+    font-size: var(--hb-font-base);
     letter-spacing: 0.06em;
   }
 
@@ -227,13 +227,13 @@
   }
 
   .tab.is-active {
-    color: #FFF9F5;
+    color: var(--hb-bg);
     background: rgba(239, 98, 125, 0.2);
   }
 
   .tab.is-active .tab__icon {
     background: transparent;
-    color: #F890A5;
+    color: var(--hb-primary);
   }
 
   .tab--scan {
@@ -250,7 +250,7 @@
 
   .tab--scan .tab__label {
     margin-top: 0;
-    color: #FFF9F5;
+    color: var(--hb-bg);
   }
 
   .page--tab {
@@ -265,7 +265,7 @@
   }
 
   .topbar__title {
-    font-size: 22px;
+    font-size: var(--hb-font-xl);
   }
 
   .page-pad {

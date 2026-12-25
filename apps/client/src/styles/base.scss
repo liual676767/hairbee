@@ -6,8 +6,8 @@ body {
   background: var(--hb-bg);
   color: var(--hb-text);
   font-family: var(--hb-font);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--hb-font-base);
+  line-height: var(--hb-leading-base);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -51,37 +51,38 @@ button::after {
   height: env(safe-area-inset-bottom);
 }
 
-/* ========== 排版 ========== */
+/* ========== 排版（8 级阶梯，全部引用令牌） ========== */
 .hb-h1 {
-  font-size: 28px;
-  line-height: 1.28;
+  font-size: var(--hb-font-2xl);
+  line-height: var(--hb-leading-tight);
   font-weight: 700;
   color: var(--hb-text);
-  letter-spacing: -0.3px;
+  letter-spacing: 0;
 }
 
 .hb-h2 {
-  font-size: 19px;
-  line-height: 1.35;
+  font-size: var(--hb-font-xl);
+  line-height: var(--hb-leading-tight);
   font-weight: 600;
   color: var(--hb-text);
 }
 
 .hb-card-title {
-  font-size: 16px;
+  font-size: var(--hb-font-lg);
   font-weight: 600;
+  line-height: var(--hb-leading-tight);
   color: var(--hb-text);
 }
 
 .hb-body {
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: var(--hb-font-base);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-2);
 }
 
 .hb-muted {
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
   color: var(--hb-text-3);
 }
 
@@ -91,15 +92,16 @@ button::after {
 }
 
 .hb-primary-text {
-  color: var(--hb-primary);
+  color: var(--hb-primary-dark);
 }
 
 .hb-num {
-  font-size: 28px;
+  font-size: var(--hb-font-2xl);
   font-weight: 700;
   line-height: 1.2;
   color: var(--hb-text);
   font-variant-numeric: tabular-nums;
+  font-family: var(--hb-font-num);
 }
 
 .hb-ellipsis {
@@ -108,7 +110,7 @@ button::after {
   white-space: nowrap;
 }
 
-/* ========== 布局工具 ========== */
+/* ========== 布局工具（契约 §3.2） ========== */
 .hb-row {
   display: flex;
   flex-direction: row;
@@ -166,16 +168,16 @@ button::after {
 .hb-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .hb-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
-/* ========== 卡片与列表 ========== */
+/* ========== 卡片与列表（圆角/阴影引用令牌） ========== */
 .hb-card {
   background: var(--hb-surface);
   border-radius: var(--hb-radius-card);
@@ -224,16 +226,17 @@ button::after {
   align-items: center;
   padding: 6px 12px;
   border-radius: var(--hb-radius-pill);
-  background: #fff;
+  background: var(--hb-surface);
   border: 1px solid var(--hb-line);
-  font-size: 13px;
+  font-size: var(--hb-font-base);
   color: var(--hb-text-2);
   line-height: 1.2;
-  transition: all var(--hb-motion-fast) var(--hb-motion-ease);
+  transition: background var(--hb-motion-fast) var(--hb-motion-ease),
+    border-color var(--hb-motion-fast) var(--hb-motion-ease), color var(--hb-motion-fast) var(--hb-motion-ease);
 }
 
 .hb-chip--active {
-  background: rgba(239, 98, 125, 0.1);
+  background: var(--hb-primary-soft);
   border-color: var(--hb-primary);
   color: var(--hb-primary-dark);
   font-weight: 500;
@@ -243,17 +246,28 @@ button::after {
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: var(--hb-radius-sm);
+  font-size: var(--hb-font-xs);
   line-height: 1.4;
-  background: rgba(239, 98, 125, 0.09);
+  background: var(--hb-primary-soft);
   color: var(--hb-primary-dark);
   font-weight: 500;
+  border: 1px solid transparent;
+}
+
+/* HbTag size（契约 §1.4）：sm=11px / md=12px */
+.hb-tag--sm {
+  font-size: var(--hb-font-xs);
+}
+
+.hb-tag--md {
+  font-size: var(--hb-font-sm);
+  padding: 4px 10px;
 }
 
 .hb-tag--gold {
-  background: rgba(243, 184, 75, 0.16);
-  color: #8a5a00;
+  background: var(--hb-accent-soft);
+  color: var(--hb-warning-ink);
 }
 
 .hb-tag--green {
@@ -262,29 +276,35 @@ button::after {
 }
 
 .hb-tag--gray {
-  background: #f4efec;
+  background: var(--hb-neutral-soft);
   color: var(--hb-text-2);
+}
+
+/* HbTag plain：仅描边（契约 §1.4） */
+.hb-tag--plain {
+  background: transparent;
+  border-color: currentColor;
 }
 
 /* ========== 提示条 ========== */
 .hb-notice {
   padding: 12px 14px;
   border-radius: var(--hb-radius-md);
-  background: #fff6e3;
-  color: #7c5206;
-  font-size: 12px;
-  line-height: 1.6;
+  background: var(--hb-warning-soft);
+  color: var(--hb-warning-ink);
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-base);
   border: 1px solid rgba(243, 184, 75, 0.28);
 }
 
 .hb-notice--info {
-  background: #fff1f3;
+  background: var(--hb-primary-soft);
   color: var(--hb-primary-dark);
   border-color: rgba(239, 98, 125, 0.18);
 }
 
 .hb-notice--muted {
-  background: #f7f2ef;
+  background: var(--hb-neutral-soft);
   color: var(--hb-text-2);
   border-color: var(--hb-line);
 }
@@ -292,7 +312,7 @@ button::after {
 /* ========== 链接文本 ========== */
 .hb-link {
   color: var(--hb-primary-dark);
-  font-size: 13px;
+  font-size: var(--hb-font-base);
   font-weight: 500;
 }
 
@@ -301,38 +321,42 @@ button::after {
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  border-radius: 12px;
-  background: #fbf6f3;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-surface);
   border: 1px solid var(--hb-line);
-  font-size: 14px;
+  font-size: var(--hb-font-base);
   color: var(--hb-text);
+}
+
+.hb-input--focus {
+  border-color: var(--hb-primary);
 }
 
 .hb-textarea {
   width: 100%;
   min-height: 96px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: #fbf6f3;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-surface);
   border: 1px solid var(--hb-line);
-  font-size: 14px;
+  font-size: var(--hb-font-base);
   color: var(--hb-text);
-  line-height: 1.6;
+  line-height: var(--hb-leading-base);
 }
 
 .hb-label {
   display: block;
-  font-size: 13px;
+  font-size: var(--hb-font-sm);
   font-weight: 500;
   color: var(--hb-text-2);
   margin-bottom: 6px;
 }
 
-/* ========== 头图（品牌渐变） ========== */
+/* ========== 头图（品牌浅底） ========== */
 .hb-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 0 0 26px 26px;
+  border-radius: 0 0 var(--hb-radius-lg) var(--hb-radius-lg);
   background: var(--hb-gradient-warm);
   padding: 18px 16px 22px;
 }
@@ -369,24 +393,28 @@ button::after {
   .hb-press {
     transition: none;
   }
+  .hb-press:active {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 /* ========== H5 桌面端：居中手机画幅，便于比赛演示 ========== */
 /* #ifdef H5 */
 body {
-  background: #fff9f5;
+  background: var(--hb-bg);
 }
 
 @media (min-width: 768px) {
   body {
-    background: #efe7e2;
+    background: var(--hb-neutral-soft);
   }
   uni-app {
     max-width: var(--hb-max-width);
     margin: 0 auto;
     min-height: 100vh;
     background: var(--hb-bg);
-    box-shadow: 0 0 48px rgba(41, 36, 33, 0.09);
+    box-shadow: var(--hb-shadow-card);
     position: relative;
   }
   .hb-fixed-width {
@@ -397,18 +425,16 @@ body {
 }
 /* #endif */
 
-/* 小屏适配（320px 起） */
+/* 小屏适配（320px 起）：只收敛间距与字号令牌档位，不引入新字号 */
 @media (max-width: 340px) {
   :root {
     --hb-page-padding: 12px;
   }
-  .hb-h1 {
-    font-size: 25px;
-  }
   .hb-card {
-    padding: 15px;
+    padding: 16px;
   }
+  .hb-grid-3,
   .hb-grid-4 {
-    gap: 6px;
+    gap: 8px;
   }
 }
