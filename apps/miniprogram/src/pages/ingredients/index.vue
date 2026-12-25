@@ -60,16 +60,19 @@ watch(query, () => {
 watch(verdict, load);
 
 onMounted(async () => {
+  // 报告与商品只用于「对你的发质」与关联商品展示，失败不影响成分库本身
+  const reportPromise = api.getReport().catch(() => null);
+  const productsPromise = api.listProducts({}).catch(() => null);
   try {
-    const [all, reportRes, productList] = await Promise.all([
-      api.listIngredients(),
-      api.getReport().catch(() => ({ report: null })),
-      api.listProducts({}).catch(() => ({ items: [] as Array<{ product: { id: string } }> })),
-    ]);
+    const all = await api.listIngredients();
     allItems.value = all.items;
     items.value = all.items;
-    report.value = reportRes.report;
-    allProductsMap.value = Object.fromEntries(productList.items.map((item) => [item.product.id, item.product]));
+    const reportRes = await reportPromise;
+    report.value = reportRes?.report ?? null;
+    const productList = await productsPromise;
+    if (productList) {
+      allProductsMap.value = Object.fromEntries(productList.items.map((item) => [item.product.id, item.product]));
+    }
   } catch (err) {
     // 远端模式下服务端暂无成分库接口：如实显示不可用，不用本地示例成分顶替
     allItems.value = [];
