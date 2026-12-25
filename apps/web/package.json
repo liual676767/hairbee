@@ -11,7 +11,8 @@
     "typecheck": "vue-tsc --noEmit",
     "qa:capture": "node scripts/qa-capture.mjs 390 844 && node scripts/qa-capture.mjs 375 812 && node scripts/qa-capture.mjs 430 932",
     "qa:e2e": "node scripts/e2e.mjs",
-    "qa:extra": "node scripts/e2e-extra.mjs"
+    "qa:extra": "node scripts/e2e-extra.mjs",
+    "qa:detail": "node scripts/g-detail-check.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "^0.468.0",

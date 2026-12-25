@@ -104,7 +104,9 @@
 
 - 只在**自己的** worktree 目录内增删改文件；**禁止** `cd` 到 `D:\workbuddy-hairbee` 或其他 Agent 的 worktree 做修改。
 - **禁止** `git checkout` / `git switch` 切分支，**禁止** `git rebase`、`git merge`、`git push`；只允许 `git add` / `git commit` / `git status` / `git diff` / `git log`。
-- 每个 worktree 已有自己的 `services/api/.env`（gitignored），**不要覆盖**。
+- 每个 worktree 有**两个** `.env`（都已被 `.gitignore` 第 2 行 `.env` 覆盖，不会入库，**不要覆盖、不要提交**）：
+  - `services/api/.env` —— 第三阶段 `Settings` 从 `services/api/` 目录读；
+  - **`<worktree根>/.env`** —— `tests/phase8_e2e/harness.py` 用的是 `ROOT = API_DIR.parents[1]`，即 **worktree 根目录**，缺失会直接 `SystemExit`（F_REPORT **P1-1** 已证实）。主控已为 A~F 与 integration 全部补齐。
 - `apps/web/node_modules`、`apps/miniprogram/node_modules` 通过目录联接共享主仓库已装依赖，**不要 npm install**（会写坏共享目录）；若确实缺包，报告给主控。
 
 ### 4.1 每个 Agent 独占的数据库与 Redis DB（强制，禁止串用）
