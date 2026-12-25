@@ -2,7 +2,7 @@
   "name": "hairbee-miniprogram",
   "version": "1.0.0",
   "private": true,
-  "description": "发小蜜 HairBee 微信小程序（H5 静态演示版移植，本地 mock 数据，不接后端）",
+  "description": "发小蜜 HairBee 微信小程序（uni-app）：默认 mock 演示数据，VITE_API_MODE=remote 可接入统一后端 /api/v1",
   "scripts": {
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:mp-weixin": "uni build -p mp-weixin",

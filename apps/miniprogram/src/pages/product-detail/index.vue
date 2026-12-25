@@ -37,9 +37,13 @@ onMounted(load);
 
 const toggleFavorite = async () => {
   if (!product.value) return;
-  const result = await api.toggleFavorite(product.value.id);
-  store.favorites = result.favorites;
-  toast(result.favorite ? "已收藏，可在个人中心查看" : "已取消收藏", "success");
+  try {
+    const result = await api.toggleFavorite(product.value.id);
+    store.favorites = result.favorites;
+    toast(result.favorite ? "已收藏，可在个人中心查看" : "已取消收藏", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "收藏失败，请稍后再试", "warn");
+  }
 };
 
 const share = async () => {

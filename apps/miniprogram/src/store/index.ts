@@ -263,6 +263,8 @@ export interface AnalysisRunState {
 export const store = reactive({
   ...loadPersisted(),
   photo: null as PhotoMeta | null,
+  /** remote 模式：按角度保存的照片（top=头顶/发缝，hairline=前额发际线） */
+  photos: [] as PhotoMeta[],
   analysis: { status: "idle", progress: 0, stepIndex: 0 } as AnalysisRunState,
   advisorTyping: false,
 });
@@ -371,6 +373,23 @@ export const clearQuizDraft = (): void => {
 
 export const setPhoto = (photo: PhotoMeta | null): void => {
   store.photo = photo;
+  if (!photo) {
+    store.photos = [];
+    return;
+  }
+  const viewType = photo.viewType ?? "top";
+  store.photos = [...store.photos.filter((item) => (item.viewType ?? "top") !== viewType), { ...photo, viewType }];
+};
+
+export const clearPhotos = (): void => {
+  store.photo = null;
+  store.photos = [];
+};
+
+/** remote 模式：只移除指定角度的照片，保留另一个角度的取景 */
+export const removePhotoByView = (viewType: string): void => {
+  store.photos = store.photos.filter((item) => (item.viewType ?? "top") !== viewType);
+  store.photo = store.photos[store.photos.length - 1] ?? null;
 };
 
 export const setAnalysisState = (patch: Partial<AnalysisRunState>): void => {
@@ -387,6 +406,7 @@ export const resetDemoData = (): void => {
   const fresh = createInitialState();
   Object.assign(store, fresh, {
     photo: null,
+    photos: [],
     analysis: { status: "idle", progress: 0, stepIndex: 0 },
     advisorTyping: false,
   });

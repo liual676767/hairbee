@@ -32,10 +32,30 @@ export interface ProductDetailResult {
   related: Product[];
 }
 
+/** 远端分析链路的照片入参（top=头顶/发缝、hairline=前额发际线，远端至少各 1 张） */
+export interface AnalysisPhotoInput {
+  viewType: "top" | "hairline" | "side" | "other";
+  filePath?: string;
+  dataUrl?: string;
+  name?: string;
+}
+
+export interface AnalysisProgressEvent {
+  stage: "create" | "photos" | "questionnaire" | "start" | "poll" | "report";
+  detail?: string;
+  photoIndex?: number;
+  photoTotal?: number;
+  snapshot?: any;
+}
+
 export interface SubmitAnalysisPayload {
   answers: DiagnosisAnswers;
   hasPhoto: boolean;
   photoQuality?: ImageQuality;
+  /** remote 模式使用：按拍摄角度上传的照片；缺省时回退到 store.photo */
+  photos?: AnalysisPhotoInput[];
+  /** remote 模式进度回调：create → photos → questionnaire → start → poll → report */
+  onProgress?: (event: AnalysisProgressEvent) => void;
 }
 
 export interface ProfileOverview {

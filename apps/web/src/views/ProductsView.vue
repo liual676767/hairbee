@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowDownWideNarrow, ChevronRight, Search, X } from "lucide-vue-next";
+import { ArrowDownWideNarrow, ChevronRight, Info, Search, X } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import { api } from "@/services";
@@ -38,9 +38,15 @@ const categoryLabel = computed(() => categories.find((item) => item.id === categ
 let timer = 0;
 const load = async () => {
   loading.value = true;
-  const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
-  items.value = result.items;
-  loading.value = false;
+  try {
+    const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
+    items.value = result.items;
+  } catch (err) {
+    // remote 模式下商品接口需要登录态；失败时保留空列表并提示，不用假数据填充
+    if (api.mode === "remote") toast(err instanceof Error ? err.message : "商品加载失败", "warn");
+  } finally {
+    loading.value = false;
+  }
 };
 
 watch(query, () => {
@@ -50,7 +56,11 @@ watch(query, () => {
 watch([category, sort], load);
 
 onMounted(async () => {
-  const [reportRes] = await Promise.all([api.getReport(), load()]);
+  // 报告只用于「按你的发质排序」的说明文案；没有报告（或未登录）时不影响商品列表
+  const [reportRes] = await Promise.all([
+    api.getReport().catch(() => ({ report: null })),
+    load(),
+  ]);
   report.value = reportRes.report;
 });
 
@@ -87,6 +97,10 @@ const clearFilters = () => {
       </div>
       <p class="products-head__sub">
         按你的发质报告排序，而不是按广告出价。每一款都写清楚匹配理由与使用提醒，不合适就不推。
+      </p>
+      <p class="products-demo">
+        <Info :size="13" :stroke-width="2.1" />
+        演示数据集：品牌、价格与功效均为虚构，无购买链接
       </p>
 
       <label class="field products-search">
@@ -151,7 +165,7 @@ const clearFilters = () => {
       </div>
 
       <div class="products-note">
-        <p>推荐按「发质匹配度」排序。标有“含合作推广”的商品不影响匹配分计算，购买前请以官方页面信息为准。</p>
+        <p>推荐按「发质匹配度」排序，匹配分只由你的发质报告决定。演示数据集没有购买链接，点击卡片可查看完整说明。</p>
       </div>
     </section>
   </div>
@@ -191,6 +205,25 @@ const clearFilters = () => {
   line-height: 1.72;
   color: var(--ink-3);
   text-wrap: pretty;
+}
+
+.products-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--honey-soft);
+  border: 1px solid rgba(197, 140, 48, 0.18);
+  color: var(--honey-deep);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.products-demo svg {
+  flex-shrink: 0;
 }
 
 .products-search {

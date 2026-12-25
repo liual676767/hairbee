@@ -4,10 +4,12 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "@/router";
 
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import PageGate from "@/components/PageGate.vue";
 import PageHeader from "@/components/PageHeader.vue";
-import { api } from "@/services";
+import { api, isRemoteMode, remoteAuth } from "@/services";
 import { setActiveReport } from "@/store";
 import { toast } from "@/composables/useToast";
+import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
 import type { HairProfileId, ReportListItem } from "@/types";
 
 const router = useRouter();
@@ -25,12 +27,29 @@ const filters: Array<{ id: "all" | HairProfileId; label: string }> = [
   { id: "volume_balance", label: "蓬松" },
 ];
 
-onMounted(async () => {
-  const result = await api.listReports();
-  items.value = result.items;
-  stats.value = result.stats;
-  loading.value = false;
-});
+const loadError = ref("");
+/** 这里用 ref 而不是直接读 remoteAuth：登录后从个人中心切回来需要重新渲染 */
+const loggedIn = ref(!isRemoteMode || remoteAuth.isLoggedIn());
+const needLogin = computed(() => isRemoteMode && !loggedIn.value);
+
+const load = async () => {
+  loading.value = true;
+  loadError.value = "";
+  loggedIn.value = remoteAuth.isLoggedIn();
+  try {
+    const result = await api.listReports();
+    items.value = result.items;
+    stats.value = result.stats;
+  } catch (err) {
+    items.value = [];
+    loadError.value = err instanceof Error ? err.message : "历史报告加载失败";
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(load);
+useRemoteAuthWatch(load);
 
 const filtered = computed(() =>
   filter.value === "all" ? items.value : items.value.filter((item) => item.profileId === filter.value),
@@ -95,7 +114,9 @@ const dateParts = (iso: string) => {
 
 const openReport = (id: string) => {
   setActiveReport(id);
-  router.push("/report");
+  // remote 模式下报告来自个人中心，需要带 id 才能取到对应那一份
+  if (isRemoteMode) router.push({ path: "/report", query: { id } });
+  else router.push("/report");
 };
 
 const goDetect = () => router.push("/detect/photo");
@@ -130,6 +151,19 @@ const shareTrend = async () => {
     <view v-if="loading" class="history-skeleton page-pad">
       <view class="history-skeleton__chart"></view>
       <view class="history-skeleton__row"></view>
+    </view>
+
+    <view v-else-if="needLogin" class="gate-slot">
+      <PageGate
+        title="登录后查看历史报告"
+        text="远端模式下，历史报告保存在你的账号里；登录后这里会显示真实的检测趋势。"
+        action-text="去个人中心登录"
+        @action="router.push('/profile')"
+      />
+    </view>
+
+    <view v-else-if="loadError" class="gate-slot">
+      <PageGate tone="error" title="历史报告加载失败" :text="loadError" action-text="重新加载" @action="load" />
     </view>
 
     <template v-else>

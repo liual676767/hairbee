@@ -4,10 +4,12 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "@/router";
 
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import PageGate from "@/components/PageGate.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { api } from "@/services";
+import { api, isRemoteMode, remoteAuth } from "@/services";
 import { toast } from "@/composables/useToast";
+import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
 import type { CheckinOverview } from "@/services/types";
 
 const router = useRouter();
@@ -16,11 +18,24 @@ const loading = ref(true);
 const checking = ref(false);
 const rulesOpen = ref(false);
 
+const loadError = ref("");
+const loggedIn = ref(!isRemoteMode || remoteAuth.isLoggedIn());
+
 const load = async () => {
-  overview.value = await api.getCheckinOverview();
-  loading.value = false;
+  loading.value = true;
+  loadError.value = "";
+  loggedIn.value = !isRemoteMode || remoteAuth.isLoggedIn();
+  try {
+    overview.value = await api.getCheckinOverview();
+  } catch (err) {
+    overview.value = null;
+    loadError.value = err instanceof Error ? err.message : "打卡数据加载失败";
+  } finally {
+    loading.value = false;
+  }
 };
 onMounted(load);
+useRemoteAuthWatch(load);
 
 const status = computed(() => overview.value?.status ?? null);
 
@@ -89,6 +104,16 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
     <view v-if="loading" class="checkin-skeleton page-pad">
       <view class="checkin-skeleton__hero"></view>
       <view class="checkin-skeleton__row"></view>
+    </view>
+
+    <view v-else-if="loadError" class="gate-slot">
+      <PageGate
+        :tone="loggedIn ? 'error' : 'auth'"
+        :title="loggedIn ? '打卡数据暂时取不到' : '登录后开始 21 天养护'"
+        :text="loadError"
+        :action-text="loggedIn ? '重新加载' : '去个人中心登录'"
+        @action="loggedIn ? load() : router.push('/profile')"
+      />
     </view>
 
     <template v-else-if="overview && status">
@@ -206,7 +231,9 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
           </view>
         </view>
         <view class="tasks__note">
-          <HbIcon name="sparkles" :size="12"   /> 清单是给自己的温柔提醒，不影响打卡与蜜豆发放。
+          <HbIcon name="sparkles" :size="12"   />
+          清单是给自己的温柔提醒，不影响打卡与蜜豆发放。
+          <text v-if="isRemoteMode">远端模式下勾选只保存在本机，服务端暂未提供洗护清单接口。</text>
         </view>
       </view>
 
