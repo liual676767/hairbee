@@ -34,8 +34,14 @@ const notices = ref([
 
 const load = async () => {
   loading.value = true;
-  overview.value = await api.getHomeOverview();
-  loading.value = false;
+  try {
+    overview.value = await api.getHomeOverview();
+  } catch (err) {
+    // remote 模式下首页聚合需要登录态；未登录或服务不可用时保持空状态，不伪造数据
+    if (api.mode === "remote") toast(err instanceof Error ? err.message : "首页数据暂不可用", "warn");
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(load);
