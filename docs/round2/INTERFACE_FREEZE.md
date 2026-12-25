@@ -109,6 +109,25 @@
   - **`<worktree根>/.env`** —— `tests/phase8_e2e/harness.py` 用的是 `ROOT = API_DIR.parents[1]`，即 **worktree 根目录**，缺失会直接 `SystemExit`（F_REPORT **P1-1** 已证实）。主控已为 A~F 与 integration 全部补齐。
 - `apps/web/node_modules`、`apps/miniprogram/node_modules` 通过目录联接共享主仓库已装依赖，**不要 npm install**（会写坏共享目录）；若确实缺包，报告给主控。
 
+#### 4.0.1 开发服务器端口独占（**实测踩坑，强制**）
+
+`apps/web/scripts/e2e.mjs` 第 5 行是 `const BASE = process.env.QA_BASE || "http://127.0.0.1:5188"`——**e2e 只连接已存在的服务，自己不启动 server**。因此若两个 Agent 同时用 5188，后跑的那个会**打到别人的 dev server 上**，测出的是别人的代码，结果完全无效。
+
+（实证：Agent G 在 15:04 发现自己的 worktree 出现了非本轮运行产生的 12 个 PNG 改动，核查后确认是另一 worktree 的 e2e 运行写到了同一个 `apps/web/docs/qa/flows/` 相对路径；同时段 Agent E 的 vite 也在 5188。）
+
+**分配（各 Agent 必须用 `QA_BASE` 指向自己的端口）：**
+
+| Agent | dev server 端口 | 启动与验证命令 |
+|---|---|---|
+| E | **5188**（默认） | `npm run dev` 后 `npm run qa:e2e` |
+| G | **5190** | `npx vite --port 5190 --strictPort` 后 `QA_BASE=http://127.0.0.1:5190 npm run qa:e2e` |
+| 主控（集成回归） | **5199** | `npx vite --port 5199 --strictPort` 后 `QA_BASE=http://127.0.0.1:5199 npm run qa:e2e` |
+
+规则：
+1. 跑 `qa:e2e` / `qa:extra` 前先确认端口是自己的：`netstat -ano | grep ":<port>"`；不是自己的进程就去查，**不要直接跑**。
+2. 跑完**必须**关掉 dev server（注意 `npm run dev` 只杀 npm 父进程，vite 子进程会残留占用端口——需 `taskkill //PID <pid> //F` 清理）。
+3. `docs/qa/flows/*.png` 与 `e2e-report.json` 是**仓库已跟踪的基线产物**，每次跑 e2e 都会重写。只提交**自己改动导致**的截图变化；与本次任务无关的像素差异要还原（`git checkout -- <path>`），不要混进 commit。
+
 ### 4.1 每个 Agent 独占的数据库与 Redis DB（强制，禁止串用）
 
 `tests/ai` 的 conftest 会 `flushdb()`、`phase8_e2e` 也会 flush，若共用 Redis DB 会互相清空数据，因此按下表**独占分配**：
