@@ -7,10 +7,12 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import SectionHead from "@/components/SectionHead.vue";
+import PageGate from "@/components/PageGate.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { api } from "@/services";
+import { api, isRemoteMode } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
+import { useRemoteAuthWatch } from "@/composables/useRemoteAuthWatch";
 import type { HomeOverview, Product, ProductWithFit } from "@/types";
 
 const router = useRouter();
@@ -23,13 +25,24 @@ const notices = ref([
   { id: 3, title: "成分手帖更新", text: "新增「二硫化硒」与「吡罗克酮乙醇胺盐」的周期使用说明。", time: "12 月 20 日", unread: false },
 ]);
 
+const loadError = ref("");
+
 const load = async () => {
   loading.value = true;
-  overview.value = await api.getHomeOverview();
-  loading.value = false;
+  loadError.value = "";
+  try {
+    overview.value = await api.getHomeOverview();
+  } catch (err) {
+    // 远端模式下未登录 / 服务不可用：保持首页静态内容，但不填充任何示例数据
+    overview.value = null;
+    loadError.value = err instanceof Error ? err.message : "首页数据加载失败";
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(load);
+useRemoteAuthWatch(load);
 
 const latestReport = computed(() => overview.value?.latestReport ?? null);
 const recommendations = computed<ProductWithFit[]>(() =>
@@ -56,10 +69,14 @@ const tipText = computed(() => {
 
 const openProduct = (id: string) => router.push(`/product/${id}`);
 const toggleFavorite = async (id: string) => {
-  const result = await api.toggleFavorite(id);
-  if (overview.value) overview.value.favoriteCount = result.favorites.length;
-  store.favorites = result.favorites;
-  toast(result.favorite ? "已收入你的收藏" : "已取消收藏", "success");
+  try {
+    const result = await api.toggleFavorite(id);
+    if (overview.value) overview.value.favoriteCount = result.favorites.length;
+    store.favorites = result.favorites;
+    toast(result.favorite ? "已收入你的收藏" : "已取消收藏", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "收藏失败，请稍后再试", "warn");
+  }
 };
 const readAll = () => {
   notices.value = notices.value.map((item) => ({ ...item, unread: false }));
@@ -140,6 +157,16 @@ const goQuick = (to: string) => router.push(to);
       <view class="hero__trust">
         <text>不诊断疾病</text><text></text><text>照片 30 天自动删除</text><text></text><text>AI 辅助生成</text>
       </view>
+    </view>
+
+    <view v-if="loadError" class="gate-slot">
+      <PageGate
+        :tone="isRemoteMode ? 'auth' : 'error'"
+        :title="isRemoteMode ? '登录后同步你的养护数据' : '首页数据加载失败'"
+        :text="loadError"
+        :action-text="isRemoteMode ? '去个人中心登录' : '重新加载'"
+        @action="isRemoteMode ? router.push('/profile') : load()"
+      />
     </view>
 
     <!-- 今日小蜜提示 -->
