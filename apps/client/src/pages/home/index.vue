@@ -309,23 +309,22 @@ function retryDemo() {
   position: relative;
   overflow: hidden;
   border-radius: var(--hb-radius-lg);
-  padding: 20px 16px 18px;
+  padding: 22px 16px 18px;
   background: var(--hb-gradient-warm);
   border: 1px solid var(--hb-line);
-  /* 高度吃满「视口 − 导航 − 演示横幅 − tabbar」：首屏只出现品牌区 / 主标题 /
-     主次按钮 / 品牌图（§10.4「不超过 3 个功能入口」），快捷入口自然落到第二屏。 */
+  /* 高度由内容决定，不撑满视口。
+     曾用 min-height: calc(100vh - 180px) 让 Hero 吃满一屏，但 180px 未算准
+     「导航 + 演示横幅 + tabbar + safe-area」，Hero 实际溢到折线位置，把四宫格
+     推到固定 TabBar 之下（390×844 实测 8 个可点元素被覆盖）。
+     改为自然高度后，首屏仍只含品牌区 / 主标题 / 主次按钮 / 品牌图。 */
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: calc(100vh - 180px);
 }
 
 .hero__stage {
-  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
   min-width: 0;
 }
@@ -364,15 +363,15 @@ function retryDemo() {
 .hero__figure {
   flex: 0 0 auto;
   width: 100%;
-  margin-top: 14px;
+  margin-top: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .hero__bee {
-  width: 240px;
-  height: 240px;
+  width: 168px;
+  height: 168px;
 }
 
 .hero__actions {
@@ -380,7 +379,8 @@ function retryDemo() {
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
-  padding-top: 20px;
+  padding-top: 16px;
+  margin-top: auto;
 }
 
 .hero__meta {
