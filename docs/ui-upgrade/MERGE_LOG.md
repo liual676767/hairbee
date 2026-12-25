@@ -71,6 +71,13 @@ _（逐个填写）_
 - **修复方向**：H5 侧改为 `var(--hb-max-width)`（430px），与 `DESIGN_BASELINE.md` §10.1「内容最大宽度 430px」一致；若认为 430 对 PC 演示偏窄，则两处一起改并在基线文档同步说明。
 - **状态**：待修（合并后统一）
 
+### M-06 · H5 `profile` 页「常用工具」被固定 TabBar 遮挡
+
+- **现象**：390×844 截图 `profile-top.png` 显示，`我的发小蜜` 页「常用工具」区块的图标与文字被底部固定 TabBar 压住（可见「成分查询 / 趋势记录 / 订阅提醒 / 邀请好友」只露出上半个图标）。
+- **原因**：`.page--tab { padding-bottom: var(--tabbar-space) }` 的 `--tabbar-space` 只有 `92px`，而 TabBar 实际高度（含 safe-area 与中间凸起圆钮的溢出部分）更高；且「常用工具」是该页最后一个内容块，没有额外缓冲。
+- **修复方向**：`--tabbar-space` 改为 `calc(var(--hb-tabbar-height) + 40px + env(safe-area-inset-bottom, 0px))`；或给 `.page--tab` 增加 `padding-bottom: 140px`。修完用 `scripts/ui-capture.mjs` 的 `coveredByBar` 复核为 0。
+- **状态**：待修（与 M-01 同属底栏遮挡，建议同一次修复）
+
 ---
 
 ## 4. 已知遗留（不阻塞本次交付，但须如实记录）
