@@ -281,7 +281,10 @@ class OpsService:
                 _bad("商品库尚未发布版本")
             data.setdefault("dataset_version_id", cur)
             data.setdefault("product_uid", f"ops-{uuid.uuid4().hex[:12]}")
-            data.setdefault("review_status", "approved")
+            # 与知识库新增保持一致：后台新建商品先进入待审核队列，
+            # 避免未经审核的商品直接出现在用户端列表与推荐召回中
+            # （运营仍可显式传 review_status 覆盖）。
+            data.setdefault("review_status", "pending")
             data.setdefault("is_active", True)
             data.setdefault("is_demo", False)
             data.setdefault("data_source", "admin")

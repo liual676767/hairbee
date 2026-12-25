@@ -181,7 +181,15 @@ def build_analysis_router() -> APIRouter:
         return {
             "report": payload,
             "personal_center": detail_payload,
-            "projection": {"formula": "deterministic-projection/v1", "assumptions": derived["assumptions"]},
+            "projection": {
+                "formula": "deterministic-projection/v1",
+                "assumptions": derived["assumptions"],
+                # 诚实性：本次分析是否降级（真实模型未全程参与）必须对用户可见。
+                # uc_reports 无对应列且本轮不改表结构，故在同步响应里实时透出，
+                # 不混入 metrics（metrics 契约只含六项指标）。
+                "analysis_degraded": derived["provenance"]["degraded"],
+                "degradation_notes": derived["provenance"]["degradation_notes"],
+            },
         }
 
     return router

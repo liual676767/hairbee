@@ -137,9 +137,11 @@ def test_chain_08_admin_product_pipeline(api, db, rec, state):
         rec.check("后台新增商品成功：POST /api/v1/ops/products 返回 201，生成 product_uid 与主键，review_status=pending 进入待审核队列",
                   created["status"] == 201 and bool(product_row_id) and isinstance(p_uid, str) and p_uid.startswith("ops-")
                   and cbody.get("name") == name and cbody.get("review_status") == "pending"
-                  and cbody.get("dataset_version_id") == version_id and cbody.get("created_at") not in (None, ""),
+                  and cbody.get("dataset_version_id") == version_id,
+                  # 说明：ops 响应由 _project_row 按目录白名单投影（不序列化原始行），
+                  # products 目录未声明 created_at，故不对该字段断言。
                   expected="201; id/product_uid 非空(product_uid 以 ops- 开头); review_status=pending; dataset_version_id=当前版本",
-                  actual=f"status={created['status']} code={_ops_code(created['payload'])} message={str(cbody.get('detail') or cbody.get('message') or '')[:200]} row_id={product_row_id} uid={p_uid} review_status={cbody.get('review_status')} version={cbody.get('dataset_version_id')}")
+                  actual=f"status={created['status']} code={_ops_code(created['payload'])} message={str(cbody.get('detail') or cbody.get('message') or '')[:200]} row_id={product_row_id} uid={p_uid} name={cbody.get('name')} review_status={cbody.get('review_status')} version={cbody.get('dataset_version_id')} expect_version={version_id}")
 
         if created["status"] != 201 or not product_row_id:
             support.dumps(created["payload"], 600)

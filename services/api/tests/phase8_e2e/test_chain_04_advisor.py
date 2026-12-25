@@ -1,8 +1,9 @@
 """链路四：AI 顾问 —— 读取授权报告 → 多轮咨询 → 检索商品 → 解释推荐 → 调整预算 → 重新推荐。
 
-说明：截至第八阶段，服务端不存在任何“AI 顾问会话/对话”接口（OpenAPI 中无 advisor/consult/chat 路径），
-前端顾问页为 Mock 规则回复（见 docs/handover/02-frontend.md）。本用例先验证该缺口，再用系统中真实存在的
-推荐引擎多轮会话能力（同一 user_key 连续请求、调整预算后重新推荐）验证“咨询→检索→解释→调预算→重推”的可行部分。
+说明：第八阶段时服务端尚无「AI 顾问会话」接口，本用例当时用于验证该缺口。Round 2 起 Agent B
+已按冻结契约 §2.2-1 交付 ``POST /api/v1/advisor/messages``（主控在统一入口挂载），因此这里先验证
+该端点真实可用，再用系统中真实存在的推荐引擎多轮会话能力（同一 user_key 连续请求、调整预算后
+重新推荐）验证「咨询→检索→解释→调预算→重推」的后半段链路。
 """
 from __future__ import annotations
 
@@ -48,13 +49,21 @@ def test_chain_04_advisor(api, db, rec, state):
         rec.check("AI 顾问后端提供多轮咨询/对话接口（真实可调用）",
                   len(advisor_paths) >= 1,
                   expected="OpenAPI 存在 /advisor 或 /consult 或 /chat 等会话接口，可接收用户提问并返回回答",
-                  actual=f"OpenAPI 共 {len(paths)} 条路径，匹配 advisor/consult/conversation/chat 的路径 = {advisor_paths or '无'}；服务端 app/ 下无顾问会话路由，前端顾问页为 Mock 规则回复（docs/handover/02-frontend.md 第 179/205 行）")
-        for probe in ("/api/v1/advisor/chat", "/api/v1/advisor/consult", "/api/v1/consult"):
-            st, payload, _ = api.call("POST", probe, token=token, json_body={"message": "我的头皮偏油，预算 100 元内怎么选？"})
-            rec.check(f"顾问会话探测 {probe}", False if st in (404, 405) else True,
-                      expected="接口应存在（返回业务响应）", actual=f"HTTP {st}（接口不存在）")
-            if st not in (404, 405):
-                break
+                  actual=f"OpenAPI 共 {len(paths)} 条路径，匹配 advisor/consult/conversation/chat 的路径 = {advisor_paths or '无'}")
+        # Round 2 起服务端已提供冻结契约端点 /api/v1/advisor/messages（Agent B 交付，
+        # 主控在统一入口挂载）。历史上探测的 /advisor/chat、/advisor/consult、/consult
+        # 从未实现，属过时假设，保留只会产生永久噪声。
+        advisor_probe = "/api/v1/advisor/messages"
+        st, payload, _ = api.call(
+            "POST", advisor_probe, token=token, json_body={"text": "我的头皮偏油，预算 100 元内怎么选？"}
+        )
+        reply = (payload or {}).get("reply") if isinstance(payload, dict) else None
+        rec.check(
+            f"顾问会话端点 {advisor_probe} 可用",
+            st == 200 and isinstance(reply, dict),
+            expected="200 且返回 reply 对象（冻结契约 §2.2-1）",
+            actual=f"HTTP {st}；reply 为对象={isinstance(reply, dict)}",
+        )
 
         # ---------- 3. 以推荐引擎多轮会话代替：第 1 轮（读取画像 + 解释推荐） ----------
         r1 = support.reco(api, "POST", "/recommendations", token=token, json_body={

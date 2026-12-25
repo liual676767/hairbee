@@ -316,7 +316,7 @@ def test_chain_09_knowledge_rag_and_report_citation(api, db, rec, state):
                 and int(hit.get("keyword_hits") or 0) >= 1 and float(hit.get("rrf_score") or 0) > 0
                 and float(hit.get("rrf_norm") or 0) > 0,
                 expected="title/section_path/source_citation/verification_note 一致; content 含标记; is_demo=false; sources 含 lexical; keyword_hits≥1; rrf>0",
-                actual=support.dumps({k: hit.get(k) for k in ("doc_uid", "title", "kb_code", "kb_label", "section_path", "keywords" if False else "sources", "keyword_hits", "lexical_rank", "vector_rank", "rrf_score", "rrf_norm", "is_demo", "source_citation")}, 420) + f" content_len={len(hit.get('content') or '')}",
+                actual=support.dumps({k: hit.get(k) for k in ("doc_uid", "title", "kb_code", "kb_label", "section_path", "sources", "keyword_hits", "lexical_rank", "vector_rank", "rrf_score", "rrf_norm", "is_demo", "source_citation", "verification_note")}, 420) + f" content_len={len(hit.get('content') or '')}",
             )
         rec.check(
             "混合检索双路生效：retrieval.lexical.used=true（PostgreSQL 词法）、retrieval.vector.used=true（1024 维 Embedding 向量召回）、fusion=RRF；结果数据集指向当前已发布版本",
