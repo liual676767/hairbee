@@ -161,11 +161,14 @@ def _assert_safe_test_db() -> None:
     assert db_name.endswith("_test"), f"拒绝在非测试库上运行：{db_name}"
 
 
-def _build_client(tmp_path: Path, *, configured: bool) -> SimpleNamespace:
+def _build_client(tmp_path: Path, *, configured: bool, with_spa: bool = False) -> SimpleNamespace:
     _assert_safe_test_db()
     settings = make_settings(tmp_path, configured=configured)
     stub = AdvisorStubProvider()
     app = create_app(settings, http_transport=httpx.MockTransport(stub.handler))
+    if with_spa:
+        # 模拟统一入口 app/main.py 末尾注册的前端 SPA catch-all（先于 register 注册）
+        app.get("/{full_path:path}", include_in_schema=False)(lambda full_path: {"spa": full_path})
     register(app)
     register(app)  # 幂等：重复挂载不应产生第二份路由
     return SimpleNamespace(app=app, settings=settings, stub=stub)
@@ -176,6 +179,16 @@ def rule_ctx(tmp_path_factory):
     """未配置文本模型的应用（规则降级为唯一路径）。"""
     tmp_path = tmp_path_factory.mktemp("advisor-rule")
     ctx = _build_client(tmp_path, configured=False)
+    with TestClient(ctx.app) as client:
+        ctx.client = client
+        yield ctx
+
+
+@pytest.fixture(scope="module")
+def spa_ctx(tmp_path_factory):
+    """拟真统一入口的注册顺序：SPA catch-all 先注册，顾问路由后挂载。"""
+    tmp_path = tmp_path_factory.mktemp("advisor-spa")
+    ctx = _build_client(tmp_path, configured=False, with_spa=True)
     with TestClient(ctx.app) as client:
         ctx.client = client
         yield ctx
@@ -496,3 +509,17 @@ def test_rule_reply_never_pretends_to_be_model_output(rule_ctx):
         assert RULE_NOTICE in reply["text"]
         assert reply["productIds"] == []  # 无白名单时不得出现商品 ID
         assert reply["suggestions"]
+
+
+# --------------------------------------------------------------------------- 12. 挂载顺序鲁棒性
+def test_register_beats_spa_catchall_when_mounted_after_it(spa_ctx):
+    """统一入口在 create_app 末尾注册 SPA catch-all；顾问 GET 不得被其遮蔽。"""
+    with spa_ctx.client as client:
+        listing = client.get("/api/v1/advisor/messages")
+        assert listing.status_code == 200, listing.text
+        assert "suggestions" in listing.json(), "GET 必须命中顾问端点而不是 SPA 通配路由"
+        posted = client.post("/api/v1/advisor/messages", json={"text": "你好"})
+        assert posted.status_code == 200, posted.text
+        # 静态资源仍由 SPA 兜底
+        spa = client.get("/advisor")
+        assert spa.status_code == 200 and spa.json() == {"spa": "advisor"}

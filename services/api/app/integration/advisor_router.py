@@ -354,13 +354,49 @@ async def post_message(
 
 
 # --------------------------------------------------------------------------- mount
+def _is_catchall(route: Any) -> bool:
+    """识别前端 SPA 的 catch-all 路由（``/{full_path:path}``）。"""
+    path = getattr(route, "path", "") or ""
+    return "{full_path" in path or path in ("/{path:path}", "/{full_path:path}")
+
+
+def _already_mounted(app: Any) -> bool:
+    """幂等检查：兼容 FastAPI 新版把 include_router 包成 ``_IncludedRouter`` 的实现。"""
+    if getattr(app.state, "_advisor_router_mounted", False):
+        return True
+    for route in getattr(app.router, "routes", []):
+        if getattr(route, "path", None) == "/api/v1/advisor/messages":
+            return True
+        if getattr(route, "original_router", None) is router or getattr(route, "router", None) is router:
+            return True
+    return False
+
+
 def register(app: Any) -> None:
-    """供主控在统一入口挂载（幂等）：``register(app)``。"""
-    existing = {getattr(route, "path", "") for route in getattr(app.router, "routes", [])}
-    if "/api/v1/advisor/messages" in existing:
+    """供主控在统一入口挂载（幂等）：``register(app)``。
+
+    顺序鲁棒性：统一入口 ``app/main.py`` 末尾会注册前端 SPA 的 catch-all
+    （``GET /{full_path:path}``）。若主控在 ``create_app()`` 之后再调用本函数，
+    按注册顺序 catch-all 会先匹配 ``GET /api/v1/advisor/messages``，导致 GET 端点被遮蔽。
+    因此挂载后把顾问路由**前移到 catch-all 之前**（不改 main.py，也不依赖调用时机）。
+    """
+    if _already_mounted(app):
         logger.info("advisor_router 已挂载，跳过重复注册")
         return
+    before = len(app.router.routes)
     app.include_router(router)
+    added = list(app.router.routes[before:])
+    if not added:
+        logger.warning("advisor_router 未产生任何路由，请检查 APIRouter 定义")
+        return
+    base_routes = list(app.router.routes[:before])
+    catchall_index = next((i for i, route in enumerate(base_routes) if _is_catchall(route)), None)
+    if catchall_index is not None:
+        app.router.routes = base_routes[:catchall_index] + added + base_routes[catchall_index:]
+        logger.info("advisor_router 已挂载到 SPA catch-all 之前（避免 GET 被前端通配路由遮蔽）")
+    else:
+        app.router.routes = base_routes + added
+    app.state._advisor_router_mounted = True
     logger.info("advisor_router 已挂载：GET/POST /api/v1/advisor/messages")
 
 
