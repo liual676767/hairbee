@@ -6,7 +6,7 @@ import { useRoute, useRouter } from "@/router";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { api } from "@/services";
+import { api, apiMode, isRemoteMode, remoteAuth } from "@/services";
 import { maskPhone, resetDemoData, store } from "@/store";
 import { toast } from "@/composables/useToast";
 import type { ProfileOverview } from "@/services/types";
@@ -17,10 +17,101 @@ const overview = ref<ProfileOverview | null>(null);
 const loading = ref(true);
 const checking = ref(false);
 
+/* ---------- 远端登录态（mock 模式下完全不出现） ---------- */
+const loggedIn = ref(!isRemoteMode || remoteAuth.isLoggedIn());
+const loadError = ref("");
+const loginOpen = ref(false);
+const loginMode = ref<"login" | "register">("login");
+const loginAccount = ref("");
+const loginPassword = ref("");
+const loginNickname = ref("");
+const loginBusy = ref(false);
+const wechatBusy = ref(false);
+
 const load = async () => {
-  overview.value = await api.getProfileOverview();
-  loading.value = false;
+  if (isRemoteMode && !remoteAuth.isLoggedIn()) {
+    loggedIn.value = false;
+    overview.value = null;
+    loading.value = false;
+    return;
+  }
+  try {
+    overview.value = await api.getProfileOverview();
+    loadError.value = "";
+    loggedIn.value = true;
+  } catch (err) {
+    loadError.value = err instanceof Error ? err.message : "个人中心加载失败";
+    if (err && (err as any).status === 401) loggedIn.value = false;
+  } finally {
+    loading.value = false;
+  }
 };
+
+const openLogin = () => {
+  loginOpen.value = true;
+  loginMode.value = "login";
+  loginAccount.value = "";
+  loginPassword.value = "";
+  loginNickname.value = "";
+};
+
+const submitLogin = async () => {
+  const account = loginAccount.value.trim();
+  const password = loginPassword.value;
+  // 与后端契约一致：账号（手机号或邮箱）≥4 位；注册密码 ≥8 位且同时含字母与数字
+  if (loginMode.value === "login") {
+    if (account.length < 4 || !password) {
+      toast("请输入账号与密码（账号至少 4 位）", "warn");
+      return;
+    }
+  } else if (account.length < 4 || password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password) || !loginNickname.value.trim()) {
+    toast("注册需要账号（≥4 位）、密码（≥8 位且含字母与数字）与昵称", "warn", 3000);
+    return;
+  }
+  loginBusy.value = true;
+  try {
+    if (loginMode.value === "login") {
+      await remoteAuth.login(account, password);
+    } else {
+      await remoteAuth.register({ account, nickname: loginNickname.value.trim(), password });
+    }
+    loginOpen.value = false;
+    loading.value = true;
+    await load();
+    toast(loginMode.value === "login" ? "登录成功" : "注册成功，已登录", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "登录失败，请稍后再试", "warn", 2800);
+  } finally {
+    loginBusy.value = false;
+  }
+};
+
+const wechatLogin = async () => {
+  wechatBusy.value = true;
+  try {
+    await remoteAuth.loginWithWechat();
+    loginOpen.value = false;
+    loading.value = true;
+    await load();
+    toast("微信登录成功", "success");
+  } catch (err) {
+    if (err && ((err as any).status === 503 || String((err as any).code) === "50310")) {
+      toast("未配置微信登录，请使用账号密码", "warn", 2800);
+      return;
+    }
+    toast(err instanceof Error ? err.message : "微信登录失败，请改用账号密码", "warn", 2800);
+  } finally {
+    wechatBusy.value = false;
+  }
+};
+
+const logout = async () => {
+  await remoteAuth.logout();
+  overview.value = null;
+  loggedIn.value = false;
+  toast("已退出登录", "success");
+};
+
 onMounted(load);
 
 /* ---------- 弹层状态 ---------- */
@@ -210,6 +301,25 @@ const goCoupons = () => {
       <view class="profile-skeleton__card"></view>
     </view>
 
+    <!-- remote 模式：未登录 / 加载失败 -->
+    <template v-else-if="isRemoteMode && (!loggedIn || !overview)">
+      <view class="page-pad">
+        <view class="login-guest">
+          <BeeAvatar :size="64" ring />
+          <view class="login-guest__title display">还没有登录</view>
+          <view class="login-guest__text">
+            {{ loadError || "登录后可同步检测报告、收藏、打卡与蜜豆；检测与 AI 顾问都需要登录后使用。" }}
+          </view>
+          <view class="login-guest__actions">
+            <view class="btn btn--primary btn--block" @tap="openLogin">去登录 / 注册</view>
+          </view>
+          <view class="login-guest__note">
+            当前数据模式：{{ apiMode }}（VITE_API_MODE）。未登录时不会展示任何示例数据。
+          </view>
+        </view>
+      </view>
+    </template>
+
     <template v-else-if="overview && user && checkin && member">
       <!-- 会员主卡 -->
       <view class="page-pad">
@@ -230,7 +340,8 @@ const goCoupons = () => {
                 </template>
               </text>
             </view>
-            <view class="mcard__bind" @tap="openBind">
+            <view v-if="isRemoteMode" class="mcard__bind" @tap="logout">退出登录</view>
+            <view v-else class="mcard__bind" @tap="openBind">
               {{ user.phone ? "更换" : "绑定手机号" }}
             </view>
           </view>
@@ -411,6 +522,46 @@ const goCoupons = () => {
       </view>
     </template>
 
+    <!-- 登录 / 注册（仅 remote 模式出现） -->
+    <SheetModal
+      v-model="loginOpen"
+      :title="loginMode === 'login' ? '登录发小蜜' : '注册新账号'"
+      sub="账号体系由统一后端提供：登录后报告、打卡与顾问对话才会同步到云端"
+    >
+      <view class="login">
+        <view class="login__tabs">
+          <view :class="{ 'is-active': loginMode === 'login' }" @tap="loginMode = 'login'">账号登录</view>
+          <view :class="{ 'is-active': loginMode === 'register' }" @tap="loginMode = 'register'">注册</view>
+        </view>
+        <text class="field login__field">
+          <HbIcon name="user-round" :size="15"   />
+          <input v-model="loginAccount" type="text" placeholder="手机号 / 邮箱 / 用户名" />
+        </text>
+        <text v-if="loginMode === 'register'" class="field login__field">
+          <HbIcon name="user-round" :size="15"   />
+          <input v-model="loginNickname" type="text" maxlength="20" placeholder="昵称" />
+        </text>
+        <text class="field login__field">
+          <HbIcon name="lock-icon" :size="15"   />
+          <input v-model="loginPassword" type="password" placeholder="密码" />
+        </text>
+        <view class="login__hint">
+          登录凭证仅保存在本机 storage `fxm:token`；退出登录会同时清除本地凭证。注册密码需 ≥8 位且同时包含字母与数字。
+        </view>
+      </view>
+      <template #footer>
+        <view class="login__footer">
+          <view class="btn btn--primary btn--block" :disabled="loginBusy" @tap="submitLogin">
+            {{ loginBusy ? "处理中…" : loginMode === "login" ? "登录" : "注册并登录" }}
+          </view>
+          <view class="btn btn--ghost btn--block" :disabled="wechatBusy" @tap="wechatLogin">
+            <HbIcon name="message-circle" :size="15"   />
+            {{ wechatBusy ? "微信登录中…" : "微信一键登录" }}
+          </view>
+        </view>
+      </template>
+    </SheetModal>
+
     <!-- 绑定手机号 -->
     <SheetModal v-model="bindOpen" :title="user?.phone ? '更换绑定手机号' : '绑定手机号'" sub="仅用于同步检测记录与报告，不用于营销推送">
       <view class="bind">
@@ -586,7 +737,10 @@ const goCoupons = () => {
         </view>
         <view class="privacy-row">
           <text class="privacy-row__icon"><HbIcon name="info" :size="17"   /></text>
-          <view><text>数据留存</text><view>报告与打卡记录保存在本机；登录后同步至云端，仅你本人可见。</view></view>
+          <view>
+            <text>数据留存</text>
+            <view>{{ isRemoteMode ? "报告与打卡记录保存在统一后端账号中，仅你本人可见；本机只缓存登录凭证与最近一次分析 ID。" : "报告与打卡记录保存在本机；登录后同步至云端，仅你本人可见。" }}</view>
+          </view>
         </view>
       </view>
       <template #footer>
@@ -641,7 +795,8 @@ const goCoupons = () => {
           <view><text>定位</text><text>日常护发参考，不构成医疗诊断</text></view>
           <view><text>反馈</text><text>hello@faxiaomi.example</text></view>
         </view>
-        <view class="about__reset" @tap="resetAll">重置演示数据</view>
+        <!-- 重置演示数据只对 mock 有意义：remote 模式不会写入任何示例数据 -->
+        <view v-if="!isRemoteMode" class="about__reset" @tap="resetAll">重置演示数据</view>
       </view>
     </SheetModal>
   </view>
@@ -2117,6 +2272,99 @@ const goCoupons = () => {
   text-underline-offset: 3px;
 }
 
+
+
+.login-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 22px 28px;
+  text-align: center;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.login-guest__title {
+  font-size: 22px;
+}
+
+.login-guest__text {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-3);
+  max-width: 280px;
+}
+
+.login-guest__actions {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.login-guest__note {
+  font-size: 10.5px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login__tabs {
+  display: flex;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 14px;
+  background: rgba(70, 42, 24, 0.05);
+}
+
+.login__tabs > view {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 11px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.login__tabs > view.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 4px 10px -6px rgba(80, 46, 24, 0.4);
+}
+
+.login__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.login__field input {
+  flex: 1;
+  font-size: 13px;
+}
+
+.login__hint {
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.login__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 </style>
 
