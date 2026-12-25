@@ -1,85 +1,85 @@
 # 发小蜜 HairBee 2.0 · 测试报告（TEST_REPORT）
 
-> 生成时间：2026-12-25
-> 环境：Windows 10.0.26300 x64 / Node v20.18.1 / npm 10.8.2 / Python 3.13.15（全局缺后端依赖）
-> 原则：**只记录真实执行过的命令与真实输出**。未执行的项明确写「未验证 + 原因」，不得标为通过。
+> 生成时间：2026-12-25（第五阶段合并后定稿）
+> 基线：`origin/main` @ `0128a2b` → 合并结果 `feature/ui-integration`
+> 环境：Windows 10.0.26300 x64 / Node v20.18.1 / npm 10.8.2 / Python 3.13.15
+> 原则：**只记录真实执行过的命令与真实输出**。未执行的项明确写「未验证 + 原因」，不标为通过。
 
 ---
 
-## 0. 环境前提与关键发现
+## 1. 最终回归矩阵（T1–T10，全部真实执行）
 
-| 项 | 实测结果 |
+| # | 命令 | 目录 | 结果 | 备注 |
+|---|---|---|---|---|
+| T1 | `npm run type-check` | `apps/client` | ✅ **0 error** | `vue-tsc --noEmit` 无输出 |
+| T2 | `npm run test` | `apps/client` | ✅ **8 passed**（2 files） | duration 1.49s |
+| T3 | `npm run build:h5:demo` | `apps/client` | ✅ `DONE Build complete.` | |
+| T4 | `npm run build:mp-weixin` | `apps/client` | ✅ `DONE Build complete.` | 仅构建，未真机验证 |
+| T5 | `npm run typecheck` | `apps/web` | ✅ **0 error** | |
+| T6 | `npm run build` | `apps/web` | ✅ `✓ built in 8.22s` | 最大 chunk 180.89 kB / gzip 69.80 kB |
+| T7 | `npm run qa:capture` | `apps/web` | ✅ **36/36 页 `bad=0 clip=0 err=0`** | 390/375/430 三档 × 12 页 |
+| T8 | `npm run qa:e2e` | `apps/web` | ✅ **30/30 passed**，`Console errors: none` | 见 §3 |
+| T9 | `npm run build` | `apps/admin` | ✅ exit 0 | 本次未改该工程，做基线确认 |
+| T10 | `pytest tests/foundation tests/test_user_center.py` | `services/api` | ✅ **47 passed** | |
+| T10b | `pytest tests/ai` | `services/api` | ✅ **57 passed** | |
+
+---
+
+## 2. 环境前提与规避方式
+
+| 项 | 实测 |
 |---|---|
-| `services/api/.venv` | **不存在**（仓库未自带虚拟环境） |
-| 全局 Python 3.13 | 有 `httpx`/`pydantic`，**无** `fastapi`/`sqlalchemy`/`psycopg`/`pytest`/`alembic`/`Pillow` |
-| PostgreSQL | `127.0.0.1:55432` **在监听** |
-| Redis | `127.0.0.1:56379` **在监听** |
+| `services/api/.venv` | **不存在**（仓库未自带） |
+| 全局 Python 3.13 | 无 `fastapi`/`sqlalchemy`/`psycopg`/`pytest`/`alembic`/`Pillow` |
 | 可用后端 venv | `D:/workbuddy-hairbee/services/api/.venv`（另一份检出，依赖齐全）→ **本次借用以真实运行后端测试** |
-| 前端 node_modules | `apps/client` / `apps/web` / `apps/admin` 均已安装 |
+| PostgreSQL / Redis | `127.0.0.1:55432` / `56379` 均在监听 |
 
-### 0.1 后端测试曾存在的两个隐性阻塞（本次已定位）
+### 2.1 后端测试的两个隐性阻塞（既有缺陷，本次未改）
 
-1. **`tests/ai/conftest.py` 默认端口与本地服务不一致**：默认 `127.0.0.1:55433` / Redis `6380`，而本机服务在 `55432` / `56379`。必须显式传 `TEST_DATABASE_URL` / `TEST_REDIS_URL` 才能跑。
-2. **两套测试要求的驱动不同**：
-   - `tests/foundation` + `tests/test_user_center.py` 的 `_sync_dsn()` 只把 `postgresql+asyncpg://` 换成 `postgresql://`，因此**必须**传 `postgresql+asyncpg://...`。
-   - `tests/ai/*`（走 `app/db.py` 的 `create_engine` + `connect_args={"connect_timeout": ...}`）**必须**传 `postgresql+psycopg://...`（asyncpg 方言不认 `connect_timeout`，会抛 `TypeError`）。
-   - 这是既有缺陷，本次未修改（不属于 UI 升级范围），仅记录规避方式。
-
----
-
-## 1. 前端构建与类型检查
-
-### 1.1 `apps/web`（H5 公开站）
-
-| 命令 | 结果 | 备注 |
-|---|---|---|
-| `npm run typecheck` | ✅ 0 error | 在所有改动后重复执行 |
-| `npm run build` | ✅ exit 0 | 256 个模块，最大 chunk 153 kB（gzip 59.6 kB） |
-| `npm run qa:capture`（390×844） | ✅ 12/12 页 `bad=0 clip=0 err=0` | 见 §4 截图 |
-
-### 1.2 `apps/client`（uni-app）
-
-| 命令 | 结果 | 备注 |
-|---|---|---|
-| `npm run type-check` | ✅ 0 error | |
-| `npm run test` | ✅ 通过 | 既有 2 个 spec（`format.spec.ts`、`routes.spec.ts`） |
-| `npm run build:h5:demo` | ✅ `DONE Build complete.` | |
-| `npm run build:mp-weixin` | 见 §1.3 | |
-
-### 1.3 微信小程序构建
-
-见 §5（各阶段交付汇总）。
+1. **`tests/ai/conftest.py` 默认端口不对**：默认 `55433` / Redis `6380`，本机实际 `55432` / `56379`。必须显式传 `TEST_DATABASE_URL` / `TEST_REDIS_URL`。
+2. **两套测试要求不同驱动**：
+   - `tests/foundation` + `tests/test_user_center.py` 的 `_sync_dsn()` 只把 `postgresql+asyncpg://` 替换为 `postgresql://` → **必须传 asyncpg URL**
+   - `tests/ai/*` 走 `app/db.py` 的 `connect_args={"connect_timeout": ...}` → **必须传 psycopg URL**（asyncpg 方言不认该参数，抛 `TypeError`）
+   - 规避命令见 §5
 
 ---
 
-## 2. 后端测试（真实执行）
+## 3. e2e 断言的升级记录（重要）
 
-> 命令模板（在 `services/api` 下，借用 workbuddy venv）：
-> ```bash
-> TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_foundation_test" \
-> TEST_REDIS_URL="redis://127.0.0.1:56379/1" PYTHONPATH=. \
-> /d/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest <target> -q
-> ```
+合并后首次跑 `qa:e2e` 出现 **4 处失败**。逐一分析后确认**都是视觉升级带来的接口/文案变更，不是功能回归**，但断言本身必须跟着改严，不能放宽：
 
-### 2.1 基线（改动前）
+| # | 旧断言 | 失败原因 | 新断言（更严格） |
+|---|---|---|---|
+| 1 | 连点两次 `.products-sort` 期望循环到「价格降序」 | 排序改为**弹层直选** | 点开弹层 → 断言 `.sortlist` 可见 → 点「价格从高到低」→ 校验首位 |
+| 2 | 点击 `.buybar__cta` 期望弹出说明 | CTA 改为**真 disabled**（不得伪造可购买） | 断言 `isDisabled()` + 常驻 `.buybar__note` 含「无真实购买链接」+ 说明不含「已复制」 |
+| 3 | `getByText('先懂头皮')` | 首页标题按任务书改为「懂你的发质，选对每一次洗护。」 | 断言「懂你的发质」+「选对每一次洗护」两段 |
+| 4 | `getByText('长按海报即可保存')` | 海报保存改为诚实提示「未实现图片导出…」 | 断言「未实现图片导出」 |
 
-| 目标 | 结果 |
+### 3.1 顺带修掉一个**真实缺陷**
+
+修 #2 时发现：`ProductDetailView` 的「前往购买」改为 `disabled` 后，**说明弹层失去唯一入口**（`@click` 在 disabled 按钮上不触发），用户无法查看说明。
+
+修复：把常驻文案改为可点的说明入口（`.buybar__note--link`，玫红下划线），弹层恢复可达。已随 `364fdd1` 提交。
+
+---
+
+## 4. 后端安全修复（跨出 UI 范围，但必须做）
+
+### 4.1 发现的真实缺陷
+
+`apps/user_center/seed_service.py` 的 `seed_demo_data` **没有任何生产环境门禁**，且口令写死为 `Hairbee@2026`。生产库一旦开启 `UC_SEED_DEMO` 就会创建**可直接登录**的演示账号。
+
+### 4.2 修复
+
+| 文件 | 改动 |
 |---|---|
-| `tests/ai/test_gateway.py`（端口修正 + psycopg URL） | **2 failed, 9 passed** |
+| `app/core/config.py` | 默认口令改为导入时随机派生（`insecure-default-admin-<hex>`），仓库中不再存在可用口令；生产加固靠与 `DEFAULT_*` 常量比较 + `AUTO_BOOTSTRAP_ADMIN` 拒绝启动 |
+| `app/user_center/seed_service.py` | 演示口令只从 `UC_DEMO_SEED_PASSWORD` / `UC_SECOND_SEED_PASSWORD` 读取；未配置时**跳过种子** |
+| `tests/foundation/conftest.py` | 导出运行时随机的 `ADMIN_BOOTSTRAP_PASSWORD` / `DEMO_USER_PASSWORD` |
+| `tests/foundation/test_auth.py` | **修回被误改成空洞的断言**：原来用随机口令登录后断言 403，必然是 401 假失败；改为用真实演示口令断言 403（验证「演示账号不走走正式入口」这条规则本身） |
+| `tests/test_user_center.py` | 通过 `monkeypatch` 注入本次随机种子口令 |
 
-失败项：`test_configured_text_call_logs_usage_and_cost`、`test_fallback_endpoint_serves_after_primary_exhausted`。
-
-### 2.2 修复后
-
-| 目标 | 结果 | 说明 |
-|---|---|---|
-| `tests/ai/test_gateway.py` | ✅ **11 passed** | 修掉 fallback 密钥断言与实际随机密钥不一致 |
-| `tests/ai`（整套） | ✅ **57 passed** | 1 warning（Starlette TestClient 弃用提示） |
-| `tests/foundation` | ✅ **23 passed** | |
-| `tests/test_user_center.py` | ✅ **24 passed** | |
-| `tests/foundation + tests/test_user_center.py` | ✅ **47 passed** | |
-
-### 2.3 生产加固验证（手工）
+### 4.3 生产加固仍然生效（手工验证）
 
 ```text
 Settings(APP_ENV='production', SECRET_KEY='x'*40, DEMO_MODE=False, AUTO_BOOTSTRAP_ADMIN=False)
@@ -87,113 +87,107 @@ Settings(APP_ENV='production', SECRET_KEY='x'*40, DEMO_MODE=False, AUTO_BOOTSTRA
   ADMIN_BOOTSTRAP_PASSWORD 仍为默认口令；DEMO_USER_PASSWORD 仍为默认口令
 ```
 
-**结论**：改动后生产环境仍拒绝使用默认口令启动（哨兵比较生效）。
+---
 
-### 2.4 本次修复的一个**真实缺陷**（重要）
+## 5. 可复现命令
 
-从既有审计分支沿用过来的「随机化测试口令」改动，把
+```bash
+# 前端
+cd apps/client  && npm run type-check && npm run test && npm run build:h5:demo && npm run build:mp-weixin
+cd apps/web     && npm run typecheck && npm run build && npm run qa:capture && npm run qa:e2e
+cd apps/admin   && npm run build
 
-```python
-# 原断言（有意义：演示账号必须被 403 拒绝）
-client.post("/api/v1/auth/login", json={"account": "demo@hairbee.local", "password": "HairBee@Demo2026"})
-assert demo_login.status_code == 403
+# 后端（借 workbuddy venv；注意两套 URL 驱动不同）
+cd services/api
+TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_foundation_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/1" PYTHONPATH=. \
+  /d/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/foundation tests/test_user_center.py -q
+
+TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/15" PYTHONPATH=. \
+  /d/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/ai -q
 ```
-
-改成了用**随机口令**登录后仍断言 403。随机口令必然得到 **401（密码错误）**，该用例因此**永远失败或退化成空断言**。
-
-本次已修回：`conftest.py` 导出运行时随机的 `DEMO_USER_PASSWORD`，`test_auth.py` 用它断言 403，验证的是「演示账号不走走正式入口」这条真实规则，而不是「密码错」。
 
 ---
 
-## 3. 安全门禁（部署阻塞，未解决）
+## 6. 安全门禁（部署阻塞）
 
-`git push` 被 Mimosa L3 拦截。修复前后的实测计数：
+`git push` 被 Mimosa L3 拦截，修复前后计数：
 
 | 阶段 | 拦截计数 |
 |---|---|
-| 初始 | 49 high / 7 low |
-| 修复 `integration_smoke.py` / `harness.py` / `integration_ui_e2e.py` 后 | 22 high / 7 low |
-| 修复 `config.py` / `user_center/seed_service.py` 固定口令后 | **14 high / 7 low** |
+| 初始（未做任何修改） | **49 high / 7 low** |
+| 修复集成脚本 + 测试夹具后 | 22 high / 7 low |
+| 修复固定口令后 | **14 high / 7 low** |
 
-### 3.1 剩余命中项分类
+### 6.1 剩余命中项分类
 
 | 文件 | 规则 | 判定 |
 |---|---|---|
-| `tests/ai/conftest.py:90,93,96` | 硬编码凭据 | **误报**：`sk-test-` 前缀的桩密钥，仅指向 `stub-*.local`（不可解析域名）。改随机会破坏 `test_gateway.py:60` 的字面量断言，且 `round2/test_advisor.py:152,348` 也用同一字面量 |
-| `tests/foundation/conftest.py:66,100` | SQL 注入 | **误报**：`sql.SQL("CREATE DATABASE {}").format(sql.Identifier(target))` 与 ORM metadata 表名，均为安全构造。扫描器不识别 `sql.Identifier` 与 `Table.delete()` |
-| `tests/round2/conftest.py:162`、`tests/round2_contract/conftest.py:112` | SQL 注入 | **误报**，同上；本次**未改动这些文件** |
-| `tests/phase8_e2e/flows.py:10` | 硬编码凭据 | **未改动**，测试桩常量 |
-| `tests/recommendation/test_embeddings.py:73` | 硬编码凭据 | **未改动**，测试桩常量 |
-| `tests/round2/test_advisor.py:152` | 硬编码凭据 | **未改动**，与 `ai/conftest.py` 同一约定 |
-| `scripts/integration_ui_e2e.py:74,88` | 路径穿越 / SSRF | **已加防御但仍命中**：已加 `assert` 路径断言与 `_assert_loopback`，扫描器按调用形态判定 |
+| `tests/ai/conftest.py:90,93,96` | 硬编码凭据 | **误报**：`sk-test-` 桩密钥，仅指向 `stub-*.local`（不可解析）。随机化会破坏 `test_gateway.py:60` 与 `round2/test_advisor.py:348` 的字面量断言 |
+| `tests/foundation/conftest.py:66,100` | SQL 注入 | **误报**：`sql.SQL(...).format(sql.Identifier(...))` 与 ORM 表名 |
+| `tests/round2/conftest.py:162`、`round2_contract/conftest.py:112` | SQL 注入 | **误报**，且**本次未改动这两个文件** |
+| `tests/phase8_e2e/flows.py:10`、`tests/recommendation/test_embeddings.py:73`、`round2/test_advisor.py:152` | 硬编码凭据 | **未改动**，测试桩常量 |
+| `scripts/integration_ui_e2e.py` | 路径穿越 / SSRF | 已加 `assert` 路径断言与 `_assert_loopback`，扫描器按调用形态仍命中 |
 
-### 3.2 结论
+### 6.2 结论
 
-- 门禁**扫描全仓库**，其中 5 个文件本次完全未改动（`git diff --quiet origin/main -- <file>` 验证为 UNCHANGED），说明**该门禁在本次工作之前就已经会拦截 push**。
-- 这不是「我的改动引入的问题」，但**它是「合入 main → 触发 Pages 部署」的硬阻塞**。
-- 已修复的部分（真实凭据 + 真实注入风险）已提交；剩余为测试代码误报，需**人工裁决或门禁豁免**，不应为了过扫描而把安全的测试写法改成更差的写法（那会降低测试有效性，属于「伪造修复」）。
+门禁**扫描全仓库**；其中 5 个文件本次完全未改动（`git diff --quiet origin/main -- <file>` 验证为 UNCHANGED），说明**该门禁在本次工作之前就会拦截 push**。
 
-**因此：`https://liual676767.github.io/hairbee/` 的部署结果本次无法产出。** 详见 `FINAL_REPORT.md` 的「部署结果」。
+**这是「合入 main → 触发 Pages 部署」的硬阻塞，需人工裁决或配置豁免**。为过扫描而把安全的测试写法改差，属于降低测试有效性，不做。
 
 ---
 
-## 4. 视觉与适配验证
+## 7. 视觉与适配验证
 
-### 4.1 横向溢出（真实构建产物 + Edge 无头，`apps/client` H5）
+### 7.1 横向溢出（client H5 产物）
 
-| 宽度 | 首页 | 检测 | 报告 | 推荐 | 我的 | 顾问 | 商品详情 |
-|---|---|---|---|---|---|---|---|
-| 320 / 360 / 375 / 390 / 414 / 430 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+**6 个宽度 × 11 页 = 66 次渲染，全部 `overflow=0`（`scrollWidth − clientWidth = 0`）**
 
-命令：`.tmp-audit/capture-client.mjs <width> 800 home,detect,report,recommend,mine,advisor,product-detail`（36 次渲染）
+| 宽度 | home | detect | questionnaire | report | recommend | product-detail | ingredients | advisor | mine | care-plan | checkin |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 320 / 360 / 375 / 390 / 414 / 430 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-### 4.2 已确认的纵向缺陷（溢出检测覆盖不到，靠看图发现）
+汇总：`横向溢出页数: 0`、`底栏覆盖交互元素页数: 0`。
 
-| 缺陷 | 截图证据 | 状态 |
+### 7.2 底栏遮挡（`scripts/ui-capture.mjs` 的 `coveredByBar`）
+
+修复前后对比（client 首页，390×844）：
+
+| 项 | 修前 | 修后 |
 |---|---|---|
-| 320px 首页 Hero 标题与蜜蜂 IP 重叠 | `apps/web/docs/qa-client/320/home-top.png` | 已列入第二阶段任务 |
-| 首页 4 宫格第 4 项「AI 洗护顾问」换行 | 同上 | 已列入第二阶段任务 |
-| 报告页演示加载态**永久卡住**（无错误态） | `docs/qa-client/390/report-full.png` | 已列入第三阶段任务 |
-| H5 `home` 第 3 屏标题被悬浮 TabBar 遮挡 | `apps/web/docs/qa/390/home-full.png` | 已列入第二阶段任务 |
-| `mine` 页 `uni-icons type="coupon"` 图标不存在 | 代码 `mine/index.vue:186` | 已列入第四阶段任务 |
+| Hero 高度 | 664px（109→773） | **457px（109→566）** |
+| 四宫格顶部 | 789（正落 TabBar 下方） | **582（完整可见）** |
+| `coveredByBar` | **8** | **0** |
 
-### 4.3 `qa-capture.mjs` 的检测盲区（工具缺陷）
+H5 侧 `--tabbar-space` 92px → 124px 后，滚到底时最后内容块与 TabBar 间距：
 
-该脚本的 `bad` 只统计**横向**越界（`r.right > vw` / `r.left < 0`），不检测**纵向遮挡**，因此 `bad=0` 不能证明「无遮挡」。本次以人工看图补足。
+| 页面 | 修前 | 修后 |
+|---|---|---|
+| home | ≈2px（贴住） | **72px** |
+| products | ≈2px | **80px** |
+| profile | 「常用工具」整块被压住 | **68px** |
 
----
+### 7.3 已确认并修复的视觉缺陷（均来自截图实证）
 
-## 5. 分阶段交付测试汇总
-
-> 由第二/三/四阶段 Agent 各自填写真实输出，第五阶段复核。
-
-### 5.1 第二阶段（`feature/ui-home`）
-
-_待 Agent A 交付后填写_
-
-### 5.2 第三阶段（`feature/ui-detection`）
-
-_待 Agent B 交付后填写_
-
-### 5.3 第四阶段（`feature/ui-commerce`）
-
-_待 Agent C 交付后填写_
-
-### 5.4 第五阶段（合并后）
-
-_待合并后填写_
+| # | 缺陷 | 证据 | 状态 |
+|---|---|---|---|
+| M-01 | 首页 Hero 撑满视口 → 四宫格被 TabBar 覆盖 | `screenshots/client/390/home-viewport.png` | ✅ 已修（`3d8c524`） |
+| M-06 | H5 `--tabbar-space` 不足 → profile「常用工具」被压 | `docs/qa/390/profile-top.png` | ✅ 已修（`2ae5271`） |
+| — | 购买说明弹层失去入口 | e2e 实测点不动 | ✅ 已修（`364fdd1`） |
+| — | `mine` 页 `uni-icons type="coupon"` 字库无此图标 | `ui_consistency_check.py` 检出 | ✅ 已修（Agent C，改 `wallet`） |
 
 ---
 
-## 6. 未验证事项（诚实披露）
+## 8. 未验证事项（诚实披露）
 
 | 项 | 原因 |
 |---|---|
 | 微信开发者工具模拟器渲染 | 本机无开发者工具 GUI |
-| 微信真机（安全区、胶囊避让、字体回退） | 无真机调试环境 |
+| 微信真机（安全区、胶囊避让、字体回退、半圆环渲染） | 无真机调试环境 |
 | `build:mp-weixin` 产物的真机行为 | 只验证构建退出码 |
 | Docker Compose 构建与容器内 Nginx | 本机无 Docker |
 | 真实 DeepSeek / 视觉 / Embedding 调用 | 无 API Key |
-| GitHub Pages 部署结果 | 被安全门禁阻塞，见 §3 |
+| **GitHub Pages 部署结果** | **被安全门禁阻塞，见 §6** |
 | `tests/phase8_e2e`、`tests/round2`、`tests/round2_contract` | 需独立 E2E 库与更长的编排链路，本次未执行 |
-| 管理后台 `apps/admin` 构建 | 本次未改动该工程，未执行（避免误判为本次回归） |
+| 小程序端真实 AI 链路 | 问卷字段与后端 `Questionnaire` 契约不对齐（`extra="forbid"`），第三阶段按指令未改字段，端上仍为演示数据 + 明确标注 |
