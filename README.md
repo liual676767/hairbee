@@ -143,7 +143,7 @@ npm run build:mp-weixin        # 或开发监听：npm run dev:mp-weixin
 ### 演示账号与后台账号（本地开发默认值）
 
 - 用户端演示入口：登录页点击「一键进入演示账号」，或账号 `demo@hairbee.local`（仅限从演示入口进入，密码入口会拒绝演示账号以保护隔离性）。演示编号 `HXDEMO0001`。
-- 管理后台：`http://127.0.0.1:5174`，默认用户名 `admin`，密码 `HairBee@Admin2026`（来自本地 `.env` 引导配置，部署前必须修改）。
+- 管理后台：`http://127.0.0.1:5174`，默认用户名 `admin`，密码取自你本地 `.env` 的 `ADMIN_BOOTSTRAP_PASSWORD`。`.env.example` 与 `docker-compose.yml` 里的值只是**占位示例**：`APP_ENV=production` 时服务端会拒绝启动（强制要求 `AUTO_BOOTSTRAP_ADMIN=false`、改掉默认口令、强 `SECRET_KEY` 与非通配 `CORS_ORIGINS`）；开发环境也请首次启动前改成自己的密码。
 
 ## 6. 演示模式与正式模式切换
 

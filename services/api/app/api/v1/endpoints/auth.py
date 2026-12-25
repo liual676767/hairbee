@@ -57,5 +57,8 @@ async def wechat_login(payload: WechatLoginRequest, request: Request, db: DbSess
 
 @router.post("/demo", response_model=ApiResponse[AuthResult], summary="演示模式一键登录（仅 DEMO_MODE 开启时可用）")
 async def demo_login(request: Request, db: DbSession) -> dict:
+    # 演示登录会签发令牌并创建/复用演示账号，同样需要按 IP 限流，
+    # 避免被用于批量探测账号或放大数据库写入。
+    await enforce_rate_limit(request, "demo", settings.RATE_LIMIT_LOGIN_PER_MINUTE)
     result = await auth_service.login_demo(db, request)
     return ok(result, "已进入演示模式")

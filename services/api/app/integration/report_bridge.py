@@ -36,12 +36,16 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.user_center.models import UCReport
+
+logger = logging.getLogger(__name__)
 
 DANDRUFF_PENALTY = {"none": 0, "mild": 8, "moderate": 18, "severe": 28}
 HAIRLOSS_PENALTY = {"low": 0, "moderate": 10, "high": 22}
@@ -51,6 +55,9 @@ SCALP_MOISTURE_ADJ = {"dry": -12, "sensitive": -6, "oily": 0, "combination": 0, 
 SCALP_FRIZZ_ADJ = {"dry": -10, "sensitive": -4, "oily": 0, "combination": 0, "normal": 0}
 
 METRIC_KEYS = ("moisture", "elasticity", "density", "scalp_health", "shine", "frizz_control")
+
+# uc_reports.metrics 里的保留键：记录本次分析的来源与降级情况（不下发给六项指标）。
+PROVENANCE_KEY = "_provenance"
 
 # 缺失字段时的保守取值：既不假装健康，也不制造恐慌。
 UNKNOWN_DENSITY_BASE = 60
@@ -216,6 +223,20 @@ def sync_report(
     summary = str((report.get("hair_profile") or {}).get("summary") or report.get("disclaimer") or "").strip()
     recommendations = derive_recommendations(report)
 
+    # 诚实性：把「本次分析是否降级」随投影一并落库。
+    # 第三阶段报告 content 顶层有 degraded / degradation_notes（见
+    # app/services/reports.py compose_report_content），但 uc_reports 没有对应列，
+    # 且本轮不允许改表结构，因此写进 metrics JSON 的保留键 ``_provenance``。
+    # ``_metric_items`` 按 REPORT_METRICS 白名单取值，保留键不会污染对外六项指标。
+    degraded = bool(report.get("degraded"))
+    raw_notes = report.get("degradation_notes") or []
+    degradation_notes = [str(note)[:200] for note in raw_notes if str(note).strip()][:10]
+    metrics = dict(derived["metrics"])
+    metrics[PROVENANCE_KEY] = {
+        "degraded": degraded,
+        "degradation_notes": degradation_notes,
+    }
+
     row = session.scalar(
         select(UCReport).where(UCReport.user_id == user_id, UCReport.source_ref == analysis_id)
     )
@@ -227,7 +248,7 @@ def sync_report(
             source_ref=analysis_id,
             report_date=_report_date(report),
             overall_score=derived["overall_score"],
-            metrics=derived["metrics"],
+            metrics=metrics,
             summary=summary,
             recommendations=recommendations,
         )
@@ -236,15 +257,72 @@ def sync_report(
         row.title = title
         row.report_date = _report_date(report)
         row.overall_score = derived["overall_score"]
-        row.metrics = derived["metrics"]
+        row.metrics = metrics
         row.summary = summary
         row.recommendations = recommendations
     session.flush()
     return row, derived
 
 
+def delete_derived_report(user_id: str, analysis_id: str) -> dict[str, int]:
+    """删除单条报告对应的第三阶段派生数据（报告行、照片文件、快照缓存）。
+
+    由统一入口在用户删除个人中心报告后调用（F_REPORT P2-4）。用户预期「删除我的报告」
+    应覆盖派生源，因此同步清理第三阶段 ``reports`` 行、照片文件与快照缓存键。
+    仅当 ``integration_analysis_links`` 中该 ``analysis_id`` 确实归属 ``user_id`` 时才动手，
+    避免越权删除他人数据。全部通过 ORM 主键/等值条件操作，不含字符串拼接 SQL。
+
+    Returns:
+        ``{"analysis": 1, "photo_files": n, "snapshot": n}``；归属不符时各项为 0。
+    """
+    from app.integration.models import AnalysisLink
+    from app.models import Analysis, Photo
+
+    from .analysis_router import _engine
+    from .account_purge import _runtime
+
+    counts = {"analysis": 0, "photo_files": 0, "snapshot": 0}
+
+    with Session(_engine()) as session:
+        owned = session.scalar(
+            select(AnalysisLink).where(
+                AnalysisLink.analysis_id == analysis_id,
+                AnalysisLink.user_id == user_id,
+            )
+        )
+        if owned is None:
+            return counts
+
+        files = list(session.scalars(select(Photo.filename).where(Photo.analysis_id == analysis_id)))
+
+        analysis_row = session.get(Analysis, analysis_id)
+        if analysis_row is not None:
+            session.delete(analysis_row)
+            counts["analysis"] = 1
+        session.delete(owned)
+        session.commit()
+
+    if _runtime is not None:
+        for filename in files:
+            try:
+                if _runtime.storage.exists(filename):
+                    _runtime.storage.delete(filename)
+                    counts["photo_files"] += 1
+            except Exception as exc:  # noqa: BLE001 - 单个文件失败不阻断其余清理
+                logger.warning("删除报告照片失败 filename=%s err=%s", filename, exc)
+        try:
+            _runtime.cache.delete(_runtime.store.snapshot_key(analysis_id))
+            counts["snapshot"] = 1
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("删除报告快照缓存失败 analysis_id=%s err=%s", analysis_id, exc)
+
+    return counts
+
+
 __all__ = [
     "METRIC_KEYS",
+    "PROVENANCE_KEY",
+    "delete_derived_report",
     "derive_metrics",
     "derive_recommendations",
     "sync_report",

@@ -13,6 +13,10 @@ from .models import UCFavorite, UCReport, UCUser
 from .schemas import FavoriteCreateIn
 from .timeutil import iso_utc, utcnow
 
+# 与 app.integration.report_bridge.PROVENANCE_KEY 保持一致的保留键。
+# user_center 不依赖 integration 包（单向依赖），故此处重复字面量并加守护测试。
+PROVENANCE_KEY = "_provenance"
+
 
 # ----------------------------- 收藏 -----------------------------
 def favorite_dict(item: UCFavorite) -> dict[str, Any]:
@@ -85,6 +89,42 @@ def _metric_items(metrics: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _projection_notice(row: UCReport) -> dict[str, Any]:
+    """诚实性标注：六项指标是确定性投影，不是模型直接输出。
+
+    ``source == "ai_analysis"`` 的行由 ``report_bridge.sync_report`` 从第三阶段报告
+    按固定公式投影而来（见 ``derive_metrics``），必须向外明示 ``is_model_output: false``，
+    避免用户把投影数字误读为 AI 视觉结论（INTERFACE_FREEZE §2.5）。
+    其他来源（如演示种子数据）不构成 AI 结论，标注为无模型来源。
+
+    另据 ``sync_report`` 写入 ``metrics["_provenance"]`` 的信息，明示该次分析是否发生
+    降级（真实模型不可用而走了规则/降级路径）。降级报告与真实 AI 报告必须可被用户区分。
+    """
+    if row.source == "ai_analysis":
+        provenance = (row.metrics or {}).get(PROVENANCE_KEY)
+        notice: dict[str, Any] = {
+            "formula": "deterministic-projection/v1",
+            "is_model_output": False,
+            "notice": "以上六项指标由报告数据按固定公式换算得出，不是模型直接生成的结论。",
+        }
+        if isinstance(provenance, dict):
+            degraded = bool(provenance.get("degraded"))
+            notes = provenance.get("degradation_notes") or []
+            notice["analysis_degraded"] = degraded
+            notice["degradation_notes"] = notes
+            if degraded:
+                notice["notice"] = (
+                    "以上六项指标由报告数据按固定公式换算得出，不是模型直接生成的结论；"
+                    "且本次分析在部分环节出现降级（未完全使用真实模型），结果仅供参考。"
+                )
+        return notice
+    return {
+        "formula": None,
+        "is_model_output": False,
+        "notice": "该报告不是 AI 分析产出。",
+    }
+
+
 def report_summary(row: UCReport) -> dict[str, Any]:
     return {
         "id": row.id,
@@ -94,6 +134,7 @@ def report_summary(row: UCReport) -> dict[str, Any]:
         "overall_score": row.overall_score,
         "summary": row.summary,
         "metric_items": _metric_items(row.metrics or {}),
+        "is_model_output": False,
         "created_at": iso_utc(row.created_at),
     }
 
@@ -103,6 +144,7 @@ def report_detail(row: UCReport) -> dict[str, Any]:
         **report_summary(row),
         "metrics": {key: int((row.metrics or {}).get(key, 0)) for key in REPORT_METRICS},
         "recommendations": row.recommendations or [],
+        "projection": _projection_notice(row),
     }
 
 
@@ -122,6 +164,24 @@ def list_reports(session: Session, user_id: str) -> dict[str, Any]:
 
 def get_report(session: Session, user_id: str, report_id: str) -> dict[str, Any]:
     return {"report": report_detail(_owned_report(session, user_id, report_id))}
+
+
+def delete_report(session: Session, user_id: str, report_id: str) -> dict[str, Any]:
+    """删除本人单条报告，返回删除信息（含 ``source_ref`` 供上层级联清理派生数据）。
+
+    只负责 ``uc_reports`` 本行；第三阶段派生的 ``reports``/照片/快照由统一入口的
+    级联钩子清理（见 ``app/integration/report_bridge.delete_derived_report``）。
+    """
+    row = _owned_report(session, user_id, report_id)
+    payload = {
+        "id": row.id,
+        "source": row.source,
+        "source_ref": row.source_ref,
+        "title": row.title,
+    }
+    session.delete(row)
+    session.commit()
+    return {"message": "已删除该报告", "deleted": payload}
 
 
 def _direction(delta: float) -> str:

@@ -338,12 +338,18 @@ def create_app(
         # 第六阶段：登录用户 ↔ AI 分析任务桥接（仅在 ai + user_center 同时启用时挂载）
         if "ai" in selected:
             from app.integration.analysis_router import build_analysis_router, ensure_schema
+            from app.integration.report_bridge import delete_derived_report
+            from app.user_center.deps import configure_report_cascade
 
             async def _analysis_links_startup(_app: FastAPI) -> None:
                 ensure_schema()
 
             hooks["startup"].append(_analysis_links_startup)
             app.include_router(build_analysis_router(), prefix="/api/v1")
+
+            # 删除个人中心单条报告时，同步清理第三阶段派生数据
+            # （reports 行 / 照片文件 / 快照缓存），满足用户隐私预期。
+            configure_report_cascade(delete_derived_report)
 
     # 第七阶段：OPC 智能运营中心（Vue3 管理后台 API）
     if "foundation" in selected and "user_center" in selected and "recommendation" in selected:
