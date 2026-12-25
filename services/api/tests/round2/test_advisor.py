@@ -566,6 +566,29 @@ def test_rule_reply_never_pretends_to_be_model_output(rule_ctx):
         assert reply["suggestions"]
 
 
+def test_rule_reply_only_cites_products_from_caller_whitelist(rule_ctx):
+    """规则路径同样受白名单约束：只引用调用方传入的商品 ID，且不超预算。"""
+    with rule_ctx.client as client:
+        oily = client.post(
+            "/api/v1/advisor/messages",
+            json={"text": "头皮出油快怎么办？", "available_products": AVAILABLE_PRODUCTS},
+        ).json()["reply"]
+        budget = client.post(
+            "/api/v1/advisor/messages",
+            json={
+                # 注意：「怎么选」在前端规则里属于「用法」意图（移植保真），预算类用纯预算句式
+                "text": "预算 90 以内",
+                "available_products": AVAILABLE_PRODUCTS
+                + [{"id": "prod-777", "name": "清爽控油洗发水", "price": 45, "tags": ["控油"]}],
+            },
+        ).json()["reply"]
+    allowed = {p["id"] for p in AVAILABLE_PRODUCTS}
+    assert oily["productIds"] and set(oily["productIds"]) <= allowed
+    # 预算意图优先挑 ≤90 元的白名单商品
+    assert budget["productIds"] == ["prod-777"]
+    assert budget["disclaimer"] is True
+
+
 # --------------------------------------------------------------------------- 12. 挂载顺序鲁棒性
 def test_register_beats_spa_catchall_when_mounted_after_it(spa_ctx):
     """统一入口在 create_app 末尾注册 SPA catch-all；顾问 GET 不得被其遮蔽。"""

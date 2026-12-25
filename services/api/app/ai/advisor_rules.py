@@ -254,30 +254,37 @@ def pick_products(
     limit: int = 3,
     *,
     max_price: float | None = None,
+    cheapest_first: bool = False,
 ) -> list[str]:
     """从调用方给的商品白名单里挑选候选 ID。
 
     后端不查商品库（契约要求），默认白名单为空 → 返回空列表，绝不自造商品 ID。
+    ``cheapest_first`` 用于预算类意图：同匹配度里优先价格更轻的选项。
     """
     if not available_products:
         return []
     wanted = [k.lower() for k in keywords if k]
-    picked: list[str] = []
+    candidates: list[tuple[str, float | None]] = []
+    seen: set[str] = set()
     for product in available_products:
         pid = product.get("id") if isinstance(product, dict) else None
-        if not isinstance(pid, str) or not pid.strip() or pid in picked:
+        if not isinstance(pid, str) or not pid.strip() or pid in seen:
             continue
-        if max_price is not None and isinstance(product, dict):
-            price = product.get("price")
-            if isinstance(price, (int, float)) and float(price) > max_price:
+        price: float | None = None
+        if isinstance(product, dict):
+            raw_price = product.get("price")
+            if isinstance(raw_price, (int, float)) and not isinstance(raw_price, bool):
+                price = float(raw_price)
+            if max_price is not None and price is not None and price > max_price:
                 continue
         haystack = _haystack(product)
         if wanted and not any(keyword in haystack for keyword in wanted):
             continue
-        picked.append(pid)
-        if len(picked) >= limit:
-            break
-    return picked
+        seen.add(pid)
+        candidates.append((pid, price))
+    if cheapest_first:
+        candidates.sort(key=lambda item: (item[1] is None, item[1] if item[1] is not None else 0.0))
+    return [pid for pid, _price in candidates[:limit]]
 
 
 def _reply(
@@ -514,7 +521,9 @@ def build_rule_reply(
         )
 
     if category == "budget":
-        affordable = pick_products(products, ["控油", "温和", "舒缓", "修护"], limit=1, max_price=90.0)
+        affordable = pick_products(
+            products, ["控油", "温和", "舒缓", "修护"], limit=1, max_price=90.0, cheapest_first=True
+        )
         if affordable:
             return _reply(
                 "按「同匹配度里价格更轻」的原则，可以先看这一款；"
