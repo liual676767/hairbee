@@ -401,14 +401,36 @@ async def post_message(
 
 
 # --------------------------------------------------------------------------- mount
+def _is_static_mount(route: Any) -> bool:
+    """识别挂在前端静态站点上的 ``Mount``（``StaticFiles``）。
+
+    主控合并期实测（Round 2）：``app/main_ai.py`` 在检测到 ``apps/web/dist`` 时会执行
+    ``app.mount("/", StaticFiles(...))``，产生的 ``Mount.path`` 是 **空字符串 `""`**，
+    而不是 ``/{full_path:path}``。原 ``_is_catchall`` 只看字符串参数化路由，
+    识别不到这种挂载，于是顾问路由被追加到 Mount 之后 —— Starlette 顺序匹配下
+    ``Mount`` 先命中：GET 落到静态文件返回 404，POST 因 StaticFiles 只允许 GET/HEAD 返回 405。
+    统一入口 ``app/main.py`` 因为把 ``register_advisor`` 放在根 SPA 之前而幸免，
+    但 ``HAIRBEE_MODULES=ai`` 的单模块部署会整体失效。
+    """
+    from starlette.routing import Mount
+
+    if not isinstance(route, Mount):
+        return False
+    return (getattr(route, "path", None) or "") in ("", "/")
+
+
 def _is_catchall(route: Any) -> bool:
-    """识别前端 SPA 的 catch-all 路由（``/{full_path:path}``，含子路径前缀挂载）。"""
+    """识别前端 SPA 的 catch-all 路由（``/{full_path:path}``，含子路径前缀挂载与静态 Mount）。"""
+    if _is_static_mount(route):
+        return True
     path = getattr(route, "path", "") or ""
     return "{full_path" in path or path in ("/{path:path}", "/{full_path:path}")
 
 
 def _is_root_catchall(route: Any) -> bool:
-    """只匹配根级 SPA catch-all（``/{full_path:path}``），不含 ``/user-center/...`` 前缀挂载。"""
+    """只匹配根级 SPA catch-all（``/{full_path:path}`` 或根静态 Mount），不含 ``/user-center/...`` 前缀挂载。"""
+    if _is_static_mount(route):
+        return True
     return (getattr(route, "path", "") or "") in ("/{full_path:path}", "/{path:path}")
 
 
