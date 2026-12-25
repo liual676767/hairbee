@@ -38,6 +38,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -95,6 +96,35 @@ os.environ["DEMO_USER_PASSWORD"] = "HairBee@Demo2026"
 os.environ["DEMO_DATA_DIR"] = str(SERVICE_DIR.parents[1] / "data" / "demo")
 
 PRODUCT_VERSION_TAG = "round2-a-products-v1"
+
+# ------------------------------------------------------ B 组：AI 单模块测试环境
+# Agent B 的 ``test_advisor.py`` 通过 ``create_app(settings)`` 构建**第三阶段单模块**应用
+# （modules 收敛为 ``("ai",)`` → 委托 ``app.main_ai.create_app``）。该入口末尾会调用
+# ``_find_web_dir()``：只要工作区里存在 ``apps/web/dist/index.html`` 就 ``app.mount("/",
+# StaticFiles(...))``。
+#
+# 集成工作区里 Agent E 构建了 ``apps/web/dist``（未入库），而 Agent B 的原始 worktree 没有，
+# 于是同一份代码在集成里多出一个根级静态 ``Mount``。``advisor_router.register()`` 的
+# “前移到 SPA catch-all 之前”只识别 ``Route``（``/{full_path:path}``），识别不了 ``Mount``，
+# 顾问路由因此被追加到 Mount 之后 → GET 落到 StaticFiles 返回 404、POST 返回 405。
+#
+# 这里把 ``app.main_ai.WEB_DIR`` 指向不存在的目录，恢复 B 套件原本的运行前提：
+# **AI 单模块应用在测试中不托管前端构建产物**。不改 ``app/**`` 生产代码，也不放宽任何断言。
+# （统一入口 ``app.main.py`` 的挂载顺序不受影响：那边顾问路由在根 SPA 之前注册。）
+
+
+@pytest.fixture(scope="session", autouse=True)
+def isolated_ai_module_web_dir():
+    """让 AI 单模块测试应用不挂载前端静态站点，还原 Agent B 的原始测试环境。"""
+    from app import main_ai
+
+    original = main_ai.WEB_DIR
+    main_ai.WEB_DIR = Path(tempfile.gettempdir()) / "hairbee-no-web-build" / uuid.uuid4().hex
+    try:
+        yield
+    finally:
+        main_ai.WEB_DIR = original
+
 
 # ---------------------------------------------------------------- D 组：知识库统一
 TEST_DB_URL = os.environ.get("RECO_TEST_DATABASE_URL", SYNC_TEST_DATABASE_URL)
