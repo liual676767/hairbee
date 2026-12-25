@@ -56,7 +56,7 @@ function skip() {
           <view class="onboarding__visual">
             <image class="onboarding__bee" src="/static/brand/bee.png" mode="aspectFit" />
             <view class="onboarding__icon-badge">
-              <uni-icons :type="slide.icon" size="24" color="#C84262" />
+              <uni-icons :type="slide.icon" size="24" color="currentColor" />
             </view>
           </view>
           <text class="onboarding__note">{{ slide.note }}</text>
@@ -68,7 +68,12 @@ function skip() {
 
     <view class="onboarding__bottom">
       <view class="onboarding__dots">
-        <view v-for="(_, index) in slides" :key="index" class="onboarding__dot" :class="{ 'onboarding__dot--active': current === index }" />
+        <view
+          v-for="(_, index) in slides"
+          :key="index"
+          class="onboarding__dot"
+          :class="{ 'onboarding__dot--active': current === index }"
+        />
       </view>
       <HbButton size="lg" @click="next">{{ current === slides.length - 1 ? '开始体验' : '下一步' }}</HbButton>
       <text class="onboarding__legal">继续即表示你已阅读并了解我们的隐私说明，下一步将请你单独确认授权。</text>
@@ -82,13 +87,13 @@ function skip() {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #fff1ec 0%, #fff9f5 42%, #fff9f5 100%);
+  background: var(--hb-bg);
   padding-top: var(--status-bar-height);
 }
 
 .onboarding__top {
   height: 52px;
-  padding: 0 20px;
+  padding: 0 var(--hb-page-padding);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -96,13 +101,14 @@ function skip() {
 }
 
 .onboarding__brand {
-  font-size: 18px;
+  font-size: var(--hb-font-lg);
   font-weight: 700;
   color: var(--hb-text);
+  letter-spacing: 0.02em;
 }
 
 .onboarding__skip {
-  font-size: 13px;
+  font-size: var(--hb-font-base);
   color: var(--hb-text-3);
   padding: 8px 4px;
 }
@@ -121,66 +127,67 @@ function skip() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 28px 8px;
+  padding: 20px 24px 8px;
   text-align: center;
 }
 
 .onboarding__visual {
-  width: 190px;
-  height: 190px;
+  width: 184px;
+  height: 184px;
   border-radius: 50%;
-  background: linear-gradient(160deg, #ffffff 0%, #fff3e4 100%);
-  border: 1px solid rgba(243, 184, 75, 0.24);
+  background: var(--hb-gradient-warm);
+  border: 1px solid var(--hb-line);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 
 .onboarding__bee {
-  width: 136px;
-  height: 136px;
+  width: 132px;
+  height: 132px;
 }
 
 .onboarding__icon-badge {
   position: absolute;
   right: 4px;
   bottom: 10px;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 6px 16px rgba(239, 98, 125, 0.18);
+  background: var(--hb-surface);
+  color: var(--hb-primary-dark);
+  box-shadow: var(--hb-shadow-float);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .onboarding__note {
-  font-size: 12px;
+  font-size: var(--hb-font-sm);
   color: var(--hb-primary-dark);
-  background: rgba(239, 98, 125, 0.09);
+  background: var(--hb-primary-soft);
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--hb-radius-pill);
   margin-bottom: 14px;
+  line-height: 1.5;
 }
 
 .onboarding__title {
-  font-size: 26px;
   max-width: 300px;
 }
 
 .onboarding__desc {
   margin-top: 14px;
-  font-size: 15px;
-  line-height: 1.75;
+  font-size: var(--hb-font-md);
+  line-height: var(--hb-leading-relaxed);
   color: var(--hb-text-2);
   max-width: 310px;
 }
 
 .onboarding__bottom {
-  padding: 12px 24px calc(22px + env(safe-area-inset-bottom));
+  padding: 12px var(--hb-page-padding) calc(22px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -197,9 +204,9 @@ function skip() {
 .onboarding__dot {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
-  background: #eadcd5;
-  transition: all 200ms ease;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-line);
+  transition: width var(--hb-motion-base) var(--hb-motion-ease), background var(--hb-motion-base) var(--hb-motion-ease);
 }
 
 .onboarding__dot--active {
@@ -208,9 +215,15 @@ function skip() {
 }
 
 .onboarding__legal {
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
   text-align: center;
-  line-height: 1.6;
+  line-height: var(--hb-leading-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding__dot {
+    transition: none;
+  }
 }
 </style>
