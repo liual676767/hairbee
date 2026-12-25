@@ -1,0 +1,19 @@
+[
+  {
+    "page": "report",
+    "width": 430,
+    "offline": false,
+    "sw": 430,
+    "vw": 430,
+    "sh": 3349,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": true
+    },
+    "errors": []
+  }
+]
