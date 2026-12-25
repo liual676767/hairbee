@@ -1,7 +1,9 @@
 /* 发小蜜 HairBee 设计令牌 —— 唯一源 packages/design-tokens/tokens.json 的运行时映射
    （本文件由 docs/ui-upgrade/DESIGN_BASELINE.md 冻结；页面与组件不得再写新的 hex）
    命名：小程序与 H5 共用同一套 --hb-* 变量，便于跨端评审。 */
-:root {
+/* `page` 与 `:root` 并列：微信小程序 WXSS 对 :root 支持不稳定，page 是官方根选择器 */
+:root,
+page {
   /* ---------- 品牌色 ---------- */
   --hb-primary: #ef627d;
   --hb-primary-dark: #c84262;

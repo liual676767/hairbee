@@ -6,20 +6,31 @@ withDefaults(
     title?: string
     desc?: string
     actionText?: string
+    /** 新增：主/次动作区分，默认 soft */
+    actionVariant?: 'primary' | 'soft'
     compact?: boolean
+    /** 新增：自定义空状态图，默认 bee.png */
+    imageSrc?: string
   }>(),
-  { title: '这里暂时还是空的', desc: '', actionText: '', compact: false }
+  {
+    title: '这里暂时还是空的',
+    desc: '',
+    actionText: '',
+    actionVariant: 'soft',
+    compact: false,
+    imageSrc: '/static/brand/bee.png'
+  }
 )
 const emit = defineEmits<{ (e: 'action'): void }>()
 </script>
 
 <template>
   <view class="hb-empty" :class="{ 'hb-empty--compact': compact }">
-    <image class="hb-empty__img" src="/static/brand/bee.png" mode="aspectFit" />
+    <image class="hb-empty__img" :src="imageSrc" mode="aspectFit" />
     <text class="hb-empty__title">{{ title }}</text>
     <text v-if="desc" class="hb-empty__desc">{{ desc }}</text>
     <view v-if="actionText" class="hb-empty__action">
-      <HbButton variant="soft" size="md" :block="false" @click="emit('action')">{{ actionText }}</HbButton>
+      <HbButton :variant="actionVariant" size="md" :block="false" @click="emit('action')">{{ actionText }}</HbButton>
     </view>
   </view>
 </template>
@@ -51,15 +62,16 @@ const emit = defineEmits<{ (e: 'action'): void }>()
 
 .hb-empty__title {
   margin-top: 10px;
-  font-size: 15px;
+  font-size: var(--hb-font-md);
   font-weight: 600;
+  line-height: var(--hb-leading-tight);
   color: var(--hb-text);
 }
 
 .hb-empty__desc {
   margin-top: 6px;
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: var(--hb-font-sm);
+  line-height: var(--hb-leading-relaxed);
   color: var(--hb-text-3);
   max-width: 280px;
 }

@@ -15,9 +15,10 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: 'right'): void }>()
 
+/** 契约 §1.9：getSystemInfoSync 已废弃 → getWindowInfo，保留 try/catch 回退 0 */
 const statusBarHeight = computed(() => {
   try {
-    const info = uni.getSystemInfoSync()
+    const info = uni.getWindowInfo()
     return info.statusBarHeight || 0
   } catch (e) {
     return 0
@@ -38,7 +39,7 @@ function onRight() {
     <view class="hb-nav__inner">
       <view class="hb-nav__left">
         <view v-if="back" class="hb-nav__back hb-press" aria-label="返回" @click="onBack">
-          <uni-icons type="left" size="20" color="#292421" />
+          <uni-icons type="left" size="20" color="currentColor" />
         </view>
         <template v-if="brand">
           <image class="hb-nav__logo" src="/static/brand/bee.png" mode="aspectFit" />
@@ -68,7 +69,7 @@ function onRight() {
 
 .hb-nav__inner {
   height: 52px;
-  padding: 0 16px;
+  padding: 0 var(--hb-page-padding);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -89,10 +90,11 @@ function onRight() {
   margin-left: -8px;
   margin-right: 4px;
   border-radius: 50%;
+  color: var(--hb-text);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--hb-surface);
   flex-shrink: 0;
 }
 
@@ -104,27 +106,27 @@ function onRight() {
 }
 
 .hb-nav__brand {
-  font-size: 20px;
+  font-size: var(--hb-font-xl);
   font-weight: 700;
   color: var(--hb-text);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.02em;
   flex-shrink: 0;
 }
 
 .hb-nav__slogan {
-  font-size: 10px;
-  color: var(--hb-primary);
+  font-size: var(--hb-font-xs);
+  color: var(--hb-primary-dark);
   margin-left: 6px;
   padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(239, 98, 125, 0.1);
+  border-radius: var(--hb-radius-sm);
+  background: var(--hb-primary-soft);
   font-weight: 600;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.04em;
   flex-shrink: 0;
 }
 
 .hb-nav__title {
-  font-size: 17px;
+  font-size: var(--hb-font-lg);
   font-weight: 600;
   color: var(--hb-text);
 }
@@ -138,7 +140,7 @@ function onRight() {
 }
 
 .hb-nav__right-text {
-  font-size: 13px;
+  font-size: var(--hb-font-base);
   color: var(--hb-primary-dark);
   font-weight: 500;
   padding: 6px 4px;

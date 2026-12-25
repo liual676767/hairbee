@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
 type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'gold' | 'danger'
 type Size = 'lg' | 'md' | 'sm'
 
@@ -19,11 +17,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: 'click', event: any): void }>()
 
-const iconColor = computed(() => {
-  if (props.variant === 'primary' || props.variant === 'danger') return '#FFFFFF'
-  if (props.variant === 'gold') return '#6B4300'
-  return '#C84262'
-})
+/** 图标颜色跟随按钮文字色（currentColor 兼容小程序内联样式不解析 var() 的情况） */
+const iconColor = 'currentColor'
 
 function onTap(event: any) {
   if (props.disabled || props.loading) return
@@ -47,6 +42,7 @@ function onTap(event: any) {
 </template>
 
 <style lang="scss" scoped>
+/* 契约 §1.2：primary 纯色 #EF627D（渐变只留给 Hero，单屏一个主角） */
 .hb-btn {
   display: inline-flex;
   flex-direction: row;
@@ -60,7 +56,9 @@ function onTap(event: any) {
   line-height: 1;
   border: none;
   margin: 0;
-  transition: transform 150ms ease, opacity 150ms ease, background 150ms ease;
+  transition: transform var(--hb-motion-fast) var(--hb-motion-ease), opacity var(--hb-motion-fast) var(--hb-motion-ease),
+    background var(--hb-motion-fast) var(--hb-motion-ease);
+  min-height: 44px; /* 触控红线（DESIGN_BASELINE §5.1） */
 }
 
 .hb-btn::after {
@@ -74,59 +72,66 @@ function onTap(event: any) {
 
 .hb-btn--lg {
   height: 50px;
-  font-size: 16px;
+  min-height: 50px;
+  font-size: var(--hb-font-lg);
 }
 
 .hb-btn--md {
   height: 42px;
-  font-size: 14px;
+  min-height: 42px;
+  font-size: var(--hb-font-base);
 }
 
 .hb-btn--sm {
   height: 34px;
-  font-size: 13px;
+  min-height: 34px;
+  font-size: var(--hb-font-sm);
   padding: 0 14px;
 }
 
 .hb-btn--primary {
-  background: linear-gradient(135deg, #ef627d 0%, #c84262 100%);
-  color: #ffffff;
+  background: var(--hb-primary);
+  color: var(--hb-surface);
+  border: none;
 }
 
 .hb-btn--secondary {
-  background: #ffffff;
+  background: var(--hb-surface);
   color: var(--hb-primary-dark);
-  border: 1px solid rgba(239, 98, 125, 0.45);
+  border: 1px solid var(--hb-primary);
 }
 
 .hb-btn--soft {
-  background: rgba(239, 98, 125, 0.1);
+  background: var(--hb-primary-soft);
   color: var(--hb-primary-dark);
+  border: none;
 }
 
 .hb-btn--ghost {
-  background: #ffffff;
+  background: transparent;
   color: var(--hb-text-2);
   border: 1px solid var(--hb-line);
 }
 
 .hb-btn--gold {
-  background: linear-gradient(135deg, #fdecc8 0%, #f7d58a 100%);
-  color: #6b4300;
+  background: var(--hb-accent-soft);
+  color: var(--hb-warning-ink);
+  border: none;
 }
 
 .hb-btn--danger {
-  background: #c93d4f;
-  color: #ffffff;
+  background: var(--hb-danger);
+  color: var(--hb-surface);
+  border: none;
 }
 
 .hb-btn--disabled {
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .hb-btn:active {
-  transform: scale(0.985);
-  opacity: 0.92;
+  transform: scale(0.98);
+  opacity: 0.9;
 }
 
 .hb-btn__text {
@@ -141,7 +146,7 @@ function onTap(event: any) {
   height: 15px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.45);
-  border-top-color: #ffffff;
+  border-top-color: var(--hb-surface);
   animation: hbSpin 0.8s linear infinite;
 }
 
@@ -153,6 +158,16 @@ function onTap(event: any) {
   border-top-color: var(--hb-primary-dark);
 }
 
+.hb-btn--gold .hb-btn__spinner {
+  border-color: rgba(243, 184, 75, 0.35);
+  border-top-color: var(--hb-warning-ink);
+}
+
+.hb-btn--ghost .hb-btn__spinner {
+  border-color: var(--hb-line);
+  border-top-color: var(--hb-text-2);
+}
+
 @keyframes hbSpin {
   to {
     transform: rotate(360deg);
@@ -160,6 +175,13 @@ function onTap(event: any) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hb-btn {
+    transition: none;
+  }
+  .hb-btn:active {
+    transform: none;
+    opacity: 1;
+  }
   .hb-btn__spinner {
     animation-duration: 1.6s;
   }

@@ -28,19 +28,17 @@ function onTap(key: TabKey) {
         @click="onTap(tab.key)"
       >
         <template v-if="tab.key === 'detect'">
-          <view class="hb-tabbar__scan" :class="{ 'hb-tabbar__scan--active': active === 'detect' }">
-            <uni-icons type="scan" size="26" color="#FFFFFF" />
+          <view class="hb-tabbar__scan">
+            <uni-icons type="scan" size="26" color="currentColor" />
           </view>
           <text class="hb-tabbar__label hb-tabbar__label--center" :class="{ 'hb-tabbar__label--active': active === 'detect' }">
             {{ tab.label }}
           </text>
         </template>
         <template v-else>
-          <uni-icons
-            :type="tab.icon"
-            size="22"
-            :color="active === tab.key ? '#C84262' : '#8D837C'"
-          />
+          <view class="hb-tabbar__icon" :class="{ 'hb-tabbar__icon--active': active === tab.key }">
+            <uni-icons :type="tab.icon" size="22" color="currentColor" />
+          </view>
           <text class="hb-tabbar__label" :class="{ 'hb-tabbar__label--active': active === tab.key }">
             {{ tab.label }}
           </text>
@@ -58,13 +56,13 @@ function onTap(key: TabKey) {
   bottom: 0;
   width: 100%;
   z-index: 60;
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--hb-surface);
   border-top: 1px solid var(--hb-line);
-  box-shadow: 0 -2px 16px rgba(41, 36, 33, 0.05);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .hb-tabbar__inner {
-  height: 62px;
+  height: var(--hb-tabbar-height);
   display: flex;
   flex-direction: row;
   align-items: flex-end;
@@ -80,7 +78,7 @@ function onTap(key: TabKey) {
   justify-content: center;
   gap: 2px;
   position: relative;
-  transition: transform 150ms ease;
+  transition: transform var(--hb-motion-fast) var(--hb-motion-ease);
 }
 
 .hb-tabbar__item:active {
@@ -90,28 +88,38 @@ function onTap(key: TabKey) {
 .hb-tabbar__item--center {
   justify-content: flex-end;
   padding-bottom: 2px;
+  padding-top: 24px;
 }
 
+/* 契约 §1.8：纯色 #EF627D + shadow-float，去掉两层渐变与 3px 白边 */
 .hb-tabbar__scan {
   position: absolute;
   top: -18px;
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ef627d 0%, #c84262 100%);
+  background: var(--hb-primary);
+  color: var(--hb-surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(239, 98, 125, 0.32);
-  border: 3px solid #fff9f5;
+  box-shadow: var(--hb-shadow-float);
 }
 
-.hb-tabbar__scan--active {
-  background: linear-gradient(135deg, #c84262 0%, #a83350 100%);
+.hb-tabbar__icon {
+  color: var(--hb-text-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--hb-motion-fast) var(--hb-motion-ease);
+}
+
+.hb-tabbar__icon--active {
+  color: var(--hb-primary-dark);
 }
 
 .hb-tabbar__label {
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   line-height: 1.2;
   color: var(--hb-text-3);
 }
@@ -125,12 +133,17 @@ function onTap(key: TabKey) {
   margin-top: 0;
 }
 
-.hb-tabbar__item--center {
-  padding-top: 24px;
-}
-
 .hb-tabbar__safe {
   height: env(safe-area-inset-bottom);
-  background: #fff;
+  background: var(--hb-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-tabbar__item {
+    transition: none;
+  }
+  .hb-tabbar__item:active {
+    transform: none;
+  }
 }
 </style>
