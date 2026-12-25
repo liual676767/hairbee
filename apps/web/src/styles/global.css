@@ -59,7 +59,10 @@
 
   --ease: var(--hb-motion-ease);
   --pad-x: 20px;
-  --tabbar-space: calc(92px + env(safe-area-inset-bottom, 0px));
+  /* TabBar 实测：padding 8px + 图标 20px + 标签 11px×1.2 + 间距 + 底部 7px ≈ 76px，
+     中间凸起圆钮向上溢出约 14px → 约 90px。原值 92px 只余 2px 余量，内容块自带
+     margin 就会被压住（profile 页「常用工具」实测被遮挡）。取 124px 留 30px 呼吸空间。 */
+  --tabbar-space: calc(124px + env(safe-area-inset-bottom, 0px));
 }
 
 * {
