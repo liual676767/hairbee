@@ -1,0 +1,81 @@
+[
+  {
+    "width": 320,
+    "sw": 320,
+    "vw": 320,
+    "sh": 2419,
+    "bad": [],
+    "overlap": [
+      "scrollY=0 tabbarTop=781"
+    ],
+    "texts": {
+      "buttons": [],
+      "title": [
+        "懂你的发质，选对每一次洗护。"
+      ],
+      "heading": [
+        "晚上好，看看今天的养护计划吧。"
+      ],
+      "hasErrorBlock": false
+    },
+    "errors": [
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED",
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED",
+      "[console] Failed to load resource: the server responded with a status of 404 (File not found)"
+    ]
+  },
+  {
+    "width": 390,
+    "sw": 390,
+    "vw": 390,
+    "sh": 2361,
+    "bad": [],
+    "overlap": [
+      "scrollY=0 tabbarTop=781"
+    ],
+    "texts": {
+      "buttons": [],
+      "title": [
+        "懂你的发质，选对每一次洗护。"
+      ],
+      "heading": [
+        "晚上好，看看今天的养护计划吧。"
+      ],
+      "hasErrorBlock": false
+    },
+    "errors": [
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED",
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "width": 430,
+    "sw": 430,
+    "vw": 430,
+    "sh": 2344,
+    "bad": [],
+    "overlap": [
+      "scrollY=0 tabbarTop=781"
+    ],
+    "texts": {
+      "buttons": [],
+      "title": [
+        "懂你的发质，选对每一次洗护。"
+      ],
+      "heading": [
+        "晚上好，看看今天的养护计划吧。"
+      ],
+      "hasErrorBlock": false
+    },
+    "errors": [
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED",
+      "[console] Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5301' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[console] Failed to load resource: net::ERR_FAILED"
+    ]
+  }
+]
