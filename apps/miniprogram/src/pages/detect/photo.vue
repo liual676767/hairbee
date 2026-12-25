@@ -5,8 +5,10 @@ import { useRoute, useRouter } from "@/router";
 
 import PageHeader from "@/components/PageHeader.vue";
 import SheetModal from "@/components/SheetModal.vue";
-import { setPhoto, store } from "@/store";
+import { isRemoteMode } from "@/services";
+import { clearPhotos, setPhoto, store } from "@/store";
 import { toast } from "@/composables/useToast";
+import type { PhotoMeta } from "@/types";
 
 const router = useRouter();
 
@@ -14,8 +16,19 @@ const consent = ref(false);
 const shake = ref(false);
 const privacyOpen = ref(false);
 
+/** remote 模式下需要 2 个角度：头顶/发缝 + 前额发际线 */
+const activeView = ref<"top" | "hairline">("top");
+
 const photo = computed(() => store.photo);
 const hasPhoto = computed(() => Boolean(photo.value));
+const shots = computed(() => store.photos);
+const viewPhoto = (view: "top" | "hairline") => shots.value.find((item) => (item.viewType ?? "top") === view) ?? null;
+const remoteReady = computed(
+  () => Boolean(viewPhoto("top")) && Boolean(viewPhoto("hairline")) && [viewPhoto("top"), viewPhoto("hairline")].every((item) => item && !item.isSample),
+);
+const remoteFilled = computed(() => shots.value.filter((item) => !item.isSample).length);
+const framePhoto = computed<PhotoMeta | null>(() => (isRemoteMode ? viewPhoto(activeView.value) : photo.value));
+const frameFilled = computed(() => Boolean(framePhoto.value));
 
 const triggerCamera = () => choosePhoto(["camera"]);
 const triggerGallery = () => choosePhoto(["album"]);
@@ -30,27 +43,26 @@ const choosePhoto = (sourceType: string[]) => {
       if (!file) return;
       const sizeKB = Math.round(file.size / 1024);
       const ext = file.tempFilePath.split(".").pop()?.toLowerCase() || "jpg";
+      const viewType = isRemoteMode ? activeView.value : "top";
+      const base: PhotoMeta = {
+        name: `photo-${viewType}.${ext}`,
+        dataUrl: "",
+        isSample: false,
+        quality: sizeKB > 120 ? "good" : "fair",
+        qualityLabel: sizeKB > 120 ? "图像清晰 · 可用于辅助分析" : "图片偏小 · 将结合问卷综合判断",
+        sizeKB,
+        tempFilePath: file.tempFilePath,
+        viewType,
+      };
       try {
         const data = uni.getFileSystemManager().readFileSync(file.tempFilePath, "base64");
-        setPhoto({
-          name: `photo.${ext}`,
-          dataUrl: `data:image/${ext === "png" ? "png" : "jpeg"};base64,${data}`,
-          isSample: false,
-          quality: sizeKB > 120 ? "good" : "fair",
-          qualityLabel: sizeKB > 120 ? "图像清晰 · 可用于辅助分析" : "图片偏小 · 将结合问卷综合判断",
-          sizeKB,
-        });
-        toast("照片已载入，仅保存在本机内存", "success");
+        setPhoto({ ...base, dataUrl: `data:image/${ext === "png" ? "png" : "jpeg"};base64,${data}` });
       } catch {
-        setPhoto({
-          name: "photo.jpg",
-          dataUrl: file.tempFilePath,
-          isSample: false,
-          quality: "good",
-          qualityLabel: "图像清晰 · 可用于辅助分析",
-          sizeKB,
-        });
-        toast("照片已载入，仅保存在本机内存", "success");
+        setPhoto({ ...base, dataUrl: file.tempFilePath });
+      }
+      toast(viewType === "top" ? "头顶发缝照已载入" : "发际线照已载入", "success");
+      if (isRemoteMode && viewType === "top" && !viewPhoto("hairline")) {
+        activeView.value = "hairline";
       }
     },
     fail: () => {},
@@ -58,6 +70,10 @@ const choosePhoto = (sourceType: string[]) => {
 };
 
 const useSample = () => {
+  if (isRemoteMode) {
+    toast("远端分析需要真实照片（示例图无法通过服务端质检），请拍照或从相册选择", "warn", 2800);
+    return;
+  }
   setPhoto({
     name: "sample-scalp.png",
     dataUrl: "",
@@ -70,11 +86,32 @@ const useSample = () => {
 };
 
 const removePhoto = () => {
+  if (isRemoteMode) {
+    const target = activeView.value;
+    setPhoto(null);
+    store.photos = store.photos.filter((item) => (item.viewType ?? "top") !== target);
+    toast("已移除该角度照片，可重新拍摄或从相册选择");
+    return;
+  }
   setPhoto(null);
   toast("已移除照片，可重新拍摄或从相册选择");
 };
 
 const next = () => {
+  if (isRemoteMode) {
+    if (!remoteReady.value) {
+      toast("远端检测需要「头顶发缝」和「前额发际线」各 1 张真实照片", "warn", 2800);
+      return;
+    }
+    if (!consent.value) {
+      shake.value = true;
+      setTimeout(() => (shake.value = false), 500);
+      toast("请先勾选照片使用说明", "warn");
+      return;
+    }
+    router.push("/detect/quiz");
+    return;
+  }
   if (!hasPhoto.value) {
     toast("请先拍照 / 选择照片，或跳过照片仅做问卷", "warn");
     return;
@@ -89,15 +126,14 @@ const next = () => {
 };
 
 const skip = () => {
-  setPhoto(null);
+  if (isRemoteMode) {
+    // 远端模式不清空已拍照片，仅提示必须上传
+    toast("远端分析必须上传照片（至少 2 张），跳过照片仅适用于 mock 演示", "warn", 2800);
+    return;
+  }
+  clearPhotos();
   router.push("/detect/quiz?from=skip");
 };
-
-const guideTips = [
-  { icon: "sun", title: "光线", text: "自然光或明亮室内光，避免逆光与顶光阴影。" },
-  { icon: "user-round", title: "角度", text: "低头 45°，露出头顶分缝与发根 3–5cm。" },
-  { icon: "wind", title: "状态", text: "洗后 12 小时左右，不喷造型产品、不戴帽子。" },
-];
 </script>
 
 <template>
@@ -115,14 +151,34 @@ const guideTips = [
     <view class="photo-intro page-pad">
       <text class="eyebrow">Let your scalp speak</text>
       <view class="display">让头皮，先说话。</view>
-      <view>一张清晰的头顶分缝照，能帮小蜜多读懂一部分头皮信号。不拍也没关系，问卷同样可以生成报告。</view>
+      <view>{{ isRemoteMode ? "远端分析需要「头顶发缝」与「前额发际线」各 1 张照片，服务端会做本地技术质检；照片仅用于本次分析。" : "一张清晰的头顶分缝照，能帮小蜜多读懂一部分头皮信号。不拍也没关系，问卷同样可以生成报告。" }}</view>
     </view>
 
     <!-- 取景框 -->
     <view class="page-pad">
-      <view class="frame" :class="{ 'frame--filled': hasPhoto, 'frame--sample': photo?.isSample }">
-        <template v-if="photo && !photo.isSample">
-          <image class="frame__img" :src="photo.dataUrl" mode="aspectFill" />
+      <!-- 远端模式：两个角度切换（服务端要求 top + hairline 各 1 张） -->
+      <view v-if="isRemoteMode" class="photo-views">
+        <view
+          class="photo-view"
+          :class="{ 'is-active': activeView === 'top', 'is-done': Boolean(viewPhoto('top')) }"
+          @tap="activeView = 'top'"
+        >
+          <text>① 头顶发缝</text>
+          <text>{{ viewPhoto("top") ? (viewPhoto("top")?.isSample ? "示例不可用" : "已拍摄") : "待拍摄" }}</text>
+        </view>
+        <view
+          class="photo-view"
+          :class="{ 'is-active': activeView === 'hairline', 'is-done': Boolean(viewPhoto('hairline')) }"
+          @tap="activeView = 'hairline'"
+        >
+          <text>② 前额发际线</text>
+          <text>{{ viewPhoto("hairline") ? (viewPhoto("hairline")?.isSample ? "示例不可用" : "已拍摄") : "待拍摄" }}</text>
+        </view>
+      </view>
+
+      <view class="frame" :class="{ 'frame--filled': frameFilled, 'frame--sample': framePhoto?.isSample }">
+        <template v-if="framePhoto && !framePhoto.isSample">
+          <image class="frame__img" :src="framePhoto.dataUrl" mode="aspectFill" />
         </template>
         <template v-else>
           <!-- 头皮分缝示意插画（空状态 / 示例照片共用） -->
@@ -133,18 +189,18 @@ const guideTips = [
             <text class="corner corner--tr"></text>
             <text class="corner corner--bl"></text>
             <text class="corner corner--br"></text>
-            <text v-if="!hasPhoto" class="frame__hint">
+            <text v-if="!frameFilled" class="frame__hint">
               <HbIcon name="sparkles" :size="13"   />
-              将分缝对准取景框中央
+              {{ isRemoteMode && activeView === "hairline" ? "低头 45°，露出前额发际线" : "将分缝对准取景框中央" }}
             </text>
             <text v-else class="frame__hint frame__hint--ok">示例照片 · 仅供演示流程</text>
           </view>
         </template>
 
-        <view v-if="hasPhoto" class="frame__scan"></view>
+        <view v-if="frameFilled" class="frame__scan"></view>
 
-        <view v-if="hasPhoto && photo" class="frame__meta">
-          <text class="frame__quality"><HbIcon name="check" :size="11" color="sage" /> {{ photo.qualityLabel }}</text>
+        <view v-if="frameFilled && framePhoto" class="frame__meta">
+          <text class="frame__quality"><HbIcon name="check" :size="11" color="sage" /> {{ framePhoto.qualityLabel }}</text>
           <view class="frame__remove" @tap="removePhoto">重选</view>
         </view>
       </view>
@@ -168,7 +224,7 @@ const guideTips = [
     <view class="photo-actions page-pad">
       <view class="btn btn--dark photo-actions__main" @tap="triggerCamera">
         <HbIcon name="camera" :size="18" color="cream" />
-        {{ hasPhoto ? "重新拍照" : "拍照" }}
+        {{ (isRemoteMode ? frameFilled : hasPhoto) ? "重新拍照" : isRemoteMode ? `拍摄${activeView === "top" ? "头顶发缝" : "前额发际线"}` : "拍照" }}
       </view>
       <view class="btn btn--ghost" @tap="triggerGallery">
         <HbIcon name="image-icon" :size="17"   />
@@ -177,12 +233,14 @@ const guideTips = [
     </view>
 
     <view class="photo-secondary page-pad">
-      <view class="photo-textbtn" @tap="useSample">
+      <view v-if="!isRemoteMode" class="photo-textbtn" @tap="useSample">
         <HbIcon name="sparkles" :size="13"   />
         使用示例照片体验
       </view>
+      <text v-else class="photo-remote-note">已拍摄 {{ remoteFilled }} / 2 个角度</text>
       <text></text>
-      <view class="photo-textbtn photo-textbtn--skip" @tap="skip">跳过照片，仅做问卷</view>
+      <view v-if="!isRemoteMode" class="photo-textbtn photo-textbtn--skip" @tap="skip">跳过照片，仅做问卷</view>
+      <text v-else class="photo-textbtn photo-textbtn--skip is-disabled">远端模式不支持跳过照片</text>
     </view>
 
     <!-- 下一步 -->
@@ -721,5 +779,50 @@ const guideTips = [
   line-height: 1.72;
   color: var(--ink-3);
 }
+
+.photo-views {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.photo-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.photo-view text:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.photo-view.is-done {
+  border-color: rgba(95, 138, 107, 0.45);
+  background: var(--sage-soft);
+}
+
+.photo-view.is-active {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 1px rgba(217, 87, 107, 0.18);
+}
+
+.photo-remote-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.photo-textbtn.is-disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
 </style>
 

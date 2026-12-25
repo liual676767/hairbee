@@ -4,7 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "@/router";
 
 import BeeAvatar from "@/components/BeeAvatar.vue";
-import { api } from "@/services";
+import { api, isRemoteMode, RemoteAnalysisError } from "@/services";
+import type { AnalysisProgressEvent } from "@/services/types";
 import { store } from "@/store";
 import type { DiagnosisAnswers, ImageQuality } from "@/types";
 
@@ -13,6 +14,11 @@ const progress = ref(0);
 const stepIndex = ref(0);
 const tipIndex = ref(0);
 const finished = ref(false);
+const failed = ref(false);
+const failureTitle = ref("");
+const failureText = ref("");
+const missingServices = ref<string[]>([]);
+const remoteStage = ref("");
 let alive = true;
 let raf = 0;
 let tipTimer = 0;
@@ -60,12 +66,98 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 const buildAnswers = (): DiagnosisAnswers => ({ ...store.quizDraft });
 
-const run = async () => {
-  const answers = buildAnswers();
-  const photo = store.photo;
-  const hasPhoto = Boolean(photo);
-  const photoQuality: ImageQuality = hasPhoto ? (photo?.quality ?? "fair") : "questionnaire_only";
+/** 服务端状态 → 本地动画刻度（只用于展示节奏，不作为结果依据） */
+const STEP_BY_STATE: Record<string, number> = {
+  draft: 0,
+  photos_ready: 0,
+  ready: 0,
+  blocked_config: 0,
+  queued: 1,
+  planning: 1,
+  vision_analysis: 1,
+  profile_building: 2,
+  recommending: 2,
+  content_generating: 3,
+  completed: 4,
+  completed_degraded: 4,
+};
 
+const syncFromSnapshot = (snapshot: any) => {
+  if (!snapshot) return;
+  const state = String(snapshot.state ?? "");
+  remoteStage.value = String(snapshot.state_label ?? state);
+  const mappedStep = STEP_BY_STATE[state];
+  if (mappedStep !== undefined && mappedStep > stepIndex.value && !finished.value) {
+    stepIndex.value = Math.min(mappedStep, steps.length - 1);
+  }
+  const serverPercent = Number(snapshot.progress?.percent);
+  if (Number.isFinite(serverPercent) && serverPercent > progress.value && !finished.value) {
+    progress.value = Math.max(progress.value, serverPercent);
+  }
+};
+
+const failWith = (title: string, message: string, services: string[] = []) => {
+  failed.value = true;
+  finished.value = false;
+  failureTitle.value = title;
+  failureText.value = message;
+  missingServices.value = services;
+};
+
+const runRemote = async (answers: DiagnosisAnswers, hasPhoto: boolean, photoQuality: ImageQuality) => {
+  const photos = store.photos
+    .filter((item) => !item.isSample && (item.tempFilePath || item.dataUrl))
+    .map((item) => ({
+      viewType: item.viewType ?? ("top" as const),
+      filePath: item.tempFilePath,
+      dataUrl: item.dataUrl,
+      name: item.name,
+    }));
+  if (photos.length === 0) {
+    failWith("缺少照片", "远端分析需要至少 2 张真实照片（头顶发缝 + 前额发际线），请返回重新拍摄。");
+    return;
+  }
+  stepIndex.value = 1;
+  try {
+    const report = await api.submitAnalysis({
+      answers,
+      hasPhoto,
+      photoQuality,
+      photos,
+      onProgress: (event: AnalysisProgressEvent) => {
+        syncFromSnapshot(event.snapshot);
+        if (event.stage === "photos" && event.photoTotal) {
+          remoteStage.value = `上传照片 ${Math.min((event.photoIndex ?? 0) + 1, event.photoTotal)} / ${event.photoTotal}`;
+        } else if (event.stage === "questionnaire") {
+          remoteStage.value = "提交问卷";
+        } else if (event.stage === "start") {
+          remoteStage.value = "启动多智能体分析";
+        }
+      },
+    });
+    if (!alive) return;
+    await tween(100, 420);
+    stepIndex.value = 4;
+    finished.value = true;
+    await wait(680);
+    if (alive) router.replace({ path: "/report", query: { fresh: "1", id: report.id } });
+  } catch (err) {
+    if (!alive) return;
+    if (err instanceof RemoteAnalysisError) {
+      const title =
+        err.state === "blocked_config"
+          ? "分析未开始：AI 模型服务待接入"
+          : err.code === "ANALYSIS_TIMEOUT"
+            ? "分析仍未完成"
+            : "分析未完成";
+      failWith(title, err.message, err.missingServices);
+      return;
+    }
+    failWith("分析失败", err instanceof Error ? err.message : "远端分析失败，请稍后重试");
+  }
+};
+
+const runMock = async (answers: DiagnosisAnswers, hasPhoto: boolean, photoQuality: ImageQuality) => {
   await tween(22, 560);
   if (!alive) return;
   stepIndex.value = 1;
@@ -87,6 +179,31 @@ const run = async () => {
   if (alive) router.replace({ path: "/report", query: { fresh: "1" } });
 };
 
+const run = async () => {
+  const answers = buildAnswers();
+  const photo = store.photo;
+  const hasPhoto = Boolean(photo);
+  const photoQuality: ImageQuality = hasPhoto ? (photo?.quality ?? "fair") : "questionnaire_only";
+  if (isRemoteMode) {
+    await runRemote(answers, hasPhoto, photoQuality);
+    return;
+  }
+  await runMock(answers, hasPhoto, photoQuality);
+};
+
+const retry = () => {
+  failed.value = false;
+  failureText.value = "";
+  failureTitle.value = "";
+  missingServices.value = [];
+  progress.value = 0;
+  stepIndex.value = 0;
+  finished.value = false;
+  run();
+};
+
+const goBack = () => router.replace("/detect/photo");
+
 onMounted(() => {
   tipTimer = setInterval(() => {
     tipIndex.value = (tipIndex.value + 1) % tips.length;
@@ -98,6 +215,19 @@ onBeforeUnmount(() => {
   alive = false;
   clearTimeout(raf);
   clearInterval(tipTimer);
+});
+
+const headline = computed(() => {
+  if (failed.value) return failureTitle.value || "这次分析没有完成";
+  if (finished.value) return "你的专属报告，已经写好。";
+  return "小蜜正在读你的头皮信号…";
+});
+
+const subline = computed(() => {
+  if (failed.value) return "以下是服务端返回的原始状态，未做任何修饰";
+  if (finished.value) return "综合状态、五项信号、成分方向与优选产品都已整理完毕。";
+  if (isRemoteMode && remoteStage.value) return `服务端状态：${remoteStage.value}`;
+  return stepCopy.value.desc;
 });
 </script>
 
@@ -114,26 +244,34 @@ onBeforeUnmount(() => {
         <image class="analyzing__comb" src="/static/icons/decor-comb-rose.png" mode="aspectFit" />
         <view class="analyzing__ring" :style="ringStyle">
           <view class="analyzing__ring-inner">
-            <text class="analyzing__label">{{ finished ? "分析完成" : "分析中" }}</text>
+            <text class="analyzing__label">{{ failed ? "未完成" : finished ? "分析完成" : "分析中" }}</text>
             <view class="analyzing__num">
               <text class="num">{{ percent }}</text><text>%</text>
             </view>
-            <text class="analyzing__sub">{{ finished ? "报告已生成" : "请稍候片刻" }}</text>
+            <text class="analyzing__sub">{{ failed ? "查看原始状态" : finished ? "报告已生成" : "请稍候片刻" }}</text>
           </view>
         </view>
-        <view class="analyzing__bee" :class="{ 'is-done': finished }">
+        <view class="analyzing__bee" :class="{ 'is-done': finished, 'is-failed': failed }">
           <BeeAvatar :size="52" ring />
         </view>
       </view>
 
       <view class="analyzing__copy">
-        <text class="eyebrow">{{ finished ? "All set" : "Reading your scalp" }}</text>
-        <view class="display">{{ finished ? "你的专属报告，已经写好。" : "小蜜正在读你的头皮信号…" }}</view>
-        <view>{{ finished ? "综合状态、五项信号、成分方向与优选产品都已整理完毕。" : stepCopy.desc }}</view>
+        <text class="eyebrow">{{ failed ? "Not completed" : finished ? "All set" : "Reading your scalp" }}</text>
+        <view class="display">{{ headline }}</view>
+        <view>{{ subline }}</view>
+        <view v-if="failed" class="analyzing__error">
+          <text class="analyzing__error-raw">{{ failureText }}</text>
+          <text v-if="missingServices.length" class="analyzing__error-raw">缺失服务：{{ missingServices.join("、") }}</text>
+          <view class="analyzing__error-actions">
+            <view class="btn btn--ghost btn--sm" @tap="retry">重新检查</view>
+            <view class="btn btn--primary btn--sm" @tap="goBack">返回拍照</view>
+          </view>
+        </view>
       </view>
 
       <!-- 步骤清单 -->
-      <view class="analyzing__steps">
+      <view v-if="!failed" class="analyzing__steps">
         <view
           v-for="(item, index) in steps"
           :key="item.title"
@@ -155,7 +293,7 @@ onBeforeUnmount(() => {
       </view>
 
       <!-- 小贴士 -->
-      <view class="analyzing__tip">
+      <view v-if="!failed" class="analyzing__tip">
         <HbIcon name="sparkles" :size="14"   />
         
           <view :key="tipIndex">{{ tips[tipIndex] }}</view>
@@ -165,7 +303,7 @@ onBeforeUnmount(() => {
 
     <view class="analyzing__foot">
       <HbIcon name="shield-check" :size="13"   />
-      <text>报告由 AI 辅助生成，仅供日常护理参考，不构成医疗诊断</text>
+      <text>{{ isRemoteMode ? "远端分析由服务端多智能体执行；报告仅供日常护理参考，不构成医疗诊断" : "报告由 AI 辅助生成，仅供日常护理参考，不构成医疗诊断" }}</text>
     </view>
   </view>
 </template>
@@ -509,6 +647,38 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+
+
+.analyzing__error {
+  margin: 14px auto 0;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 244, 235, 0.9);
+  border: 1px solid rgba(217, 87, 107, 0.22);
+}
+
+.analyzing__error-raw {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  word-break: break-all;
+}
+
+.analyzing__error-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.analyzing__bee.is-failed {
+  animation: none;
+  filter: grayscale(0.35);
+}
 
 </style>
 
