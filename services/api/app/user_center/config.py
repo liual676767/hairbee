@@ -33,7 +33,10 @@ class UCConfig:
 
 
 def _build_config() -> UCConfig:
-    env = os.getenv("UC_ENV", "development").strip().lower() or "development"
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+    env = os.getenv("UC_ENV", app_env or "development").strip().lower() or "development"
+    if app_env in {"production", "prod"} and env not in {"production", "prod"}:
+        raise RuntimeError("APP_ENV 为生产环境时 UC_ENV 也必须为生产环境")
     secret = os.getenv("UC_JWT_SECRET", "").strip() or DEFAULT_DEV_JWT_SECRET
     if env in {"production", "prod"} and (
         secret == DEFAULT_DEV_JWT_SECRET or len(secret) < 32 or secret.startswith("change-me")

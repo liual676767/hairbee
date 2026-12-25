@@ -949,6 +949,24 @@ def test_overview_numbers_react_to_each_business_change(ctx: Ctx):
     assert updated["stats"]["invited_count"] == 1 and updated["stats"]["unread_notifications"] == 2
 
 
+def test_seed_with_only_primary_password(tmp_path, monkeypatch):
+    monkeypatch.setenv(seed_service.DEMO_PASSWORD_ENV, PWD)
+    monkeypatch.delenv(seed_service.SECOND_PASSWORD_ENV, raising=False)
+    db = UCDatabase(f"sqlite:///{(tmp_path / 'primary_seed_test.db').as_posix()}")
+    db.init_schema()
+    try:
+        with db.session() as session:
+            result = seed_service.seed_all(session, with_demo=True, today=TODAY)
+            assert result["seeded"] is True
+            assert result["demo_user_id"]
+            assert result["second_user_id"] is None
+            assert session.scalar(select(func.count()).select_from(UCUser)) == 1
+            repeated = seed_service.seed_all(session, with_demo=True, today=TODAY)
+            assert repeated["seeded"] is False
+    finally:
+        db.dispose()
+
+
 def test_seed_is_idempotent_and_demo_data_consistent(ctx: Ctx):
     with ctx.db.session() as s:
         before = {
@@ -995,6 +1013,22 @@ def test_postgres_migration_sql_is_idempotent_non_destructive_and_uc_only():
         if "REFERENCES " in line:
             target = line.split("REFERENCES ", 1)[1].strip().split("(", 1)[0].strip()
             assert target.startswith("UC_"), f"跨模块外键依赖：{target}"
+
+
+def test_user_center_inherits_production_environment(monkeypatch):
+    from app.user_center.config import _build_config
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("UC_ENV", raising=False)
+    monkeypatch.delenv("UC_JWT_SECRET", raising=False)
+    with pytest.raises(RuntimeError, match="UC_JWT_SECRET"):
+        _build_config()
+    monkeypatch.setenv("UC_JWT_SECRET", secrets.token_urlsafe(48))
+    cfg = _build_config()
+    assert cfg.is_production and not cfg.expose_dev_code and not cfg.seed_demo
+    monkeypatch.setenv("UC_ENV", "development")
+    with pytest.raises(RuntimeError, match="UC_ENV"):
+        _build_config()
 
 
 def test_production_config_rejects_default_or_short_jwt_secret(monkeypatch):

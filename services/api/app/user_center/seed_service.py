@@ -554,7 +554,7 @@ def seed_demo_data(session: Session, today: date | None = None) -> dict[str, Any
             created_at=now - timedelta(days=10),
         )
     session.commit()
-    return {"seeded": True, "demo_user_id": demo.id, "second_user_id": second.id}
+    return {"seeded": True, "demo_user_id": demo.id, "second_user_id": second.id if second is not None else None}
 
 
 def seed_all(session: Session, with_demo: bool = True, today: date | None = None) -> dict[str, Any]:
