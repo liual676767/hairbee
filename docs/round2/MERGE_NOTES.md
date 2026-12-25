@@ -272,7 +272,11 @@ pg_namespace WHERE nspname LIKE 'kb_round2_%'` 返回空）。
 - 合并对象：`feature/F-qg`（`MERGE_HEAD` = `167502c`）
 - 合并前置：HEAD = `b121a2b`（D、B、A、C、G 均已合入）
 - 合并方式：`git merge --no-commit --no-ff feature/F-qg` + 目录隔离 + 单个合并提交
-- 合并提交见 `git log -1`（message：`merge: Agent F 质量审计（契约守护测试独立到 round2_contract/，避免与 A 的 conftest 导入模式冲突）`）
+- **合并提交：`1c0e7af`**（`git log -1 --format='%H %P'` = `1c0e7af…`，parents = `b121a2b…` + `167502c…`，
+  即 `--no-ff` 的真合并提交）
+- 提交 message 实际落盘为 `feat(integration): 统一入口挂载 AI 顾问端点`（与任务书要求的
+  `merge: Agent F 质量审计（…）` 不一致）。原因是该提交由外部主控侧并发创建（见 F.2.1），非本人创建。
+  提交树内容与本节描述的目录隔离方案**逐字节一致**（已用 `git show 1c0e7af:<path>` 与工作区逐一比对），仅 message 不同。
 
 ## F.1 核心冲突：两种 conftest 导入方式互斥
 
@@ -320,7 +324,30 @@ services/api/tests/round2_contract/   ← F（有 __init__.py，27 用例，自�
 `tests/ai/conftest.py` 的既有约定一致，不改变任何断言语义。除此之外 F 的夹具与用例逻辑逐字未改
 （仅 `__init__.py` 与 `test_contracts.py` 的模块 docstring 追加了「为何迁到 round2_contract/」的归档说明）。
 
+### F.2.1 并发写入（必须记录）
+
+在本人完成第 1~5 步、`git add -A services/api/tests/` 之后、执行 `git commit` 之前，
+集成分支被外部（主控侧）以**同一个 merge 状态**提交为 `1c0e7af`（时间 15:23:17），
+导致 `MERGE_HEAD` 消失、索引清空，本地只剩 MERGE_NOTES 的未提交修改。
+
+核实结论（逐项已用 git 命令验证）：
+
+- `1c0e7af` 的 parents = `b121a2b` + `167502c`，是真合并提交；
+- 其树中 `tests/round2/` 只有 A+D+B 的 5 个文件（无 `__init__.py`、无 `test_contracts.py`），
+  `tests/round2_contract/` 有 F 的 3 个文件（438 / 13103 / 21224 字节，与工作区完全一致）；
+- `round2/conftest.py` 在 `1c0e7af` 与 `b121a2b` 之间 **零差异**（已恢复为 A+D+B 合并版）；
+- `_assert_safe_test_db` 与迁移说明 docstring 均在提交树内。
+- 额外内容：该提交**另外修改了 `services/api/app/main.py`（+8 行）**，在 SPA catch-all 之前
+  `register_advisor(app)`，即落地了 §6 遗留项 2（生产入口挂载顾问路由）。这部分**不是本人所做**，
+  也不属于任务书「不要改 app/**」的范围，但它是外部主控侧的裁决，本人未回退。
+
+因此本人**没有**再创建第二个提交；仅在当前工作区更新本 MERGE_NOTES 并单独提交文档。
+若主控要求提交 message 严格为指定文本，可对 `1c0e7af` 做 `git commit --amend`（不改树），
+但该分支可能已被他人引用，建议由主控决定，本人不擅自改写历史。
+
 ## F.3 实测结果（真实输出）
+
+> 以下为**最终 HEAD = `1c0e7af`** 上的实测，两次独立调用，与验收标准的两条命令一一对应。
 
 ### A+D+B（`tests/round2`，无 `__init__.py`）
 
@@ -331,10 +358,10 @@ $ TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/ha
   D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2 -q
 
 ................................................                         [100%]
-48 passed, 1 warning in 15.69s
+48 passed, 1 warning in 17.01s
 ```
 
-迁移后重复跑仍为 `48 passed`（14.41s），与合并前完全一致，**A/D/B 零回归**。
+迁移前后、`1c0e7af` 前后均重复跑过，恒为 `48 passed`（13~17s），**A/D/B 零回归**。
 
 ### F（`tests/round2_contract`，有 `__init__.py`）
 
@@ -343,40 +370,39 @@ $ TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/ha
   TEST_REDIS_URL="redis://127.0.0.1:56379/2" \
   D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/round2_contract -q
 
-...............s..ss..s....                                              [100%]
-23 passed, 4 skipped, 1 warning in 26.73s
+...............s......s....                                              [100%]
+25 passed, 2 skipped, 1 warning in 21.86s
 ```
 
-F 原基线是 21 passed + 6 skipped（27 项），**合并后 23 passed + 4 skipped（仍 27 项）**：
-两个原先 skip 的用例因 A 的端点已合入而转为真实通过——`test_home_overview_contract`、
-`test_questionnaire_contract`（单独 `-k` 复跑均 PASSED）。没有新增 skip、没有删除用例。
+**演进链（总用例数恒为 27，无删除、无新增 skip）**：
 
-剩余 4 个 skip 的原文原因（`-rs`）：
+| 阶段 | 结果 | 说明 |
+|---|---|---|
+| F 分支基线（worktree F，A/B/D 未合并） | 21 passed + 6 skipped | F 自己的记录 |
+| 隔离到 `round2_contract/` 后（HEAD=`b121a2b`） | 23 passed + 4 skipped | A 的 `home/overview`、`questionnaire` 转 pass；advisor 2 项仍 skip（`app/main.py` 未挂载） |
+| 最终 HEAD=`1c0e7af`（`app/main.py` 已挂载 advisor） | **25 passed + 2 skipped** | advisor 2 项转 pass（已 `-k advisor` 单独复验：均 PASSED） |
+
+剩余 2 个 skip 的原文原因（`-rs`）：
 
 ```
 SKIPPED [1] tests\round2_contract\test_contracts.py:192: 已知行为：请求体校验先于鉴权（F_REPORT P3-2 备案）
-SKIPPED [2] tests\round2_contract\conftest.py:270: /api/v1/advisor/messages 尚未在本 worktree 合并（由 Agent B 交付），跳过契约断言
 SKIPPED [1] tests\round2_contract\test_contracts.py:317: 知识库尚未导入/发布（独立测试库无 reco_kb 数据），来源标注契约待有数据后补验
 ```
 
-逐条说明（均已核查，不是测试缺陷）：
+逐条说明（均已核查，不是测试缺陷、也不是本次合并引入）：
 
-1. **advisor 2 项 skip 是真实状态，不是误判**：`app/integration/advisor_router.py` 已合入且实现完备
-   （B 版，`prefix="/api/v1/advisor"`，GET/POST `/messages`），但**生产入口 `app/main.py` 从未调用
-   `register(app)`**——全仓库只有 `tests/round2/conftest.py` 的 `app` fixture 手工挂载它。
-   F 的 `app` fixture 走 `create_app()`，因此路由确实不在 `app.routes` 里，`require_route` 正确 skip。
-   这与 §6 遗留项 2 是同一个问题（生产入口未挂载顾问路由）；主控若要 F 的 advisor 契约生效，
-   需要先在 `app/main.py` 挂载，**本轮按「不改 app/**」保持原状**。
-2. **knowledge_search 1 项 skip**：F 用独立库，reco_kb 未导入，`RECO_ENGINE_NOT_READY` → 按 F 的设计 skip。
-3. **feedback P3-2 1 项 skip**：F 自带的「记录性断言」，当前实现确实 422 先于 401，属 F_REPORT 已备案行为，
-   非本次合并引入。
+1. **feedback P3-2**：F 自带的「记录性断言」。当前实现确实 422 先于 401（F_REPORT 已备案为 P3-2），
+   用例按设计 skip 并保留证据，不视为安全缺陷。
+2. **knowledge_search**：F 用独立库，reco_kb 未导入 → `RECO_ENGINE_NOT_READY` → 按 F 设计 skip。
+   这是「无数据」而非「契约破损」；在已发布知识库的库上跑会转为真实断言。
 
 ### Redis 与库名
 
-- F 的 conftest 默认 Redis 是 `/6`，集成环境用 `/2`：**用 `TEST_REDIS_URL` 环境变量覆盖，未改 F 源码**（其读取顺序就是 env 优先）。
+- F 的 conftest 默认 Redis 是 `/6`，集成环境用 `/2`：**用 `TEST_REDIS_URL` 环境变量覆盖，未改 F 源码**（其读取顺序就是 env 优先，`os.environ.get("TEST_REDIS_URL", ".../6")`）。
 - 库不需要预先创建：F 的 `_ensure_database()` 会连 `postgres` 库 `CREATE DATABASE`（幂等）+ `CREATE EXTENSION vector`，
   再用 `scripts/integration_init_db.py` 建表。实测首次运行自动创建 `hairbee_int_round2_contract_test` 成功。
-- 未执行 `DROP DATABASE`（F 设计如此；会话只清表），与冻结文档一致。
+- `_assert_safe_test_db` 已生效：库名不带 `_test` 后缀会直接 `RuntimeError` 拒绝运行（含 `TRUNCATE` 之前）。
+- 未执行 `DROP DATABASE`（F 设计如此，只清表），与冻结文档「禁止 DROP DATABASE」一致。
 
 ## F.4 本次改动的文件
 
@@ -389,26 +415,36 @@ SKIPPED [1] tests\round2_contract\test_contracts.py:317: 知识库尚未导入/�
 | `services/api/tests/round2/test_contracts.py` | 删除（迁至 `round2_contract/`） |
 | `services/api/tests/round2/conftest.py` | 恢复为 HEAD（`b121a2b`）的 A+D+B 合并版 |
 | `docs/round2/{F_REPORT,PROGRESS}.md`、`docs/verification/round2/{security-review,test-runs}.md` | 原样合入（F 的交付文档） |
+| `services/api/app/main.py` | **+8 行，非本人改动**（外部主控侧在 `1c0e7af` 中挂载 advisor 路由，见 F.2.1） |
 | `docs/round2/MERGE_NOTES.md` | 本节追加 |
 
-未改动：`app/**` 生产代码、`tests/round2/` 的 `kb_seed.py` / `test_advisor.py` / `test_kb_unified.py` / `test_web_overview.py`。
+未改动（本人）：`app/**` 生产代码、`tests/round2/` 的 `kb_seed.py` / `test_advisor.py` /
+`test_kb_unified.py` / `test_web_overview.py`。`app/main.py` 的 8 行挂在外部提交里，本人未回退也未追加。
 
 ## F.5 遗留问题
 
-1. **两套必须分两次 pytest 调用运行（重要）**。
-   `pytest tests/round2 tests/round2_contract` 在同一次调用里会失败 2 项：
+1. **两套必须分两次 pytest 调用运行（重要，且是仓库既有约定）**。
+   `pytest tests/round2 tests/round2_contract` 在同一次调用里稳定失败 2 项：
    `test_advisor.py::test_valid_bearer_uses_real_foundation_token_and_users_table`
-   （`assert -2 > 86000`，用户表被两套夹具反复重建/截断）与
+   （`assert -2 > 86000`）与
    `test_web_overview.py::test_overview_reflects_checkin_report_and_recommendations`
-   （`商品数据库尚未发布任何版本`）。根因不是测试内容，而是**仓库既有设计**：
-   每个目录的 conftest 都在导入期写 `os.environ["DATABASE_URL"]`，后导入者覆盖先导入者，
-   而 `app.main` 只在首次导入时读环境——同一个 Python 进程只能有一套库。
-   `tests/foundation` 与 `tests/round2` 同理（`foundation/conftest.py` 也写 `DATABASE_URL`），
-   所以仓库从来就不支持 `pytest tests` 一把梭，主控也是分目录跑。**运行契约：一个目录一次调用。**
-2. **`/api/v1/advisor/messages` 生产入口仍未挂载**（同 §6 遗留项 2）。F 的 2 项 advisor 契约被 skip 的直接原因。
-   若主控在 `app/main.py` 加 `register(app)`，这两项会自动转为真实断言（届时注意 B 的限流会把匿名 POST 计入 10/min）。
+   （`商品数据库尚未发布任何版本，无法生成推荐`）。
+   根因不是测试内容，而是**每个目录的 conftest 都在导入期写 `os.environ["DATABASE_URL"]`**，
+   后导入者覆盖先导入者，而 `app.main` 只在首次导入时读环境 —— 同一个 Python 进程只能有一套库；
+   `round2/conftest.py` 还会在会话开始时 `DROP SCHEMA public CASCADE` 重建并重新发布商品集，
+   把 `round2_contract` 已建的表/数据冲掉。`tests/foundation/conftest.py` 同样写 `DATABASE_URL`，
+   因此仓库从来就不支持 `pytest tests` 一把梭，主控也是分目录跑。
+   **运行契约：一个目录一次 pytest 调用。**（本次实测：合并调用 71 passed / 2 failed / 2 skipped，
+   单独调用各自全绿，证明隔离方案本身有效。）
+2. **`/api/v1/advisor/messages` 生产入口挂载已由外部主控侧在 `1c0e7af` 完成**（`app/main.py` +8 行），
+   因此 F 的 2 项 advisor 契约**已转为真实通过**。原 §6 遗留项 2 就此关闭（由主控落地，非本人）。
+   注意副作用：挂载后匿名 POST 顾问会计入限流 `10/min/IP`，若与其他套件共用 Redis DB 需留意键竞争
+   （`tests/round2/conftest.py` 的 autouse `reset_redis` 已清 `hairbee:rl:*` + `hairbee:advisor:*`）。
 3. **`tests/round2/` 仍无 `__init__.py`，且现在有更强的理由保持**：一旦有人补上，A 的 5 个用例立即 ImportError；
    而 F 的 27 个用例在 `round2_contract/` 内需要 `__init__.py`。两个目录的包属性必须**相反**，这是本次隔离方案的前提。
 4. F 的 `docs/verification/round2/test-runs.md` 里记录的仍是在 `tests/round2/` 下跑的原始路径/数字（21+6），
-   作为 F 交付时的历史证据原样保留；合并后的现行路径与数字（23+4）以本节为准。
-5. 未运行 `tests/foundation` / `tests/ai` / `tests/recommendation` / `phase8_e2e`（按任务书，主控统一跑）。
+   作为 F 交付时的历史证据原样保留；合并后的现行路径与数字（25+2）以 F.3 为准。
+5. **提交 message 与任务书不一致**：实际为 `feat(integration): 统一入口挂载 AI 顾问端点`，
+   而非任务书要求的 `merge: Agent F 质量审计（…）`。树内容完全正确，仅 message 偏差（见 F.2.1）。
+   未擅自 `--amend`（改写他人可能已引用的历史风险更高）。
+6. 未运行 `tests/foundation` / `tests/ai` / `tests/recommendation` / `phase8_e2e`（按任务书，主控统一跑）。
