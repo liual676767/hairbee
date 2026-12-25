@@ -236,6 +236,7 @@ class _RedisBridge:
 
 
 def _bridge(request: Request) -> _RedisBridge | None:
+    """Redis 桥：复用第三阶段 ``Runtime.cache``（顾问端点仅在 AI 模块启用时挂载）。"""
     runtime = getattr(request.app.state, "runtime", None)
     cache = getattr(runtime, "cache", None) if runtime is not None else None
     client = getattr(cache, "client", None) if cache is not None else None
