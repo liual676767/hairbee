@@ -309,22 +309,25 @@ function retryDemo() {
   position: relative;
   overflow: hidden;
   border-radius: var(--hb-radius-lg);
-  padding: 22px 16px 18px;
+  padding: 20px 16px 18px;
   background: var(--hb-gradient-warm);
   border: 1px solid var(--hb-line);
-  /* 高度由内容决定，不撑满视口。
-     曾用 min-height: calc(100vh - 180px) 让 Hero 吃满一屏，但 180px 未算准
-     「导航 + 演示横幅 + tabbar + safe-area」，Hero 实际溢到折线位置，把四宫格
-     推到固定 TabBar 之下（390×844 实测 8 个可点元素被覆盖）。
-     改为自然高度后，首屏仍只含品牌区 / 主标题 / 主次按钮 / 品牌图。 */
+  /* 高度由内容决定，不撑到折线。旧写法 min-height:calc(100vh - 180px) +
+     space-between 会把 Hero 拉到 tabbar 上沿（390×844 实测 Hero 底 773、
+     tabbar 顶 781），紧随其后的 4 宫格落在 789–875，整行被固定 tabbar
+     （781–844）盖住；320×844 下还会在标题/蜜蜂/按钮之间各撑出约 113px 空白。
+     首屏「只含品牌区/主标题/主次按钮/品牌图」由内容自然满足，无需撑高。 */
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
 }
 
 .hero__stage {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
   min-width: 0;
 }
@@ -363,15 +366,15 @@ function retryDemo() {
 .hero__figure {
   flex: 0 0 auto;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .hero__bee {
-  width: 168px;
-  height: 168px;
+  width: 240px;
+  height: 240px;
 }
 
 .hero__actions {
@@ -379,8 +382,7 @@ function retryDemo() {
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
-  padding-top: 16px;
-  margin-top: auto;
+  padding-top: 20px;
 }
 
 .hero__meta {
