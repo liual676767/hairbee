@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   ArrowRight,
@@ -10,7 +10,6 @@ import {
   MessageCircle,
   Share2,
   ShieldCheck,
-  ShoppingBag,
   Sparkles,
   Star,
   TriangleAlert,
@@ -19,6 +18,7 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import SectionHead from "@/components/SectionHead.vue";
+import SheetModal from "@/components/SheetModal.vue";
 import { api } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
@@ -29,23 +29,55 @@ const router = useRouter();
 const detail = ref<ProductDetailResult | null>(null);
 const loading = ref(true);
 const error = ref("");
+const purchaseOpen = ref(false);
 
 const product = computed(() => detail.value?.product ?? null);
 const favorite = computed(() => (product.value ? store.favorites.includes(product.value.id) : false));
 
+/** 需求标签文案沿用既有页面映射，不引入新的商品数据 */
+const tagLabels: Record<string, string> = {
+  oil_control: "控油净澈",
+  sensitive_care: "舒缓敏感",
+  anti_dandruff: "净屑调理",
+  repair_damaged: "修护强韧",
+  volume_balance: "蓬松轻盈",
+};
+const tagLabel = (tag: string) => tagLabels[tag] ?? tag;
+
+/** 防止快速切换商品时旧请求覆盖新结果 */
+let requestToken = 0;
+let alive = true;
 const load = async () => {
+  const id = String(route.params.id);
+  const token = ++requestToken;
   loading.value = true;
   error.value = "";
   try {
-    detail.value = await api.getProduct(String(route.params.id));
+    const result = await api.getProduct(id);
+    if (token !== requestToken || !alive) return;
+    detail.value = result;
   } catch (err) {
+    if (token !== requestToken || !alive) return;
+    detail.value = null;
     error.value = err instanceof Error ? err.message : "商品加载失败";
   } finally {
-    loading.value = false;
+    if (token === requestToken && alive) loading.value = false;
   }
 };
 
 onMounted(load);
+onBeforeUnmount(() => {
+  alive = false;
+});
+// 同一路由只换参数（相关商品跳转）时，若组件被复用必须重新拉取；
+// 当前 App.vue 用 fullPath 作 key 会重建组件，这里是兜底，避免将来去掉 key 后内容不更新。
+watch(
+  () => route.params.id,
+  (next) => {
+    if (!next || String(next) === product.value?.id) return;
+    void load();
+  },
+);
 
 const toggleFavorite = async () => {
   if (!product.value) return;
@@ -63,12 +95,17 @@ const share = async () => {
   }
 };
 
-const buy = () => {
+/**
+ * 购买入口：演示商品没有购买链接，也没有购买口令。
+ * 这里只打开一段如实说明，不复制任何内容、不跳转外部渠道，避免伪造成功反馈。
+ */
+const openPurchaseNotice = () => {
   if (!product.value) return;
-  toast(`已复制「${product.value.shortName}」购买口令，前往官方旗舰店`, "success", 2600);
+  purchaseOpen.value = true;
 };
 
 const goAdvisor = () => router.push("/advisor");
+const goIngredients = () => router.push("/ingredients");
 const openRelated = (id: string) => router.push(`/product/${id}`);
 </script>
 
@@ -107,10 +144,11 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
         </div>
       </section>
 
-      <!-- 标题与价格 -->
+      <!-- 品牌、名称与价格 -->
       <section class="detail-intro page-pad">
         <div class="detail-brandrow">
-          <span class="detail-brand">{{ product.brandEn }}</span>
+          <span class="detail-brand">{{ product.brand }}</span>
+          <span class="detail-branden">{{ product.brandEn }}</span>
           <span class="detail-series">{{ product.series }}</span>
         </div>
         <h1 class="detail-name display">{{ product.name }}</h1>
@@ -133,9 +171,14 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
             {{ favorite ? "已收藏" : "收藏" }}
           </button>
         </div>
+        <p class="detail-demo">
+          <Info :size="13" :stroke-width="2.1" />
+          演示数据 · 品牌与价格为虚构，无购买链接
+        </p>
         <div class="detail-tags">
-          <span v-for="tag in product.tags" :key="tag" class="tag tag--rose">{{ tag.replace("oil_control", "控油净澈").replace("sensitive_care", "舒缓敏感").replace("anti_dandruff", "净屑调理").replace("repair_damaged", "修护强韧").replace("volume_balance", "蓬松轻盈") }}</span>
-          <span v-if="product.commercial" class="tag tag--line">含合作推广</span>
+          <span class="detail-tags__label">适用发质</span>
+          <span v-for="tag in product.tags" :key="tag" class="tag tag--rose">{{ tagLabel(tag) }}</span>
+          <span v-if="product.commercial" class="tag tag--line">含合作推广（演示）</span>
         </div>
       </section>
 
@@ -158,22 +201,57 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
           <div class="matchcard__bar">
             <i :style="{ width: `${detail.fitScore}%` }"></i>
           </div>
-          <ul class="matchcard__reasons">
+          <div v-if="detail.matchedIngredients.length" class="matchcard__hits">
+            <span class="matchcard__hits-label">命中成分</span>
+            <span v-for="item in detail.matchedIngredients" :key="item.name" class="matchcard__hit">{{ item.name }}</span>
+          </div>
+          <ul v-if="detail.reasons.length" class="matchcard__reasons">
             <li v-for="(reason, index) in detail.reasons" :key="reason">
               <span class="num">0{{ index + 1 }}</span>
               <p>{{ reason }}</p>
             </li>
           </ul>
+          <p v-else class="matchcard__empty">这份推荐暂时没有更多匹配说明，完成一次发质检测后会更具体。</p>
           <div class="matchcard__foot">
-            <span>匹配分来自你的最新报告与问卷，不含广告加价。</span>
+            <span>匹配分来自你的最新报告与问卷；本页商品为演示数据，排序不受商业因素影响。</span>
             <button type="button" @click="goAdvisor">还有疑问 <ArrowRight :size="13" :stroke-width="2.1" /></button>
           </div>
         </div>
       </section>
 
+      <!-- 规格与信息 -->
+      <section class="page-pad detail-block">
+        <SectionHead eyebrow="Details" title="规格与信息" />
+        <dl class="spec">
+          <div class="spec__row">
+            <dt>品牌</dt>
+            <dd>{{ product.brand }} · {{ product.brandEn }}</dd>
+          </div>
+          <div class="spec__row">
+            <dt>系列</dt>
+            <dd>{{ product.series }}</dd>
+          </div>
+          <div class="spec__row">
+            <dt>规格</dt>
+            <dd>{{ product.capacity }}</dd>
+          </div>
+          <div class="spec__row">
+            <dt>演示定价</dt>
+            <dd class="num">
+              ¥{{ product.price }}
+              <span v-if="product.originalPrice" class="spec__original">划线价 ¥{{ product.originalPrice }}</span>
+            </dd>
+          </div>
+          <div class="spec__row">
+            <dt>演示编号</dt>
+            <dd class="num">{{ product.id }}</dd>
+          </div>
+        </dl>
+      </section>
+
       <!-- 配方表 -->
       <section class="page-pad detail-block">
-        <SectionHead eyebrow="Formula" title="这瓶里有什么" sub="只列出与你护理相关的关键成分，完整成分表以包装为准。" />
+        <SectionHead eyebrow="Formula" title="配方里有什么" sub="成分与作用均来自演示数据集，仅用于展示推荐逻辑，不代表真实产品标签。" />
         <div class="formula">
           <div v-for="(item, index) in product.ingredients" :key="item.name" class="formula__row">
             <span class="formula__idx num">0{{ index + 1 }}</span>
@@ -187,9 +265,14 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
             <span class="formula__mark"><Check :size="13" :stroke-width="2.4" /></span>
           </div>
         </div>
+      </section>
+
+      <!-- 注意事项 -->
+      <section class="page-pad detail-block">
+        <SectionHead eyebrow="Caution" title="注意事项" />
         <div class="caution">
           <TriangleAlert :size="16" :stroke-width="2" />
-          <p><b>小蜜提醒：</b>{{ product.caution }}</p>
+          <p>{{ product.caution }}</p>
         </div>
       </section>
 
@@ -199,18 +282,15 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
         <ol class="ritual">
           <li v-for="(step, index) in product.usage" :key="step">
             <span class="ritual__num num">{{ String(index + 1).padStart(2, "0") }}</span>
-            <div>
-              <b>{{ ["预洗与乳化", "头皮清洁", "发尾护理"][index] ?? "日常护理" }}</b>
-              <p>{{ step }}</p>
-            </div>
+            <p>{{ step }}</p>
           </li>
         </ol>
       </section>
 
-      <!-- 真实反馈 -->
+      <!-- 评价 -->
       <section class="detail-block detail-block--flush">
         <div class="page-pad">
-          <SectionHead eyebrow="Reviews" title="用过的人怎么说" sub="来自已完成发质检测用户的真实使用反馈（节选）" />
+          <SectionHead eyebrow="Reviews" title="示例评价" sub="以下内容来自演示数据集，不是真实用户反馈。" />
         </div>
         <div class="reviews scroll-x">
           <article v-for="review in product.reviews" :key="review.id" class="review">
@@ -233,7 +313,14 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
       <section v-if="detail.related.length" class="page-pad detail-block">
         <SectionHead eyebrow="You may also like" title="同货架的其它选择" />
         <div class="related">
-          <button v-for="item in detail.related" :key="item.id" type="button" class="related__item" @click="openRelated(item.id)">
+          <button
+            v-for="item in detail.related"
+            :key="item.id"
+            type="button"
+            class="related__item"
+            :data-id="item.id"
+            @click="openRelated(item.id)"
+          >
             <div class="related__visual"><ProductVisual :product="item" variant="mini" /></div>
             <div class="related__main">
               <span>{{ item.brand }}</span>
@@ -249,10 +336,12 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
       <section class="page-pad detail-block">
         <div class="disclosure">
           <ShieldCheck :size="15" :stroke-width="1.9" />
-          <p>
-            {{ product.commercial ? "本页含合作推广链接，购买后小蜜可能获得佣金；匹配分与排序仅由你的发质报告决定，不受佣金影响。" : "本页为商品信息展示，未包含合作推广链接；匹配分与排序仅由你的发质报告决定。" }}
-            价格与库存请以官方渠道为准。
-          </p>
+          <div>
+            <p>
+              本页商品来自发小蜜合成演示数据集：品牌、名称、价格、成分与评价均为虚构，不是真实在售商品，也不构成购买建议。页面未接入任何购买链接，不会产生佣金。
+            </p>
+            <p v-if="product.commercial">「含合作推广（演示）」仅用于展示标识样式，不代表真实商业合作。</p>
+          </div>
         </div>
       </section>
 
@@ -266,12 +355,45 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
         <button type="button" class="buybar__ask" aria-label="问小蜜" @click="goAdvisor">
           <MessageCircle :size="19" :stroke-width="1.9" />
         </button>
-        <button type="button" class="btn btn--primary buybar__cta" @click="buy">
-          <ShoppingBag :size="16" :stroke-width="2.1" />
-          去官方旗舰店
-          <span class="num">¥{{ product.price }}</span>
+        <button type="button" class="btn btn--primary buybar__cta" @click="openPurchaseNotice">
+          <Info :size="16" :stroke-width="2.1" />
+          了解购买说明
         </button>
       </div>
+
+      <!-- 购买说明弹层：只说明演示态，不复制、不跳转、不承诺购买 -->
+      <SheetModal v-model="purchaseOpen" title="演示商品说明" sub="关于这款商品能不能买">
+        <div class="purchase-sheet">
+          <div class="purchase-sheet__goods">
+            <div class="purchase-sheet__visual"><ProductVisual :product="product" variant="mini" /></div>
+            <div class="purchase-sheet__meta">
+              <span>{{ product.brand }} · {{ product.series }}</span>
+              <b>{{ product.name }}</b>
+              <em class="num">¥{{ product.price }} · {{ product.capacity }}</em>
+            </div>
+          </div>
+          <p>
+            这款商品来自发小蜜合成演示数据集：品牌、名称、价格与功效均为虚构，不是真实在售商品。
+          </p>
+          <p>
+            当前页面没有购买链接，也不会生成购买口令，无法下单或跳转到官方旗舰店。
+          </p>
+          <p class="purchase-sheet__hint">
+            接入真实商品后才会提供购买入口；在那之前，可以参考成分速查或问小蜜了解护理方向。
+          </p>
+          <div class="purchase-sheet__links">
+            <button type="button" class="text-link" @click="purchaseOpen = false; goIngredients()">
+              去成分速查 <ArrowRight :size="13" :stroke-width="2.1" />
+            </button>
+            <button type="button" class="text-link" @click="purchaseOpen = false; goAdvisor()">
+              问小蜜 <ArrowRight :size="13" :stroke-width="2.1" />
+            </button>
+          </div>
+        </div>
+        <template #footer>
+          <button type="button" class="btn btn--primary btn--block" @click="purchaseOpen = false">知道了</button>
+        </template>
+      </SheetModal>
     </template>
   </div>
 </template>
@@ -382,12 +504,25 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
 .detail-brandrow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--honey-deep);
   text-transform: uppercase;
+}
+
+.detail-brand {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.detail-branden {
+  padding-left: 8px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--honey-deep);
+  opacity: 0.82;
 }
 
 .detail-series {
@@ -479,11 +614,38 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   background: var(--rose-soft);
 }
 
+.detail-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--honey-soft);
+  border: 1px solid rgba(197, 140, 48, 0.18);
+  color: var(--honey-deep);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.detail-demo svg {
+  flex-shrink: 0;
+}
+
 .detail-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 12px;
+}
+
+.detail-tags__label {
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  margin-right: 1px;
 }
 
 .detail-block {
@@ -563,6 +725,30 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   background: linear-gradient(90deg, #e56a72, #f4c166);
 }
 
+.matchcard__hits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.matchcard__hits-label {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 240, 222, 0.56);
+}
+
+.matchcard__hit {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 244, 228, 0.1);
+  border: 1px solid rgba(246, 201, 109, 0.22);
+  color: #f6d9a8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .matchcard__reasons {
   display: flex;
   flex-direction: column;
@@ -591,6 +777,13 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   color: rgba(255, 242, 228, 0.9);
 }
 
+.matchcard__empty {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(255, 242, 228, 0.72);
+}
+
 .matchcard__foot {
   display: flex;
   align-items: center;
@@ -616,6 +809,51 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   font-weight: 600;
   color: #f6c96d;
   white-space: nowrap;
+}
+
+/* 规格 */
+.spec {
+  margin: 0;
+  padding: 4px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-1);
+}
+
+.spec__row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+}
+
+.spec__row + .spec__row {
+  border-top: 1px solid var(--line);
+}
+
+.spec__row dt {
+  flex-shrink: 0;
+  width: 62px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.spec__row dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.spec__original {
+  margin-left: 8px;
+  font-size: 10.5px;
+  color: var(--faint);
+  text-decoration: line-through;
 }
 
 /* 配方表 */
@@ -697,9 +935,8 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 10px;
-  padding: 11px 13px;
-  border-radius: 16px;
+  padding: 13px 14px;
+  border-radius: 18px;
   background: var(--honey-soft);
   border: 1px solid rgba(197, 140, 48, 0.18);
   color: #6f4a15;
@@ -712,17 +949,15 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
 }
 
 .caution p {
-  font-size: 11.5px;
-  line-height: 1.65;
-}
-
-.caution b {
-  font-weight: 700;
+  font-size: 11.8px;
+  line-height: 1.7;
 }
 
 /* 使用仪式 */
 .ritual {
+  margin: 0;
   padding: 4px 16px 6px;
+  list-style: none;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -750,20 +985,12 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   letter-spacing: 0.02em;
 }
 
-.ritual b {
-  display: block;
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.4;
-}
-
 .ritual p {
-  margin-top: 3px;
-  font-size: 11.8px;
-  line-height: 1.65;
-  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  font-size: 12.8px;
+  line-height: 1.7;
+  color: var(--ink-2);
 }
 
 /* 评价 */
@@ -929,8 +1156,88 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   line-height: 1.7;
 }
 
+.disclosure p + p {
+  margin-top: 5px;
+}
+
 .detail-spacer {
   height: 12px;
+}
+
+/* 购买说明弹层 */
+.purchase-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.purchase-sheet__goods {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.purchase-sheet__visual {
+  width: 58px;
+  height: 66px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.purchase-sheet__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.purchase-sheet__meta span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--honey-deep);
+}
+
+.purchase-sheet__meta b {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.purchase-sheet__meta em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.purchase-sheet p {
+  font-size: 12px;
+  line-height: 1.72;
+  color: var(--ink-2);
+}
+
+.purchase-sheet__hint {
+  color: var(--muted) !important;
+}
+
+.purchase-sheet__links {
+  display: flex;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.purchase-sheet__links .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 /* 底部操作条 */
@@ -976,11 +1283,5 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   padding: 0 16px;
   font-size: 13.5px;
   gap: 6px;
-}
-
-.buybar__cta span {
-  font-size: 15px;
-  font-weight: 700;
-  margin-left: 2px;
 }
 </style>

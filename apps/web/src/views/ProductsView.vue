@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowDownWideNarrow, ChevronRight, Search, X } from "lucide-vue-next";
+import { ArrowDownWideNarrow, ChevronRight, Info, Search, X } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import { api } from "@/services";
@@ -88,6 +88,10 @@ const clearFilters = () => {
       <p class="products-head__sub">
         按你的发质报告排序，而不是按广告出价。每一款都写清楚匹配理由与使用提醒，不合适就不推。
       </p>
+      <p class="products-demo">
+        <Info :size="13" :stroke-width="2.1" />
+        演示数据集：品牌、价格与功效均为虚构，无购买链接
+      </p>
 
       <label class="field products-search">
         <Search :size="17" :stroke-width="1.9" class="products-search__icon" />
@@ -151,7 +155,7 @@ const clearFilters = () => {
       </div>
 
       <div class="products-note">
-        <p>推荐按「发质匹配度」排序。标有“含合作推广”的商品不影响匹配分计算，购买前请以官方页面信息为准。</p>
+        <p>推荐按「发质匹配度」排序，匹配分只由你的发质报告决定。演示数据集没有购买链接，点击卡片可查看完整说明。</p>
       </div>
     </section>
   </div>
@@ -191,6 +195,25 @@ const clearFilters = () => {
   line-height: 1.72;
   color: var(--ink-3);
   text-wrap: pretty;
+}
+
+.products-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--honey-soft);
+  border: 1px solid rgba(197, 140, 48, 0.18);
+  color: var(--honey-deep);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.products-demo svg {
+  flex-shrink: 0;
 }
 
 .products-search {
