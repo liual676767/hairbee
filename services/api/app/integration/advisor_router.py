@@ -399,9 +399,14 @@ async def post_message(
 
 # --------------------------------------------------------------------------- mount
 def _is_catchall(route: Any) -> bool:
-    """识别前端 SPA 的 catch-all 路由（``/{full_path:path}``）。"""
+    """识别前端 SPA 的 catch-all 路由（``/{full_path:path}``，含子路径前缀挂载）。"""
     path = getattr(route, "path", "") or ""
     return "{full_path" in path or path in ("/{path:path}", "/{full_path:path}")
+
+
+def _is_root_catchall(route: Any) -> bool:
+    """只匹配根级 SPA catch-all（``/{full_path:path}``），不含 ``/user-center/...`` 前缀挂载。"""
+    return (getattr(route, "path", "") or "") in ("/{full_path:path}", "/{path:path}")
 
 
 def _already_mounted(app: Any) -> bool:
@@ -434,9 +439,12 @@ def register(app: Any) -> None:
         logger.warning("advisor_router 未产生任何路由，请检查 APIRouter 定义")
         return
     base_routes = list(app.router.routes[:before])
-    catchall_index = next((i for i, route in enumerate(base_routes) if _is_catchall(route)), None)
-    if catchall_index is not None:
-        app.router.routes = base_routes[:catchall_index] + added + base_routes[catchall_index:]
+    # 优先前移到根级 SPA catch-all 之前；没有根级 catch-all 时退回任意 catch-all 之前。
+    insert_at = next((i for i, route in enumerate(base_routes) if _is_root_catchall(route)), None)
+    if insert_at is None:
+        insert_at = next((i for i, route in enumerate(base_routes) if _is_catchall(route)), None)
+    if insert_at is not None:
+        app.router.routes = base_routes[:insert_at] + added + base_routes[insert_at:]
         logger.info("advisor_router 已挂载到 SPA catch-all 之前（避免 GET 被前端通配路由遮蔽）")
     else:
         app.router.routes = base_routes + added
