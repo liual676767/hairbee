@@ -5,6 +5,7 @@ import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbTag from '@/components/HbTag.vue'
+import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import { go, ROUTES } from '@/router/navigation'
@@ -44,55 +45,50 @@ function copyInvite() {
 
 <template>
   <HbPage title="邀请好友" :back="true">
-    <view class="invite-hero">
-      <image class="invite-hero__bee" src="/static/brand/bee-avatar.png" mode="aspectFit" />
-      <text class="invite-hero__title">邀请好友一起科学洗护</text>
-      <text class="invite-hero__desc">邀请奖励与分享机制默认关闭，当前仅展示邀请码与规则说明，不发放任何奖励。</text>
-      <view class="invite-code">
-        <text class="invite-code__label">我的邀请码</text>
-        <text class="invite-code__value">{{ inviteCode }}</text>
-        <HbButton variant="gold" size="sm" :block="false" @click="copyInvite">{{ userStore.isLoggedIn ? '复制邀请文案' : '登录后获取' }}</HbButton>
+    <HbModeBanner text="功能未启用 · 当前不发奖励、不生成邀请记录" />
+
+    <view class="iv-hero">
+      <image class="iv-hero__bee" src="/static/brand/bee-avatar.png" mode="aspectFit" />
+      <text class="iv-hero__title">邀请好友一起科学洗护</text>
+      <text class="iv-hero__desc">邀请奖励与分享机制默认关闭，当前仅展示邀请码与规则说明，不发放任何奖励。</text>
+
+      <view class="iv-code">
+        <view class="iv-code__main">
+          <text class="iv-code__label">我的邀请码</text>
+          <text class="iv-code__value">{{ inviteCode }}</text>
+        </view>
+        <HbButton variant="gold" size="sm" :block="false" @click="copyInvite">
+          {{ userStore.isLoggedIn ? '复制文案' : '登录后获取' }}
+        </HbButton>
       </view>
     </view>
 
     <view class="hb-mt-5">
-      <text class="hb-card-title">邀请规则</text>
-      <HbCard class="hb-mt-3" padding="14px 16px">
-        <view v-for="(rule, index) in rules" :key="index" class="rule-row">
-          <view class="rule-index">{{ index + 1 }}</view>
-          <text class="rule-text">{{ rule }}</text>
+      <text class="iv-title">邀请规则</text>
+      <view class="iv-rules">
+        <view v-for="(rule, index) in rules" :key="index" class="iv-rule">
+          <text class="iv-rule__num">{{ String(index + 1).padStart(2, '0') }}</text>
+          <text class="iv-rule__text">{{ rule }}</text>
         </view>
-      </HbCard>
+      </view>
     </view>
 
     <view class="hb-mt-5">
       <view class="hb-between">
-        <text class="hb-card-title">邀请记录</text>
-        <HbTag variant="gray">{{ appStore.isDemoMode ? '演示数据' : '真实状态' }}</HbTag>
+        <text class="iv-title">邀请记录</text>
+        <HbTag variant="gray">未启用</HbTag>
       </view>
-      <HbCard class="hb-mt-3" padding="16px">
-        <view v-if="appStore.isDemoMode" class="record-row">
-          <view class="hb-flex-1">
-            <text class="record-title">暂无邀请记录（演示数据）</text>
-            <text class="record-desc">邀请记录列表、状态与奖励发放将在邀请功能正式启用后展示。</text>
-          </view>
-          <HbTag variant="gray">未启用</HbTag>
-        </view>
-        <view v-else class="record-row">
-          <view class="hb-flex-1">
-            <text class="record-title">暂无邀请记录</text>
-            <text class="record-desc">邀请功能尚未启用，当前没有邀请记录。</text>
-          </view>
-          <HbTag variant="gray">未启用</HbTag>
-        </view>
-      </HbCard>
+      <view class="iv-record">
+        <text class="iv-record__title">暂无邀请记录</text>
+        <text class="iv-record__desc">邀请关系、奖励发放与状态变更需在功能启用后由服务端记录，当前不会展示虚构邀请。</text>
+      </view>
     </view>
 
     <view class="hb-notice hb-notice--muted hb-mt-4">
       小程序内分享给好友需使用平台分享能力并遵守平台规则；分享海报与邀请链接能力将在合规配置完成后启用。
     </view>
 
-    <view class="invite-links">
+    <view class="iv-links">
       <HbButton variant="ghost" size="md" @click="go(ROUTES.points)">我的蜜豆</HbButton>
       <HbButton variant="ghost" size="md" @click="go(ROUTES.settings)">返回设置</HbButton>
     </view>
@@ -100,115 +96,133 @@ function copyInvite() {
 </template>
 
 <style lang="scss" scoped>
-.invite-hero {
-  border-radius: 22px;
+.iv-hero {
+  border-radius: var(--hb-radius-lg);
   padding: 22px 16px 18px;
-  background: linear-gradient(150deg, #fff7e3 0%, #fdecc8 100%);
+  background: var(--hb-gradient-honey);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
 
-.invite-hero__bee {
-  width: 88px;
-  height: 88px;
+.iv-hero__bee {
+  width: 84px;
+  height: 84px;
 }
 
-.invite-hero__title {
+.iv-hero__title {
   margin-top: 8px;
-  font-size: 21px;
+  font-size: var(--hb-font-xl);
   font-weight: 700;
-  color: #5f3d00;
+  color: var(--hb-warning-ink);
 }
 
-.invite-hero__desc {
+.iv-hero__desc {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--hb-font-xs);
   line-height: 1.65;
-  color: #7c5206;
+  color: var(--hb-warning-ink);
 }
 
-.invite-code {
+.iv-code {
   margin-top: 16px;
   width: 100%;
   padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.75);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-.invite-code__label {
-  font-size: 11px;
-  color: #8a6a2c;
-  flex-shrink: 0;
-}
-
-.invite-code__value {
-  flex: 1;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #5f3d00;
-  text-align: left;
-}
-
-.rule-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 0;
-}
-
-.rule-index {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(243, 184, 75, 0.22);
-  color: #8a5a00;
-  font-size: 10px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.rule-text {
-  flex: 1;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--hb-text-2);
-}
-
-.record-row {
+  border-radius: var(--hb-radius-card);
+  background: rgba(255, 255, 255, 0.78);
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 10px;
 }
 
-.record-title {
-  display: block;
-  font-size: 14px;
+.iv-code__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.iv-code__label {
+  font-size: var(--hb-font-xs);
+  color: var(--hb-warning-ink);
+}
+
+.iv-code__value {
+  font-size: var(--hb-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--hb-text);
+}
+
+.iv-title {
+  font-size: var(--hb-font-lg);
   font-weight: 600;
   color: var(--hb-text);
 }
 
-.record-desc {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.55;
+.iv-rules {
+  margin-top: 10px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
+  padding: 4px 14px;
+}
+
+.iv-rule {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.iv-rule:last-child {
+  border-bottom: none;
+}
+
+.iv-rule__num {
+  font-size: var(--hb-font-xs);
+  font-weight: 700;
+  color: var(--hb-gold-ink);
+  line-height: 19px;
+  flex-shrink: 0;
+}
+
+.iv-rule__text {
+  flex: 1;
+  font-size: var(--hb-font-sm);
+  line-height: 1.65;
   color: var(--hb-text-2);
 }
 
-.invite-links {
+.iv-record {
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: var(--hb-radius-card);
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow-card);
+}
+
+.iv-record__title {
+  display: block;
+  font-size: var(--hb-font-base);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.iv-record__desc {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--hb-font-xs);
+  line-height: 1.6;
+  color: var(--hb-text-2);
+}
+
+.iv-links {
   margin-top: 18px;
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
+import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { go, goTab, ROUTES } from '@/router/navigation'
 import { ensureSessionForMode } from '@/utils/session'
@@ -17,6 +18,8 @@ onShow(() => {
   ensureSessionForMode()
 })
 
+const MILESTONES = [7, 14, 21]
+
 const days = computed(() => {
   const completed = demo.value?.care_plan.completed_days ?? 0
   const current = demo.value?.care_plan.current_day ?? 1
@@ -24,7 +27,8 @@ const days = computed(() => {
     const day = index + 1
     return {
       day,
-      state: day <= completed ? 'done' : day === current ? 'today' : 'todo'
+      state: day <= completed ? 'done' : day === current ? 'today' : 'todo',
+      milestone: MILESTONES.includes(day)
     }
   })
 })
@@ -33,39 +37,49 @@ const days = computed(() => {
 <template>
   <HbPage title="打卡日历" :back="true">
     <template v-if="appStore.isDemoMode && demo">
-      <view class="hb-notice hb-notice--info">
-        演示数据：以下日历为演示打卡状态，用于展示 21 天计划日历布局，非真实打卡记录。
-      </view>
+      <HbModeBanner text="演示数据 · 日历状态来自演示快照，非真实打卡记录" />
 
-      <view class="cal-legend">
-        <view class="hb-row hb-gap-2"><view class="cal-dot cal-dot--done" /><text class="hb-muted">已完成（演示）</text></view>
-        <view class="hb-row hb-gap-2"><view class="cal-dot cal-dot--today" /><text class="hb-muted">今天</text></view>
-        <view class="hb-row hb-gap-2"><view class="cal-dot cal-dot--todo" /><text class="hb-muted">待完成</text></view>
+      <!-- 图例：已打卡 / 今天 / 待完成 / 里程碑 -->
+      <view class="cl-legend">
+        <view class="cl-legend__item"><view class="cl-dot cl-dot--done" /><text class="cl-legend__text">已完成</text></view>
+        <view class="cl-legend__item"><view class="cl-dot cl-dot--today" /><text class="cl-legend__text">今天</text></view>
+        <view class="cl-legend__item"><view class="cl-dot cl-dot--todo" /><text class="cl-legend__text">待完成</text></view>
+        <view class="cl-legend__item"><view class="cl-dot cl-dot--milestone" /><text class="cl-legend__text">阶段奖励</text></view>
       </view>
 
       <HbCard class="hb-mt-4">
         <view class="hb-between">
-          <text class="hb-card-title">21 天养护日历</text>
+          <text class="cl-block-title">21 天养护日历</text>
           <HbTag variant="gold">演示数据</HbTag>
         </view>
-        <view class="cal-grid">
-          <view v-for="item in days" :key="item.day" class="cal-day" :class="`cal-day--${item.state}`">
-            <text class="cal-day__num">{{ item.day }}</text>
-            <text class="cal-day__label">{{ item.state === 'done' ? '已打卡' : item.state === 'today' ? '今天' : '待打卡' }}</text>
+        <view class="cl-grid">
+          <view v-for="item in days" :key="item.day" class="cl-day" :class="[`cl-day--${item.state}`, { 'cl-day--milestone': item.milestone }]">
+            <text v-if="item.milestone" class="cl-day__flag">{{ item.day }}</text>
+            <text class="cl-day__num">{{ item.day }}</text>
+            <text class="cl-day__label">{{ item.state === 'done' ? '已打卡' : item.state === 'today' ? '今天' : '待打卡' }}</text>
           </view>
         </view>
       </HbCard>
 
       <HbCard class="hb-mt-4" variant="warm">
-        <view class="cal-summary">
-          <view class="cal-summary__item"><text class="cal-summary__num">{{ demo.care_plan.streak_days }}</text><text class="cal-summary__label">连续打卡（演示）</text></view>
-          <view class="cal-summary__item"><text class="cal-summary__num">{{ demo.care_plan.completed_days }}</text><text class="cal-summary__label">累计完成（演示）</text></view>
-          <view class="cal-summary__item"><text class="cal-summary__num">{{ demo.care_plan.progress_percent }}%</text><text class="cal-summary__label">整体进度</text></view>
+        <view class="cl-summary">
+          <view class="cl-summary__item">
+            <text class="cl-summary__num">{{ demo.care_plan.streak_days }}</text>
+            <text class="cl-summary__label">连续打卡</text>
+          </view>
+          <view class="cl-summary__item">
+            <text class="cl-summary__num">{{ demo.care_plan.completed_days }}</text>
+            <text class="cl-summary__label">累计完成</text>
+          </view>
+          <view class="cl-summary__item">
+            <text class="cl-summary__num">{{ demo.care_plan.progress_percent }}%</text>
+            <text class="cl-summary__label">整体进度</text>
+          </view>
         </view>
-        <text class="hb-muted cal-stage">阶段奖励：第 7 天 +20、第 14 天 +40、第 21 天 +80 蜜豆（演示规则）。</text>
+        <text class="cl-stage">阶段奖励：第 7 天 +20、第 14 天 +40、第 21 天 +80 蜜豆（演示规则）。</text>
       </HbCard>
 
-      <view class="cal-actions">
+      <view class="cl-actions">
         <HbButton size="lg" @click="go(ROUTES.checkin)">去今日打卡</HbButton>
         <HbButton variant="ghost" size="md" @click="go(ROUTES.carePlan)">返回养护计划</HbButton>
         <HbButton variant="ghost" size="md" @click="goTab('report')">查看我的报告</HbButton>
@@ -76,7 +90,7 @@ const days = computed(() => {
       <HbCard class="hb-mt-3">
         <HbEmpty
           title="暂无打卡记录"
-          desc="加入 21 天养护计划并完成每日打卡后，这里会展示真实打卡日历、连续打卡天数与中断记录。"
+          desc="加入 21 天养护计划并完成每日打卡后，这里会展示真实打卡日历、连续打卡天数与里程碑。"
           action-text="去了解检测流程"
           @action="goTab('detect')"
         />
@@ -86,114 +100,161 @@ const days = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-.cal-legend {
+
+
+.cl-legend {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 14px;
+  gap: 12px;
+  margin-top: 12px;
   padding: 0 2px;
 }
 
-.cal-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+.cl-legend__item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
 }
 
-.cal-dot--done {
+.cl-legend__text {
+  font-size: var(--hb-font-xs);
+  color: var(--hb-text-2);
+}
+
+.cl-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.cl-dot--done {
   background: var(--hb-primary);
 }
 
-.cal-dot--today {
+.cl-dot--today {
   background: var(--hb-accent);
 }
 
-.cal-dot--todo {
-  background: #efe4de;
+.cl-dot--todo {
+  background: var(--hb-neutral-soft);
+  border: 1px solid var(--hb-line);
 }
 
-.cal-grid {
+.cl-dot--milestone {
+  background: var(--hb-gold-ink);
+}
+
+.cl-block-title {
+  font-size: var(--hb-font-lg);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.cl-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
   margin-top: 12px;
 }
 
-.cal-day {
+.cl-day {
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: var(--hb-radius-sm);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  background: #faf5f2;
+  background: var(--hb-neutral-soft);
 }
 
-.cal-day__num {
-  font-size: 13px;
+.cl-day__num {
+  font-size: var(--hb-font-sm);
   font-weight: 600;
   color: var(--hb-text-2);
+  line-height: 1.1;
 }
 
-.cal-day__label {
+.cl-day__label {
   font-size: 8px;
   color: var(--hb-text-3);
+  line-height: 1.1;
+  transform: scale(0.95);
 }
 
-.cal-day--done {
-  background: rgba(239, 98, 125, 0.12);
+.cl-day--done {
+  background: var(--hb-primary-soft);
 }
 
-.cal-day--done .cal-day__num,
-.cal-day--done .cal-day__label {
+.cl-day--done .cl-day__num,
+.cl-day--done .cl-day__label {
   color: var(--hb-primary-dark);
 }
 
-.cal-day--today {
-  background: rgba(243, 184, 75, 0.22);
-  border: 1px solid rgba(243, 184, 75, 0.6);
+.cl-day--today {
+  background: var(--hb-accent-soft);
+  border: 1px solid var(--hb-accent);
 }
 
-.cal-day--today .cal-day__num {
-  color: #8a5a00;
+.cl-day--today .cl-day__num {
+  color: var(--hb-warning-ink);
 }
 
-.cal-summary {
+/* 里程碑：金色左上角标 + 边框 */
+.cl-day--milestone {
+  border: 1px solid var(--hb-gold-ink);
+}
+
+.cl-day__flag {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 7px;
+  font-weight: 700;
+  color: var(--hb-gold-ink);
+  line-height: 1;
+  transform: scale(0.95);
+}
+
+.cl-summary {
   display: flex;
   flex-direction: row;
   gap: 8px;
 }
 
-.cal-summary__item {
+.cl-summary__item {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.cal-summary__num {
-  font-size: 21px;
+.cl-summary__num {
+  font-size: var(--hb-font-xl);
   font-weight: 700;
   color: var(--hb-primary-dark);
   line-height: 1.2;
 }
 
-.cal-summary__label {
+.cl-summary__label {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-2);
   text-align: center;
 }
 
-.cal-stage {
+.cl-stage {
   display: block;
   margin-top: 12px;
+  font-size: var(--hb-font-xs);
   line-height: 1.6;
+  color: var(--hb-text-2);
 }
 
-.cal-actions {
+.cl-actions {
   margin-top: 18px;
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
+import HbChip from '@/components/HbChip.vue'
 import { useUserStore } from '@/stores/user'
 import { getConsentsApi, postConsentApi } from '@/api/user'
 import { go, ROUTES } from '@/router/navigation'
@@ -113,30 +114,28 @@ function toggle(item: { type: string; title: string; granted: boolean; optional:
       </view>
 
       <view class="consent-list">
-        <HbCard v-for="item in rows" :key="item.type" padding="14px 16px">
-          <view class="hb-between">
-            <view class="hb-flex-1">
-              <view class="hb-row hb-gap-2">
-                <text class="consent-title">{{ item.title }}</text>
-                <HbTag :variant="item.granted ? 'green' : 'gray'">{{ item.granted ? '已授权' : '未授权' }}</HbTag>
-                <HbTag v-if="!item.optional" variant="gray">基础</HbTag>
-              </view>
-              <text class="consent-desc">{{ item.desc }}</text>
-              <text v-if="item.record" class="consent-time">
-                版本 {{ item.record.version }} · 更新于 {{ formatDateTime(item.record.revoked_at || item.record.granted_at) }}
-              </text>
+        <view v-for="item in rows" :key="item.type" class="consent-row">
+          <view class="consent-row__main">
+            <view class="consent-row__head">
+              <text class="consent-title">{{ item.title }}</text>
+              <HbChip :label="item.granted ? '已授权' : '未授权'" size="sm" :active="item.granted" />
+              <HbChip v-if="!item.optional" label="基础" size="sm" />
             </view>
-            <HbButton
-              :variant="item.granted && item.optional ? 'ghost' : item.optional ? 'soft' : 'ghost'"
-              size="sm"
-              :block="false"
-              :loading="changing === item.type"
-              @click="toggle(item)"
-            >
-              {{ !item.optional ? '查看' : item.granted ? '撤回' : '开启' }}
-            </HbButton>
+            <text class="consent-desc">{{ item.desc }}</text>
+            <text v-if="item.record" class="consent-time">
+              版本 {{ item.record.version }} · 更新于 {{ formatDateTime(item.record.revoked_at || item.record.granted_at) }}
+            </text>
           </view>
-        </HbCard>
+          <HbButton
+            :variant="item.granted && item.optional ? 'ghost' : 'soft'"
+            size="sm"
+            :block="false"
+            :loading="changing === item.type"
+            @click="toggle(item)"
+          >
+            {{ !item.optional ? '查看' : item.granted ? '撤回' : '开启' }}
+          </HbButton>
+        </view>
       </view>
 
       <view class="hb-notice hb-notice--muted hb-mt-4">
@@ -164,9 +163,36 @@ function toggle(item: { type: string; title: string; granted: boolean; optional:
 
 .consent-list {
   margin-top: 10px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
+  padding: 2px 14px;
+}
+
+.consent-row {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.consent-row:last-child {
+  border-bottom: none;
+}
+
+.consent-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.consent-row__head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .consent-title {
