@@ -451,3 +451,48 @@ SKIPPED [1] tests\round2_contract\test_contracts.py:317: 知识库尚未导入/�
    而非任务书要求的 `merge: Agent F 质量审计（…）`。树内容完全正确，仅 message 偏差（见 F.2.1）。
    未擅自 `--amend`（改写他人可能已引用的历史风险更高）。
 6. 未运行 `tests/foundation` / `tests/ai` / `tests/recommendation` / `phase8_e2e`（按任务书，主控统一跑）。
+
+
+---
+
+# 追加：Agent E 合并 + 全量集成验收（最终轮）
+
+- 合并对象：`feature/E-web-remote`（7 commits，HEAD 66d5710）
+- 合并前置 HEAD：`1c0e7af`
+- 合并提交：`4a2ff4a`（--no-ff，零冲突；`HomeView.vue`/`ProductsView.vue` 与 G 的改动区块不同，自动合并成功）
+
+## E.1 冲突预演
+
+`git merge-tree --write-tree --name-only HEAD feature/E-web-remote` 返回树对象且 exit=0，判定无文本冲突。
+
+## E.2 主控修复项
+
+`apps/web/scripts/remote-smoke.mjs` 第 8 步传 `user_key: "smoke"`，被 `recommendation/api.py:66`
+以 403 FORBIDDEN 拒绝——统一入口下 `user_key` 强制绑定登录用户 ID（`main.py` `reco_require_identity`，
+第十一阶段安全加固）。**后端行为正确，脚本越权**；真实前端 `httpAdapter.ts:1016` 用 "anonymous"（服务端白名单允许），不受影响。
+已改为 "anonymous"，复跑 **10/10 passed**。
+
+## E.3 全量验收数字（本轮实测）
+
+| 套件 | 结果 |
+|---|---|
+| tests/foundation | 23 passed |
+| tests/ai | 57 passed |
+| tests/recommendation + test_user_center | 148 passed |
+| tests/round2（A+D+B） | 48 passed |
+| tests/round2_contract（F） | 25 passed, 2 skipped |
+| tests/phase8_e2e | 10 passed |
+| web typecheck | 0 错误 |
+| web qa:e2e | 30/30 |
+| web qa:detail | 9/9 |
+| H5 / 小程序 / 管理后台 构建 | 全部成功 |
+| remote 冒烟 | 10/10 |
+
+合计后端 **311 passed, 2 skipped, 0 failed**。
+
+## E.4 完整业务链路（诚实性验证）
+
+注册→建分析(201)→问卷 20+字段(200)→双角度照片质检通过→`draft`→`ready`→start(202)→**`blocked_config`**→报告 409 `REPORT_NOT_READY`。
+未配 `DEEPSEEK_API_KEY` 时进入「AI 模型服务待接入」且不产出任何伪造报告，符合冻结文档 §2.5。
+
+详细报告见 `docs/round2/INTEGRATION_REPORT.md`。

@@ -196,11 +196,13 @@ const main = async () => {
     if (!Array.isArray(products?.items)) throw new Error("商品响应缺少 items 数组");
     pass("商品 GET /products", `total=${products.total ?? items.length} 首条=${items[0]?.product_uid ?? items[0]?.name ?? "空"}`);
 
-    /* 8. 推荐引擎（带真实画像，验证第四阶段链路） */
+    /* 8. 推荐引擎（带真实画像，验证第四阶段链路）
+       统一入口下 user_key 被强制绑定为登录用户 ID（main.py reco_require_identity），
+       传其他值会 403 FORBIDDEN。与前端 httpAdapter 一致使用 "anonymous"（服务端白名单允许）。 */
     const reco = await call("POST", "/recommendations", {
       token,
       body: {
-        user_key: "smoke",
+        user_key: "anonymous",
         profile: {
           scalp_oiliness: "oily",
           dandruff: "mild",
