@@ -89,14 +89,79 @@
 
 ## 4. 验证环境（所有 Agent 统一使用）
 
-- Python：`services/api/.venv/Scripts/python.exe`
-- 测试命令模板：
-  - 第一阶段套件：`./.venv/Scripts/python.exe -m pytest tests/foundation -q`（免 env，默认指向 hairbee_foundation_test）
-  - AI 套件：`TEST_DATABASE_URL=postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_test TEST_REDIS_URL=redis://127.0.0.1:6380/15 ./.venv/Scripts/python.exe -m pytest tests/ai -q`
-  - 推荐+用户中心：同上 env，`pytest tests/recommendation tests/test_user_center.py -q`
-  - E2E（phase8_e2e）：依赖 `services/api/.env`（已从 example 复制）+ PG/Redis，`pytest tests/phase8_e2e -q`；**该套件由 Agent F 独占跑**，其余 Agent 不跑（避免共享库互踩）。
-- 测试库隔离：AI/reco/uc 共用 `hairbee_test`（conftest 自清理）；foundation 用独立库。**并行期间禁止重建/清空这些库**。
-- PG：`127.0.0.1:55432`（hairbee/hairbee_dev）；Redis：`56379`、`6380`。
+### 4.0 worktree 隔离（本轮强制）
+
+并行期间**每个 Agent 在自己独立的 git worktree 里工作**，互不共享工作区，避免分支互相打架：
+
+| Agent | worktree 绝对路径 | 分支 |
+|---|---|---|
+| A | `D:\hairbee-wt\A` | `feature/A-backend-gaps` |
+| B | `D:\hairbee-wt\B` | `feature/B-advisor-ai` |
+| C | `D:\hairbee-wt\C` | `feature/C-miniprogram` |
+| D | `D:\hairbee-wt\D` | `feature/D-kb-unify` |
+| E | `D:\hairbee-wt\E` | `feature/E-web-remote` |
+| F | `D:\hairbee-wt\F` | `feature/F-qg` |
+
+- 只在**自己的** worktree 目录内增删改文件；**禁止** `cd` 到 `D:\workbuddy-hairbee` 或其他 Agent 的 worktree 做修改。
+- **禁止** `git checkout` / `git switch` 切分支，**禁止** `git rebase`、`git merge`、`git push`；只允许 `git add` / `git commit` / `git status` / `git diff` / `git log`。
+- 每个 worktree 已有自己的 `services/api/.env`（gitignored），**不要覆盖**。
+- `apps/web/node_modules`、`apps/miniprogram/node_modules` 通过目录联接共享主仓库已装依赖，**不要 npm install**（会写坏共享目录）；若确实缺包，报告给主控。
+
+### 4.1 每个 Agent 独占的数据库与 Redis DB（强制，禁止串用）
+
+`tests/ai` 的 conftest 会 `flushdb()`、`phase8_e2e` 也会 flush，若共用 Redis DB 会互相清空数据，因此按下表**独占分配**：
+
+| Agent | 回归库（既有套件） | 新测试库（`tests/round2`） | Redis URL |
+|---|---|---|---|
+| A | `hairbee_a_foundation_test` | `hairbee_a_test` | `redis://127.0.0.1:56379/3` |
+| B | `hairbee_b_test` | `hairbee_b_test` | `redis://127.0.0.1:56379/4` |
+| C | —（前端，无 pytest） | — | — |
+| D | `hairbee_d_test` | `hairbee_d_test` | `redis://127.0.0.1:56379/5` |
+| E | —（前端，无 pytest） | — | — |
+| F | `hairbee_f_test` / `hairbee_f_foundation_test` | `hairbee_f_round2_test` | `redis://127.0.0.1:56379/6` |
+
+- 全部库已创建并启用 `pgvector`；**禁止 `DROP DATABASE`、禁止 `TRUNCATE` 别的库**。
+- Redis 服务端：`127.0.0.1:56379`（另有一个 `6380`，历史遗留，本轮**不要用**）。
+- F 跑 `phase8_e2e` 时额外指定：`PHASE8_REDIS_URL=redis://127.0.0.1:56379/9`（默认值即此，独占即可）。
+
+### 4.2 测试命令模板（在各自 worktree 的 `services/api/` 下执行）
+
+Python 解释器统一用**主仓库 venv 的绝对路径**：`D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe`（各 worktree 无自己的 venv，且该 venv 未安装 `app` 包，`app` 从当前工作目录解析——已验证 worktree 内 `import app` 解析到自己目录）。
+
+```bash
+# A：foundation 回归（基线 23 passed，不得回退）
+cd D:/hairbee-wt/A/services/api
+TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_a_foundation_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/3" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/foundation -q
+
+# B：AI 回归（基线 57 passed）
+cd D:/hairbee-wt/B/services/api
+TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_b_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/4" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/ai -q
+
+# D：AI 57 + reco 124
+cd D:/hairbee-wt/D/services/api
+TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_d_test" \
+RECO_TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_d_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/5" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/ai tests/recommendation -q
+
+# F：全量回归 + phase8_e2e
+cd D:/hairbee-wt/F/services/api
+TEST_DATABASE_URL="postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_f_foundation_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/6" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/foundation -q
+TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_f_test" \
+RECO_TEST_DATABASE_URL="postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_f_test" \
+TEST_REDIS_URL="redis://127.0.0.1:56379/6" \
+D:/workbuddy-hairbee/services/api/.venv/Scripts/python.exe -m pytest tests/ai tests/recommendation tests/test_user_center.py -q
+# phase8_e2e 需要 .env 已存在（worktree 已复制）
+```
+
+- **重要（已验证的坑）**：不要把这些套件放在**同一次 pytest 调用**里跑（foundation 与 recommendation 的 `conftest.py` 同名，合并运行会 `ImportError`）；分套件运行是本项目既定做法。
+- PG：`127.0.0.1:55432`（hairbee/hairbee_dev）；Redis：`127.0.0.1:56379`。
 
 ## 5. Git 纪律
 
