@@ -366,3 +366,99 @@ def test_upload_rejects_path_traversal_filename(client, app, clean_state):
     stored = photos[-1]
     assert ".." not in str(stored.get("original_name", "")), stored
     assert "/" not in str(stored.get("original_name", "")) and "\\" not in str(stored.get("original_name", "")), stored
+
+
+# ============================================================================
+# 7. 诚实性约束：未配置模型密钥时不得伪造 AI 输出
+# ============================================================================
+def _synth_photo(seed: int = 1) -> bytes:
+    """合成一张通过本地质检的测试照片（复用 phase8 harness 的生成器，只读引用）。"""
+    from tests.phase8_e2e.harness import make_photo
+
+    return make_photo(seed=seed)
+
+
+_QUESTIONNAIRE = {
+    "age_range": "25_34",
+    "gender": "female",
+    "hair_type": "straight_medium",
+    "scalp_oiliness": "oily",
+    "wash_frequency": "daily",
+    "dandruff": "none",
+    "scalp_itching": "none",
+    "scalp_sensitivity": "none",
+    "hair_loss": "none",
+    "hair_loss_duration": "none",
+    "thinning_areas": ["none"],
+    "chemical_treatment": ["none"],
+    "warning_signs": ["none"],
+    "sleep_hours": "6_to_7",
+    "stress_level": "moderate",
+    "diet_pattern": "balanced",
+    "care_goals": ["oil_control"],
+    "routine_preference": "moderate",
+    "fragrance_preference": "fragrance_free",
+    "special_conditions": ["none"],
+}
+
+
+def test_unconfigured_models_block_instead_of_fabricating(client, app, clean_state):
+    """诚实性约束（INTERFACE_FREEZE §2.5）：无模型密钥 → blocked_config，绝不伪造报告。
+
+    本套件在 conftest 中把 DEEPSEEK/VISION/EMBEDDING 三类密钥显式置空，
+    因此这里断言的是「未配置」路径的真实行为。
+    """
+    require_route(app, "/api/v1/analyses", "F")
+    from app.config import get_settings as get_ai_settings
+
+    ai_settings = get_ai_settings()
+    gateway = app.state.runtime.gateway
+    if not gateway.missing_services():
+        pytest.skip("当前进程模型密钥已配置（非空），无法验证 blocked_config 分支")
+
+    user = register_user(client)
+    headers = auth_header(user["token"])
+    created = client.post("/api/v1/analyses", json={"nickname": "阻塞测试"}, headers=headers)
+    assert created.status_code == 201, created.text
+    analysis_id = created.json()["id"]
+
+    for idx, view in enumerate(("top", "hairline")):
+        up = client.post(
+            f"/api/v1/analyses/{analysis_id}/photos",
+            params={"view_type": view},
+            files={"file": (f"{view}.jpg", _synth_photo(idx + 1), "image/jpeg")},
+            headers=headers,
+        )
+        assert up.status_code == 201, up.text
+
+    saved = client.put(
+        f"/api/v1/analyses/{analysis_id}/questionnaire", json=_QUESTIONNAIRE, headers=headers
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json().get("state") == "ready", saved.text
+
+    started = client.post(f"/api/v1/analyses/{analysis_id}/start", headers=headers)
+    assert started.status_code == 202, started.text
+    snapshot = started.json()
+    assert snapshot.get("state") == "blocked_config", snapshot
+    assert snapshot.get("error_code") == "MODEL_NOT_CONFIGURED", snapshot
+    assert snapshot.get("missing_services"), snapshot
+    assert "未调用任何模型" in str(snapshot.get("error_message") or ""), snapshot
+
+    # 关键：不得生成任何报告内容
+    report = client.get(f"/api/v1/analyses/{analysis_id}/report", headers=headers)
+    assert report.status_code == 409, f"blocked_config 下不应产出报告：{report.status_code} {report.text}"
+    assert report.json()["error"]["code"] == "REPORT_NOT_READY", report.json()
+
+
+def test_report_projection_is_labeled_deterministic(client, app):
+    """第六阶段投影：同步到个人中心的指标必须显式标注为确定性投影（非模型结论）。"""
+    import inspect
+
+    from app.integration import analysis_router
+
+    source = inspect.getsource(analysis_router)
+    assert "deterministic-projection/v1" in source, "投影标注丢失：报告接口未声明 formula"
+    assert '"assumptions": derived["assumptions"]' in source.replace("'", '"'), (
+        "投影标注丢失：报告接口未回传 assumptions"
+    )
