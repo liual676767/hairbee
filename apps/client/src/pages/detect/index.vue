@@ -1,11 +1,20 @@
 <script setup lang="ts">
+/**
+ * 检测入口
+ *
+ * 设计依据 docs/ui-upgrade/PAGE_AUDIT.md §2.5：
+ *  1. 首屏即出现主操作（原来主按钮在第 4 屏之后）；
+ *  2. 拍摄引导与要求折叠进「拍摄须知」，首屏只保留 1 个主按钮 + 1 个次按钮；
+ *  3. 原「第一阶段说明」黄块 + 隐私粉块 + 要求块三套提示 → 收敛为
+ *     「演示提示（HbModeBanner）」+「一行隐私声明」两种；
+ *  4. 删除死代码：shots 的 icon 二次覆盖；source 恒为 'album' 的逻辑缺陷。
+ */
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbModeBanner from '@/components/HbModeBanner.vue'
-import HbSectionHead from '@/components/HbSectionHead.vue'
 import HbTag from '@/components/HbTag.vue'
 import { useAppStore } from '@/stores/app'
 import { useDetectStore } from '@/stores/detect'
@@ -16,26 +25,32 @@ import { ensureSessionForMode } from '@/utils/session'
 const appStore = useAppStore()
 const detectStore = useDetectStore()
 const picking = ref(false)
+const guideOpen = ref(false)
 
 onShow(() => {
   detectStore.loadDraft()
   ensureSessionForMode()
 })
 
+/** 拍摄角度引导：icon 只写一次，不再被 .map() 覆盖 */
 const shots = [
-  { index: '01', title: '头顶部位照片', desc: '从正上方俯拍，完整拍到头顶与发根区域。', icon: 'camera' },
-  { index: '02', title: '发缝及头皮局部', desc: '拨开发缝，对焦头皮与发根，距离约 15-20 厘米。', icon: 'image' },
-  { index: '03', title: '发尾及整体发丝', desc: '拍下发中至发尾的整体状态，便于观察毛躁与分叉。', icon: 'photos' }
-].map((item, i) => ({ ...item, icon: ['camera', 'image', 'images'][i] }))
-
-const rules = [
-  '自然光或均匀白光环境，避免逆光与强烈顶光',
-  '头发处于正常干燥状态，避免刚洗完湿发拍摄',
-  '关闭美颜与滤镜，避免明显色偏',
-  '照片清晰对焦，避免过度曝光与模糊',
-  '尽量只拍头发与头皮局部，不拍摄完整面部'
+  { index: '01', title: '头顶部位', desc: '正上方俯拍，完整拍到头顶与发根区域。', icon: 'camera' },
+  { index: '02', title: '发缝与头皮', desc: '拨开发缝，对焦头皮与发根，距离 15–20 厘米。', icon: 'image' },
+  { index: '03', title: '发尾与整体', desc: '拍下发中至发尾，便于观察毛躁与分叉。', icon: 'images' }
 ]
 
+const rules = [
+  '自然光或均匀白光，避免逆光与强烈顶光',
+  '头发保持干燥，避免刚洗完的湿发',
+  '关闭美颜与滤镜，避免明显色偏',
+  '清晰对焦，避免过曝与模糊',
+  '尽量只拍头发与头皮局部，不拍完整面部'
+]
+
+/**
+ * 选图：先让用户明确选择「拍照 / 相册」，再把用户的选择作为 source 传给适配层。
+ * 适配层不返回来源信息，若用 'both' 就无法准确标记，因此这里不做猜测。
+ */
 async function pickPhotos() {
   if (picking.value) return
   if (!appStore.privacyAccepted) {
@@ -50,16 +65,18 @@ async function pickPhotos() {
     })
     return
   }
+  const source = await askSource()
+  if (!source) return
   picking.value = true
   try {
     const remaining = Math.max(1, 3 - detectStore.imageCount)
-    const picked = await chooseImages(remaining, 'both')
+    const picked = await chooseImages(remaining, source)
     if (picked.length) {
       detectStore.addImages(
-        picked.map((item, index) => ({
+        picked.map((item) => ({
           path: item.path,
           size: item.size,
-          source: index >= 0 ? 'album' : 'camera',
+          source,
           addedAt: Date.now()
         }))
       )
@@ -74,164 +91,357 @@ async function pickPhotos() {
   }
 }
 
-function goQuestionnaire() {
-  go(ROUTES.questionnaire)
+function askSource(): Promise<'camera' | 'album' | null> {
+  return new Promise((resolve) => {
+    uni.showActionSheet({
+      itemList: ['拍摄照片', '从相册选择'],
+      success: (res) => resolve(res.tapIndex === 0 ? 'camera' : 'album'),
+      fail: () => resolve(null)
+    })
+  })
 }
 </script>
 
 <template>
-  <HbPage title="AI 拍照检测" tab="detect">
-    <HbModeBanner text="演示模式 · 检测流程为界面与交互预览" />
+  <HbPage title="AI 发质检测" tab="detect">
+    <HbModeBanner text="演示模式 · 检测流程为界面与交互预览，未接入真实 AI 分析" />
 
-    <view class="detect-hero">
-      <view class="detect-hero__text">
-        <HbTag variant="brand">AI 发质检测</HbTag>
-        <text class="detect-hero__title">拍下头发状态，{{ '\n' }}让分析更有依据。</text>
-        <text class="detect-hero__desc">拍照 + 8 道简单问卷，了解头皮与发丝特点。</text>
+    <!-- 首屏：品牌标题 + 一句话 + 取景示意 + 主/次操作 -->
+    <view class="entry">
+      <view class="entry__head">
+        <text class="entry__eyebrow">AI HAIR DIAGNOSIS</text>
+        <text class="entry__title">拍下头发状态，{{ '\n' }}让分析更有依据。</text>
+        <text class="entry__desc">拍照 + 8 道小题，了解头皮与发丝特点。不拍照也可以只做问卷。</text>
       </view>
-      <image class="detect-hero__bee" src="/static/brand/bee.png" mode="aspectFit" />
+
+      <view class="frame">
+        <view class="frame__corner frame__corner--tl" />
+        <view class="frame__corner frame__corner--tr" />
+        <view class="frame__corner frame__corner--bl" />
+        <view class="frame__corner frame__corner--br" />
+        <view class="frame__parting">
+          <view class="frame__parting-line" />
+          <view class="frame__parting-line frame__parting-line--right" />
+        </view>
+        <image class="frame__bee" src="/static/brand/bee.png" mode="aspectFit" />
+        <text class="frame__hint">将发缝对准取景框中央</text>
+        <text class="frame__meta">{{ detectStore.imageCount }} / 3 张 · 仅本机预览</text>
+      </view>
+
+      <view class="entry__actions">
+        <HbButton size="lg" icon="camera" :loading="picking" @click="pickPhotos">拍摄 / 上传头发照片</HbButton>
+        <HbButton variant="secondary" size="md" icon="compose" @click="go(ROUTES.questionnaire)">仅填写问卷，跳过照片</HbButton>
+      </view>
+
+      <view class="entry__privacy">
+        <uni-icons type="locked" size="12" color="#8D837C" />
+        <text class="entry__privacy-text">照片只在本次授权内用于分析，默认分析后删除原始照片。</text>
+        <text class="entry__privacy-link hb-press" @click="go(ROUTES.privacyAuth)">隐私说明</text>
+      </view>
     </view>
 
-    <view class="hb-notice hb-mt-3">
-      第一阶段说明：拍照、本地预览、问卷草稿保存已可用；图片上传接口与 AI 分析任务将在第二阶段接入，当前不会生成真实 AI 报告。
-    </view>
-
+    <!-- 拍摄须知：折叠 -->
     <view class="hb-mt-5">
-      <HbSectionHead title="拍摄引导" subtitle="建议拍摄 3 个角度" />
-      <view class="shot-list">
-        <view v-for="shot in shots" :key="shot.index" class="shot-item">
-          <view class="shot-item__visual">
-            <uni-icons :type="shot.icon" size="24" color="#C84262" />
+      <view class="guide-head hb-press" @click="guideOpen = !guideOpen">
+        <view class="hb-flex-1">
+          <text class="guide-head__title">拍摄须知</text>
+          <text class="guide-head__sub">3 个角度 + 5 条要求，拍对了分析才有依据</text>
+        </view>
+        <uni-icons :type="guideOpen ? 'up' : 'down'" size="16" color="#C84262" />
+      </view>
+
+      <view v-if="guideOpen" class="guide-body hb-fade-in">
+        <HbCard padding="16px">
+          <view class="hb-row hb-gap-2">
+            <HbTag variant="brand">建议角度</HbTag>
+            <text class="hb-muted">拍不到 3 张也没关系，1 张就能开始</text>
           </view>
-          <view class="hb-flex-1">
-            <view class="hb-row hb-gap-2">
-              <text class="shot-item__index">{{ shot.index }}</text>
-              <text class="shot-item__title">{{ shot.title }}</text>
+          <view class="shot-list">
+            <view v-for="shot in shots" :key="shot.index" class="shot">
+              <view class="shot__icon">
+                <uni-icons :type="shot.icon" size="20" color="#C84262" />
+              </view>
+              <view class="hb-flex-1">
+                <view class="hb-row hb-gap-2">
+                  <text class="shot__index">{{ shot.index }}</text>
+                  <text class="shot__title">{{ shot.title }}</text>
+                </view>
+                <text class="shot__desc">{{ shot.desc }}</text>
+              </view>
             </view>
-            <text class="shot-item__desc">{{ shot.desc }}</text>
           </view>
+        </HbCard>
+
+        <HbCard class="hb-mt-3" padding="16px">
+          <HbTag variant="gold">拍摄要求</HbTag>
+          <view v-for="(rule, index) in rules" :key="index" class="rule">
+            <uni-icons type="checkmarkempty" size="14" color="#398F71" />
+            <text class="rule__text">{{ rule }}</text>
+          </view>
+        </HbCard>
+
+        <view class="guide-stage">
+          <uni-icons type="info" size="14" color="#8D837C" />
+          <text class="guide-stage__text">当前阶段：照片仅保存在本机草稿，不会上传服务器，也不会生成真实 AI 报告；上传与云端质检将在链路打通后启用。</text>
         </view>
       </view>
     </view>
 
-    <view class="hb-mt-5">
-      <HbSectionHead title="拍摄要求" />
-      <HbCard variant="flat" padding="14px 16px">
-        <view v-for="(rule, index) in rules" :key="index" class="rule-row">
-          <uni-icons type="checkmarkempty" size="15" color="#398F71" />
-          <text class="rule-row__text">{{ rule }}</text>
-        </view>
-      </HbCard>
-    </view>
-
-    <view class="hb-mt-5">
-      <HbSectionHead title="照片处理与隐私" />
-      <HbCard variant="warm" padding="16px">
-        <text class="hb-body privacy-note">照片仅用于本次授权范围内的分析，默认分析结束后删除原始照片；如需保存照片，我们会单独征求你的授权。上传前你可以随时查看数据用途与删除方式。</text>
-        <view class="hb-row hb-between hb-mt-3">
-          <text class="hb-link hb-press" @click="go(ROUTES.privacyAuth)">查看隐私与授权管理</text>
-          <text class="hb-muted">当前草稿照片：{{ detectStore.imageCount }} / 3 张</text>
-        </view>
-      </HbCard>
-    </view>
-
-    <view class="detect-actions">
-      <HbButton size="lg" icon="camera" :loading="picking" @click="pickPhotos">拍摄 / 上传头发照片</HbButton>
-      <HbButton variant="secondary" size="md" icon="compose" @click="goQuestionnaire">暂不上传照片，仅填写问卷</HbButton>
-      <text class="detect-actions__hint">仅基于问卷的分析结果会明确标注“仅基于问卷”，不会冒充照片分析。</text>
-    </view>
-
-    <view v-if="detectStore.hasDraft" class="draft-bar hb-press" @click="go(ROUTES.uploadQuality)">
-      <uni-icons type="info" size="16" color="#C84262" />
-      <text class="draft-bar__text">你有未提交的检测草稿，点击继续</text>
+    <view v-if="detectStore.hasDraft" class="draft hb-press" @click="go(ROUTES.uploadQuality)">
+      <uni-icons type="info" size="15" color="#C84262" />
+      <view class="hb-flex-1">
+        <text class="draft__title">有未提交的检测草稿</text>
+        <text class="draft__desc">{{ detectStore.imageCount }} 张照片 · 点击继续</text>
+      </view>
       <uni-icons type="right" size="14" color="#C84262" />
     </view>
   </HbPage>
 </template>
 
 <style lang="scss" scoped>
-.detect-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 20px 18px;
-  background: linear-gradient(150deg, #fff1ec 0%, #ffe6e6 100%);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
+.entry {
+  padding-top: 4px;
 }
 
-.detect-hero__text {
-  flex: 1;
-  min-width: 0;
-  padding-right: 8px;
+.entry__eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--hb-gold-ink);
 }
 
-.detect-hero__title {
+.entry__title {
   display: block;
   margin-top: 10px;
-  font-size: 23px;
-  line-height: 1.4;
+  font-family: var(--hb-font-serif);
+  font-size: 26px;
+  line-height: 1.32;
   font-weight: 700;
   color: var(--hb-text);
   white-space: pre-line;
+  letter-spacing: 0.01em;
 }
 
-.detect-hero__desc {
+.entry__desc {
   display: block;
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--hb-text-2);
 }
 
-.detect-hero__bee {
-  width: 104px;
-  height: 104px;
-  flex-shrink: 0;
+/* 取景框（纯 CSS，不依赖图片资源） */
+.frame {
+  position: relative;
+  height: 168px;
+  margin-top: 18px;
+  border-radius: var(--hb-radius-lg);
+  overflow: hidden;
+  background: var(--hb-gradient-warm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
-.shot-list {
+.frame__corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 0 solid rgba(255, 255, 255, 0.92);
+}
+
+.frame__corner--tl {
+  top: 12px;
+  left: 12px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 8px;
+}
+
+.frame__corner--tr {
+  top: 12px;
+  right: 12px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 8px;
+}
+
+.frame__corner--bl {
+  bottom: 12px;
+  left: 12px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 8px;
+}
+
+.frame__corner--br {
+  bottom: 12px;
+  right: 12px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 8px;
+}
+
+.frame__parting {
+  position: absolute;
+  top: 26px;
+  bottom: 30px;
+  left: 50%;
+  width: 34px;
+  margin-left: -17px;
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  opacity: 0.55;
+}
+
+.frame__parting-line {
+  flex: 1;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(200, 66, 98, 0) 0%, rgba(200, 66, 98, 0.34) 45%, rgba(200, 66, 98, 0) 100%);
+}
+
+.frame__parting-line--right {
+  opacity: 0.7;
+}
+
+.frame__bee {
+  width: 74px;
+  height: 74px;
+  opacity: 0.95;
+}
+
+.frame__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: var(--hb-radius-pill);
+  background: rgba(255, 255, 255, 0.82);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hb-primary-dark);
+  white-space: nowrap;
+}
+
+.frame__meta {
+  position: absolute;
+  top: 14px;
+  right: 40px;
+  font-size: 11px;
+  color: var(--hb-text-2);
+  opacity: 0.8;
+}
+
+.entry__actions {
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.shot-item {
+.entry__privacy {
+  margin-top: 12px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  background: #fff;
-  border-radius: 16px;
-  padding: 12px 14px;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.entry__privacy-text {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--hb-text-3);
+}
+
+.entry__privacy-link {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hb-primary-dark);
+}
+
+/* 拍摄须知 */
+.guide-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--hb-radius-card);
+  background: var(--hb-surface);
   box-shadow: var(--hb-shadow-card);
 }
 
-.shot-item__visual {
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
-  background: linear-gradient(160deg, #fff3f2 0%, #fdeee2 100%);
+.guide-head__title {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--hb-text);
+}
+
+.guide-head__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--hb-text-3);
+}
+
+.guide-body {
+  margin-top: 12px;
+}
+
+.shot-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.shot {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.shot:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.shot__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-primary-soft);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.shot-item__index {
+.shot__index {
   font-size: 11px;
   font-weight: 700;
-  color: var(--hb-primary);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.04em;
+  color: var(--hb-primary-dark);
 }
 
-.shot-item__title {
+.shot__title {
   font-size: 14px;
   font-weight: 600;
   color: var(--hb-text);
 }
 
-.shot-item__desc {
+.shot__desc {
   display: block;
   margin-top: 3px;
   font-size: 12px;
@@ -239,55 +449,71 @@ function goQuestionnaire() {
   color: var(--hb-text-2);
 }
 
-.rule-row {
+.rule {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
   gap: 8px;
-  padding: 5px 0;
+  padding: 6px 0;
 }
 
-.rule-row__text {
-  font-size: 13px;
+.rule__text {
+  flex: 1;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--hb-text-2);
-  flex: 1;
 }
 
-.privacy-note {
-  display: block;
-  font-size: 13px;
-}
-
-.detect-actions {
-  margin-top: 22px;
+.guide-stage {
+  margin-top: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
 }
 
-.detect-actions__hint {
-  text-align: center;
+.guide-stage__text {
+  flex: 1;
   font-size: 11px;
   line-height: 1.6;
-  color: var(--hb-text-3);
+  color: var(--hb-text-2);
 }
 
-.draft-bar {
-  margin-top: 14px;
+.draft {
+  margin-top: 16px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(239, 98, 125, 0.08);
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-primary-soft);
 }
 
-.draft-bar__text {
-  flex: 1;
-  font-size: 13px;
+.draft__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--hb-primary-dark);
-  font-weight: 500;
+}
+
+.draft__desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--hb-text-2);
+}
+
+@media (max-width: 340px) {
+  .entry__title {
+    font-size: 23px;
+  }
+
+  .frame {
+    height: 148px;
+  }
 }
 </style>

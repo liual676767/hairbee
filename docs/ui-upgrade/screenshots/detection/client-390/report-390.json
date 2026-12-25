@@ -1,0 +1,87 @@
+[
+  {
+    "page": "detect",
+    "width": 390,
+    "offline": false,
+    "sw": 390,
+    "vw": 390,
+    "sh": 844,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": false
+    },
+    "errors": []
+  },
+  {
+    "page": "questionnaire",
+    "width": 390,
+    "offline": false,
+    "sw": 390,
+    "vw": 390,
+    "sh": 853,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": false
+    },
+    "errors": []
+  },
+  {
+    "page": "report",
+    "width": 390,
+    "offline": false,
+    "sw": 390,
+    "vw": 390,
+    "sh": 3390,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": true
+    },
+    "errors": []
+  },
+  {
+    "page": "report-trend",
+    "width": 390,
+    "offline": false,
+    "sw": 390,
+    "vw": 390,
+    "sh": 1636,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": true
+    },
+    "errors": []
+  },
+  {
+    "page": "report-compare",
+    "width": 390,
+    "offline": false,
+    "sw": 390,
+    "vw": 390,
+    "sh": 873,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": false,
+      "noData": false
+    },
+    "errors": []
+  }
+]

@@ -21,6 +21,8 @@ const items = ref<ReportListItem[]>([]);
 const stats = ref({ count: 0, average: 0, latestConfidence: 0, delta: 0 });
 const loading = ref(true);
 const filter = ref<"all" | HairProfileId>("all");
+/** 时间筛选：全部 / 最近 30 天 / 更早 */
+const range = ref<"all" | "recent" | "earlier">("all");
 
 const filters: Array<{ id: "all" | HairProfileId; label: string }> = [
   { id: "all", label: "全部" },
@@ -38,9 +40,45 @@ onMounted(async () => {
   loading.value = false;
 });
 
+const DAY_MS = 86400000;
+const daysAgo = (iso: string) => {
+  const date = new Date(iso);
+  const now = new Date();
+  return Math.floor(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
+      DAY_MS,
+  );
+};
+
+const inRange = (iso: string) => {
+  if (range.value === "all") return true;
+  const diff = daysAgo(iso);
+  return range.value === "recent" ? diff <= 30 : diff > 30;
+};
+
 const filtered = computed(() =>
-  filter.value === "all" ? items.value : items.value.filter((item) => item.profileId === filter.value),
+  items.value.filter((item) => (filter.value === "all" || item.profileId === filter.value) && inRange(item.createdAt)),
 );
+
+const rangeCounts = computed(() => ({
+  all: items.value.length,
+  recent: items.value.filter((i) => daysAgo(i.createdAt) <= 30).length,
+  earlier: items.value.filter((i) => daysAgo(i.createdAt) > 30).length,
+}));
+
+/** 时间分组：本月 / 更早（与发质方向筛选正交） */
+const grouped = computed(() => {
+  const buckets: Array<{ key: "month" | "earlier"; title: string; desc: string; items: ReportListItem[] }> = [
+    { key: "month", title: "本月", desc: "最近 30 天内", items: [] },
+    { key: "earlier", title: "更早", desc: "30 天以前", items: [] },
+  ];
+  filtered.value.forEach((item) => {
+    const bucket = daysAgo(item.createdAt) <= 30 ? buckets[0] : buckets[1];
+    bucket.items.push(item);
+  });
+  return buckets.filter((b) => b.items.length > 0);
+});
 
 /** 图表使用完整历史（时间正序） */
 const chart = computed(() => {
@@ -230,6 +268,7 @@ const shareTrend = async () => {
           </div>
         </div>
 
+        <!-- 发质方向筛选 -->
         <div class="history-filters scroll-x">
           <button
             v-for="item in filters"
@@ -243,47 +282,73 @@ const shareTrend = async () => {
           </button>
         </div>
 
-        <div class="page-pad history-list" aria-live="polite">
-          <TransitionGroup name="hlist">
-            <button
-              v-for="(item, index) in filtered"
-              :key="item.id"
-              type="button"
-              class="hcard"
-              @click="openReport(item.id)"
-            >
-              <div class="hcard__date">
-                <b class="num">{{ dateParts(item.createdAt).day }}</b>
-                <span>{{ dateParts(item.createdAt).month }}</span>
-                <em v-if="dateParts(item.createdAt).isToday">今天</em>
-                <em v-else>{{ dateParts(item.createdAt).full.slice(0, 4) }}</em>
-              </div>
-              <div class="hcard__main">
-                <div class="hcard__top">
-                  <h3 class="hcard__title">{{ item.profileName }} <span>兼顾{{ item.secondaryName }}</span></h3>
-                  <span v-if="index === 0 && filter === 'all'" class="hcard__latest">最新</span>
-                </div>
-                <div class="hcard__chips">
-                  <span class="tag tag--rose">{{ item.primaryIssue }} {{ item.primaryIssueLevel }}</span>
-                  <span class="tag">置信度 {{ item.confidence }}%</span>
-                </div>
-                <div class="hcard__foot">
-                  <span class="hcard__bar"><i :style="{ width: `${item.score}%` }"></i></span>
-                  <span class="hcard__view">查看报告 <ChevronRight :size="13" :stroke-width="2.2" /></span>
-                </div>
-              </div>
-              <div class="hcard__score">
-                <b class="num">{{ item.score }}</b>
-                <span>综合分</span>
-              </div>
-            </button>
-          </TransitionGroup>
+        <!-- 时间筛选 -->
+        <div class="range-filters page-pad">
+          <button type="button" class="range-chip" :class="{ 'is-active': range === 'all' }" @click="range = 'all'">
+            全部时间 <i class="num">{{ rangeCounts.all }}</i>
+          </button>
+          <button type="button" class="range-chip" :class="{ 'is-active': range === 'recent' }" @click="range = 'recent'">
+            近 30 天 <i class="num">{{ rangeCounts.recent }}</i>
+          </button>
+          <button type="button" class="range-chip" :class="{ 'is-active': range === 'earlier' }" @click="range = 'earlier'">
+            更早 <i class="num">{{ rangeCounts.earlier }}</i>
+          </button>
+        </div>
 
-          <div v-if="filtered.length === 0" class="h-empty">
+        <div class="page-pad history-list" aria-live="polite">
+          <template v-if="grouped.length">
+            <section v-for="group in grouped" :key="group.key" class="hgroup">
+              <header class="hgroup__head">
+                <h3 class="hgroup__title">{{ group.title }}</h3>
+                <span class="hgroup__meta">{{ group.items.length }} 份 · {{ group.desc }}</span>
+              </header>
+
+              <TransitionGroup name="hlist">
+                <button
+                  v-for="item in group.items"
+                  :key="item.id"
+                  type="button"
+                  class="hcard"
+                  @click="openReport(item.id)"
+                >
+                  <div class="hcard__date">
+                    <b class="num">{{ dateParts(item.createdAt).day }}</b>
+                    <span>{{ dateParts(item.createdAt).month }}</span>
+                    <em v-if="dateParts(item.createdAt).isToday">今天</em>
+                    <em v-else>{{ dateParts(item.createdAt).full.slice(0, 4) }}</em>
+                  </div>
+                  <div class="hcard__main">
+                    <div class="hcard__top">
+                      <h3 class="hcard__title">{{ item.profileName }} <span>兼顾{{ item.secondaryName }}</span></h3>
+                      <span v-if="item.id === items[0]?.id && filter === 'all' && range === 'all'" class="hcard__latest">最新</span>
+                    </div>
+                    <div class="hcard__chips">
+                      <span class="tag tag--rose">{{ item.primaryIssue }} {{ item.primaryIssueLevel }}</span>
+                      <span class="tag">置信度 {{ item.confidence }}% · 规则推导</span>
+                    </div>
+                    <div class="hcard__foot">
+                      <span class="hcard__bar"><i :style="{ width: `${item.score}%` }"></i></span>
+                      <span class="hcard__view">查看报告 <ChevronRight :size="13" :stroke-width="2.2" /></span>
+                    </div>
+                  </div>
+                  <div class="hcard__score">
+                    <b class="num">{{ item.score }}</b>
+                    <span>综合分</span>
+                  </div>
+                </button>
+              </TransitionGroup>
+            </section>
+          </template>
+
+          <div v-else class="h-empty">
             <BeeAvatar :size="64" ring />
-            <h3 class="display">这个方向还没有记录</h3>
-            <p>换一个筛选看看，或者完成一次新的检测。</p>
-            <button type="button" class="btn btn--primary btn--sm" @click="filter = 'all'">查看全部报告</button>
+            <h3 class="display">这个条件下还没有记录</h3>
+            <p>换一个发质方向或时间范围看看，或者完成一次新的检测。</p>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              @click="filter = 'all'; range = 'all'"
+            >查看全部报告</button>
           </div>
         </div>
       </section>
@@ -338,7 +403,7 @@ const shareTrend = async () => {
 .history-skeleton__chart {
   height: 230px;
   border-radius: 26px;
-  background: linear-gradient(100deg, #f2e3d4 20%, #fcf2e6 40%, #f2e3d4 60%);
+  background: linear-gradient(100deg, var(--hb-neutral-soft) 20%, var(--hb-bg) 40%, var(--hb-neutral-soft) 60%);
   background-size: 220% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -347,7 +412,7 @@ const shareTrend = async () => {
   height: 90px;
   margin-top: 12px;
   border-radius: 22px;
-  background: #f6ede3;
+  background: var(--hb-neutral-soft);
 }
 
 @keyframes shimmer {
@@ -456,7 +521,7 @@ const shareTrend = async () => {
   width: 14px;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e8b05c, #d9556a);
+  background: linear-gradient(90deg, var(--hb-accent), var(--hb-primary-dark));
 }
 
 .trend__empty {
@@ -548,6 +613,76 @@ const shareTrend = async () => {
   padding: 2px 18px 10px;
 }
 
+/* 时间筛选：与发质方向 chip 分层级的次级样式 */
+.range-filters {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.range-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: var(--hb-radius-sm);
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.range-chip i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.range-chip.is-active {
+  border-style: solid;
+  border-color: var(--hb-primary);
+  background: var(--hb-primary-soft);
+  color: var(--rose-deep);
+  font-weight: 600;
+}
+
+/* 时间分组 */
+.hgroup + .hgroup {
+  margin-top: 18px;
+}
+
+.hgroup__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.hgroup__title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.hgroup__meta {
+  font-size: 9.5px;
+  color: var(--faint);
+  text-align: right;
+}
+
+/* 分组内卡片间距 */
+.hgroup :deep(.hcard + .hcard) {
+  margin-top: 9px;
+}
+
 .history-list {
   display: flex;
   flex-direction: column;
@@ -580,7 +715,7 @@ const shareTrend = async () => {
   width: 52px;
   flex-shrink: 0;
   border-radius: 15px;
-  background: linear-gradient(160deg, #fff5e9 0%, #fbe6d3 100%);
+  background: var(--hb-gradient-honey);
   border: 1px solid rgba(197, 140, 48, 0.14);
   line-height: 1.1;
 }
@@ -645,7 +780,7 @@ const shareTrend = async () => {
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--rose);
-  color: #fff8ee;
+  color: var(--hb-bg);
   font-size: 8.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -686,7 +821,7 @@ const shareTrend = async () => {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e06a6e, #f1b160);
+  background: linear-gradient(90deg, var(--hb-primary), var(--hb-accent));
 }
 
 .hcard__view {
@@ -762,10 +897,10 @@ const shareTrend = async () => {
 .retest-cta {
   padding: 16px 15px 14px;
   border-radius: 26px;
-  color: #fff3e2;
+  color: var(--hb-bg);
   background:
     radial-gradient(80% 70% at 100% 0%, rgba(224, 146, 68, 0.36) 0%, rgba(224, 146, 68, 0) 60%),
-    linear-gradient(155deg, #352016 0%, #2a1810 58%, #22130c 100%);
+    var(--hb-ink-deep);
   box-shadow: 0 24px 44px -26px rgba(44, 26, 17, 0.66);
 }
 
@@ -774,7 +909,7 @@ const shareTrend = async () => {
 }
 
 .retest-cta__text h3 {
-  color: #fff5e6;
+  color: var(--hb-bg);
   font-size: 20px;
   line-height: 1.35;
 }
@@ -801,7 +936,7 @@ const shareTrend = async () => {
 .retest-cta__tip svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: #f6c96d;
+  color: var(--hb-accent);
 }
 
 .history-note {

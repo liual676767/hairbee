@@ -1,4 +1,13 @@
 <script setup lang="ts">
+/**
+ * 上传质量检查
+ *
+ * 设计依据 PAGE_AUDIT.md §2.6：
+ *  1. 质检结论从「通过 / 不通过」升级为「通过 / 建议重拍 + 具体原因」，
+ *     原因直接来自已执行的尺寸 / 可读性 / 分辨率检查结果，不猜测清晰度；
+ *  2. 统一使用 HbCard / HbEmpty，去掉自绘卡片与组件混用；
+ *  3. 保留诚实标注：本机检查、不上传、不生成报告。
+ */
 import { computed, reactive, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
@@ -6,10 +15,13 @@ import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
+import { useAppStore } from '@/stores/app'
 import { useDetectStore } from '@/stores/detect'
 import { chooseImages, isUserCancel, previewLocalImage } from '@/adapters/platform'
 import { go, ROUTES } from '@/router/navigation'
 import type { DetectImage } from '@/types'
+
+type Verdict = 'pass' | 'retake' | 'unchecked'
 
 interface QualityItem {
   path: string
@@ -18,19 +30,38 @@ interface QualityItem {
   sizeOk: boolean
   resolutionOk: boolean
   readable: boolean
+  /** 具体重拍原因，按检查项逐条列出；为空表示可继续 */
+  reasons: string[]
 }
 
+const MAX_SIZE = 10 * 1024 * 1024
+const MIN_EDGE = 240
+
+const appStore = useAppStore()
 const detectStore = useDetectStore()
 const running = ref(false)
 const checked = ref(false)
 const results = reactive<Record<string, QualityItem>>({})
 
-const allLocalPass = computed(() => {
-  if (!checked.value || !detectStore.images.length) return false
-  return detectStore.images.every((img) => {
-    const item = results[img.path]
-    return item && item.sizeOk && item.resolutionOk && item.readable
-  })
+const items = computed(() =>
+  detectStore.images.map((img) => ({
+    img,
+    result: results[img.path] as QualityItem | undefined
+  }))
+)
+
+const passCount = computed(() => items.value.filter((i) => i.result && i.result.reasons.length === 0).length)
+const retakeCount = computed(() => items.value.filter((i) => i.result && i.result.reasons.length > 0).length)
+
+const overallVerdict = computed<Verdict>(() => {
+  if (!checked.value || !detectStore.images.length) return 'unchecked'
+  return retakeCount.value > 0 ? 'retake' : 'pass'
+})
+
+const verdictTag = computed(() => {
+  if (overallVerdict.value === 'pass') return { variant: 'green' as const, text: '本机检查通过' }
+  if (overallVerdict.value === 'retake') return { variant: 'gold' as const, text: `建议重拍 ${retakeCount.value} 张` }
+  return { variant: 'gray' as const, text: '尚未检查' }
 })
 
 onShow(() => {
@@ -52,15 +83,27 @@ async function addMore() {
     uni.showToast({ title: '最多上传 3 张照片', icon: 'none' })
     return
   }
+  const source = await askSource()
+  if (!source) return
   try {
-    const picked = await chooseImages(3 - detectStore.imageCount, 'both')
+    const picked = await chooseImages(3 - detectStore.imageCount, source)
     detectStore.addImages(
-      picked.map((item) => ({ path: item.path, size: item.size, source: 'album' as const, addedAt: Date.now() }))
+      picked.map((item) => ({ path: item.path, size: item.size, source, addedAt: Date.now() }))
     )
     checked.value = false
   } catch (e) {
     if (!isUserCancel(e)) uni.showToast({ title: '未能获取照片，请检查相册或相机权限', icon: 'none' })
   }
+}
+
+function askSource(): Promise<'camera' | 'album' | null> {
+  return new Promise((resolve) => {
+    uni.showActionSheet({
+      itemList: ['拍摄照片', '从相册选择'],
+      success: (res) => resolve(res.tapIndex === 0 ? 'camera' : 'album'),
+      fail: () => resolve(null)
+    })
+  })
 }
 
 function removeImage(img: DetectImage) {
@@ -89,13 +132,20 @@ async function runQualityCheck() {
       const info = await getImageInfo(img.path)
       const size = img.size || 0
       const readable = info.width > 0 && info.height > 0
+      const sizeOk = !size || size <= MAX_SIZE
+      const resolutionOk = readable && Math.min(info.width, info.height) >= MIN_EDGE
+      const reasons: string[] = []
+      if (!sizeOk) reasons.push(`文件 ${(size / 1024 / 1024).toFixed(1)} MB 超过 10 MB，请压缩或重拍`)
+      if (!readable) reasons.push('无法读取图片尺寸，文件可能已损坏，请重新拍摄或换一张')
+      else if (!resolutionOk) reasons.push(`短边仅 ${Math.min(info.width, info.height)}px，低于 ${MIN_EDGE}px，请靠近一些重拍`)
       results[img.path] = {
         path: img.path,
         sizeText: size ? `${(size / 1024 / 1024).toFixed(2)} MB` : '未知',
         dimensionText: readable ? `${info.width} × ${info.height}` : '无法读取',
-        sizeOk: !size || size <= 10 * 1024 * 1024,
-        resolutionOk: readable && Math.min(info.width, info.height) >= 240,
-        readable
+        sizeOk,
+        resolutionOk,
+        readable,
+        reasons
       }
     }
     checked.value = true
@@ -105,63 +155,107 @@ async function runQualityCheck() {
 }
 
 function goQuestionnaire() {
+  if (overallVerdict.value === 'retake') {
+    uni.showModal({
+      title: '仍有照片建议重拍',
+      content: '照片质量问题会影响可观察的信息量，但不会阻止你继续。你可以先重拍，也可以带着现有照片继续填写问卷。',
+      confirmText: '继续填写问卷',
+      cancelText: '先去重拍',
+      success: (res) => {
+        if (res.confirm) go(ROUTES.questionnaire)
+      }
+    })
+    return
+  }
+  if (!checked.value) {
+    uni.showModal({
+      title: '尚未做本机检查',
+      content: '建议先执行一次本机检查（大小 / 可读性 / 分辨率），确认照片可用后再继续。也可以直接继续填写问卷。',
+      confirmText: '直接继续',
+      cancelText: '先检查',
+      success: (res) => {
+        if (res.confirm) go(ROUTES.questionnaire)
+        else runQualityCheck()
+      }
+    })
+    return
+  }
   go(ROUTES.questionnaire)
 }
 </script>
 
 <template>
-  <HbPage title="图片上传与质量检查" :back="true">
-    <view class="hb-notice">
-      隐私提示：照片仅用于本次授权分析。当前阶段照片只保存在本机草稿中，不会上传到服务器；真实上传、方向校正、EXIF 清理与云端质量检测将在第二阶段接入。
+  <HbPage title="照片质量检查" :back="true">
+    <view class="quality-note">
+      <uni-icons type="locked" size="12" color="#8D837C" />
+      <text class="quality-note__text">照片只保存在本机草稿，不会上传服务器。下方为可验证的本机检查项。</text>
     </view>
 
     <template v-if="detectStore.images.length">
       <view class="hb-between hb-mt-4">
-        <text class="hb-card-title">已选择照片（{{ detectStore.images.length }} / 3）</text>
-        <text class="hb-link hb-press" @click="addMore">继续添加</text>
+        <text class="hb-card-title">已选照片 · {{ detectStore.images.length }} / 3</text>
+        <text v-if="detectStore.images.length < 3" class="hb-link hb-press" @click="addMore">继续添加</text>
       </view>
 
       <view class="photo-grid">
-        <view v-for="(img, index) in detectStore.images" :key="img.path" class="photo-item">
-          <image class="photo-item__img" :src="img.path" mode="aspectFill" @click="preview(img)" />
-          <view class="photo-item__remove hb-press" @click.stop="removeImage(img)">
-            <uni-icons type="closeempty" size="15" color="#FFFFFF" />
+        <view v-for="(item, index) in items" :key="item.img.path" class="photo">
+          <image class="photo__img" :src="item.img.path" mode="aspectFill" @click="preview(item.img)" />
+          <view class="photo__remove hb-press" @click.stop="removeImage(item.img)">
+            <uni-icons type="closeempty" size="14" color="#FFFFFF" />
           </view>
-          <view class="photo-item__label">
-            <text class="photo-item__name">照片 {{ index + 1 }}</text>
-            <text class="photo-item__size">{{ img.size ? (img.size / 1024 / 1024).toFixed(2) + ' MB' : '本机照片' }}</text>
+          <view class="photo__foot">
+            <text class="photo__name">照片 {{ index + 1 }}</text>
+            <text class="photo__source">{{ item.img.source === 'camera' ? '拍照' : '相册' }}</text>
+          </view>
+          <view
+            v-if="item.result"
+            class="photo__badge"
+            :class="item.result.reasons.length ? 'photo__badge--retake' : 'photo__badge--pass'"
+          >
+            {{ item.result.reasons.length ? '重拍' : '通过' }}
           </view>
         </view>
         <view v-if="detectStore.images.length < 3" class="photo-add hb-press" @click="addMore">
-          <uni-icons type="plusempty" size="26" color="#C84262" />
+          <uni-icons type="plusempty" size="24" color="#C84262" />
           <text class="photo-add__text">添加照片</text>
         </view>
       </view>
 
       <HbCard class="hb-mt-4">
         <view class="hb-between">
-          <text class="hb-card-title">本机基础自检</text>
-          <HbTag :variant="checked ? (allLocalPass ? 'green' : 'gold') : 'gray'">
-            {{ checked ? (allLocalPass ? '本机检查通过' : '存在需处理项') : '尚未检查' }}
-          </HbTag>
+          <text class="hb-card-title">本机基础检查</text>
+          <HbTag :variant="verdictTag.variant">{{ verdictTag.text }}</HbTag>
         </view>
-        <text class="check-desc">本机可检查文件大小、可读取性与分辨率；清晰度、亮度、过曝与头发内容相关性需要服务端图像预处理，第二阶段接入。</text>
+        <text class="check-desc">可验证项：文件大小、可读取性、分辨率。清晰度 / 亮度 / 过曝 / 拍摄内容相关性需要服务端图像预处理，当前阶段不判断，避免给出看似精确的假结论。</text>
 
-        <view v-if="checked" class="check-list">
-          <view v-for="(img, index) in detectStore.images" :key="img.path" class="check-row">
-            <text class="check-row__title">照片 {{ index + 1 }} · {{ results[img.path]?.dimensionText }} · {{ results[img.path]?.sizeText }}</text>
-            <view class="check-row__tags">
-              <HbTag :variant="results[img.path]?.sizeOk ? 'green' : 'brand'">
-                {{ results[img.path]?.sizeOk ? '大小合规（≤10MB）' : '文件过大，请压缩或重拍' }}
-              </HbTag>
-              <HbTag :variant="results[img.path]?.resolutionOk ? 'green' : 'brand'">
-                {{ results[img.path]?.resolutionOk ? '分辨率可用' : '分辨率过低，建议重新拍摄' }}
-              </HbTag>
-              <HbTag variant="gray">清晰度 / 亮度 / 内容：待服务端检测</HbTag>
+        <view v-if="checked" class="verdicts">
+          <view v-for="(item, index) in items" :key="item.img.path" class="verdict">
+            <view class="verdict__head">
+              <text class="verdict__title">照片 {{ index + 1 }}</text>
+              <text class="verdict__meta">{{ item.result?.dimensionText }} · {{ item.result?.sizeText }}</text>
             </view>
+            <view v-if="item.result && item.result.reasons.length === 0" class="verdict__ok">
+              <uni-icons type="checkmarkempty" size="14" color="#398F71" />
+              <text class="verdict__ok-text">通过：大小、可读取性与分辨率均满足要求</text>
+            </view>
+            <view v-else class="verdict__reasons">
+              <view v-for="(reason, i) in item.result?.reasons || []" :key="i" class="verdict__reason">
+                <view class="verdict__dot" />
+                <text class="verdict__reason-text">{{ reason }}</text>
+              </view>
+            </view>
+            <text class="verdict__pending">清晰度 / 亮度 / 内容相关性：待服务端检测</text>
           </view>
-          <view v-if="!allLocalPass" class="hb-notice hb-notice--info hb-mt-3">
-            有照片未通过本机基础检查，请根据提示重新拍摄或更换照片后再继续。
+
+          <view v-if="overallVerdict === 'retake'" class="verdict-summary">
+            <uni-icons type="info" size="14" color="#7C5206" />
+            <text class="verdict-summary__text">
+              有 {{ retakeCount }} 张建议重拍。重拍后信息量更完整；如条件不允许，也可以带着现有照片继续。
+            </text>
+          </view>
+          <view v-else class="verdict-summary verdict-summary--pass">
+            <uni-icons type="checkmarkempty" size="14" color="#398F71" />
+            <text class="verdict-summary__text">{{ passCount }} 张照片通过本机基础检查，可以继续填写问卷。</text>
           </view>
         </view>
 
@@ -171,56 +265,75 @@ function goQuestionnaire() {
       </HbCard>
 
       <view class="upload-actions">
-        <HbButton size="lg" :disabled="checked && !allLocalPass" @click="goQuestionnaire">下一步：填写发质问卷</HbButton>
-        <HbButton variant="ghost" size="md" @click="go('/pages/detect/progress')">
-          了解 AI 分析进度与多智能体分工
-        </HbButton>
+        <HbButton size="lg" @click="goQuestionnaire">下一步：填写发质问卷</HbButton>
+        <HbButton variant="ghost" size="md" @click="go(ROUTES.analysisProgress)">了解分析流程与阶段说明</HbButton>
       </view>
     </template>
 
     <HbCard v-else class="hb-mt-4">
       <HbEmpty
         title="还没有添加照片"
-        desc="拍摄或从相册选择 1-3 张头发照片，建议包含头顶、发缝与发尾三个角度。"
+        desc="拍摄或从相册选择 1–3 张头发照片，建议包含头顶、发缝与发尾三个角度。"
         action-text="拍摄 / 选择照片"
         @action="addMore"
       />
       <view class="empty-alt">
-        <text class="hb-link hb-press" @click="goQuestionnaire">暂不上传照片，直接填写问卷</text>
+        <text class="hb-link hb-press" @click="goQuestionnaire">不上传照片，直接填写问卷</text>
       </view>
     </HbCard>
+
+    <view v-if="appStore.isDemoMode" class="demo-foot">
+      <text class="demo-foot__text">演示模式：本地检查结果仅用于说明质检流程，不代表真实图像质量评估。</text>
+    </view>
   </HbPage>
 </template>
 
 <style lang="scss" scoped>
+.quality-note {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 9px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
+}
+
+.quality-note__text {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--hb-text-2);
+}
+
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
 }
 
-.photo-item {
+.photo {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--hb-radius-md);
   overflow: hidden;
-  background: #fff;
+  background: var(--hb-surface);
   box-shadow: var(--hb-shadow-card);
 }
 
-.photo-item__img {
+.photo__img {
   width: 100%;
-  height: 112px;
+  height: 104px;
   display: block;
-  background: #f7efea;
+  background: var(--hb-neutral-soft);
 }
 
-.photo-item__remove {
+.photo__remove {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: rgba(41, 36, 33, 0.62);
   display: flex;
@@ -228,30 +341,52 @@ function goQuestionnaire() {
   justify-content: center;
 }
 
-.photo-item__label {
-  padding: 7px 8px 8px;
+.photo__foot {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 7px;
+  gap: 4px;
 }
 
-.photo-item__name {
-  font-size: 12px;
+.photo__name {
+  font-size: 11px;
   font-weight: 500;
   color: var(--hb-text);
 }
 
-.photo-item__size {
-  font-size: 10px;
+.photo__source {
+  font-size: 11px;
   color: var(--hb-text-3);
-  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.photo__badge {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  padding: 2px 6px;
+  border-radius: var(--hb-radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--hb-surface);
+}
+
+.photo__badge--pass {
+  background: var(--hb-success);
+}
+
+.photo__badge--retake {
+  background: var(--hb-warning);
 }
 
 .photo-add {
-  height: 100%;
-  min-height: 148px;
-  border-radius: 14px;
+  min-height: 132px;
+  border-radius: var(--hb-radius-md);
   border: 1.5px dashed rgba(239, 98, 125, 0.4);
-  background: #fff8f7;
+  background: var(--hb-primary-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -260,44 +395,125 @@ function goQuestionnaire() {
 }
 
 .photo-add__text {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--hb-primary-dark);
 }
 
 .check-desc {
   display: block;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.65;
   color: var(--hb-text-2);
 }
 
-.check-list {
-  margin-top: 12px;
+.verdicts {
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
-.check-row {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #fbf7f4;
+.verdict {
+  padding: 10px 0;
+  border-top: 1px solid var(--hb-line);
 }
 
-.check-row__title {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--hb-text);
-  margin-bottom: 6px;
-}
-
-.check-row__tags {
+.verdict__head {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.verdict__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.verdict__meta {
+  font-size: 11px;
+  color: var(--hb-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict__ok {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.verdict__ok-text {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--hb-success);
+}
+
+.verdict__reasons {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.verdict__reason {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 6px;
+}
+
+.verdict__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hb-warning);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.verdict__reason-text {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--hb-text);
+}
+
+.verdict__pending {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--hb-text-3);
+}
+
+.verdict-summary {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-warning-soft);
+}
+
+.verdict-summary--pass {
+  background: var(--hb-neutral-soft);
+}
+
+.verdict-summary__text {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--hb-warning-ink);
+}
+
+.verdict-summary--pass .verdict-summary__text {
+  color: var(--hb-success);
 }
 
 .upload-actions {
@@ -310,5 +526,17 @@ function goQuestionnaire() {
 .empty-alt {
   text-align: center;
   padding: 4px 0 6px;
+}
+
+.demo-foot {
+  margin-top: 18px;
+}
+
+.demo-foot__text {
+  display: block;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--hb-text-3);
+  text-align: center;
 }
 </style>

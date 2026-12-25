@@ -1,0 +1,22 @@
+[
+  {
+    "page": "report",
+    "width": 390,
+    "offline": true,
+    "sw": 390,
+    "vw": 390,
+    "sh": 844,
+    "bad": [],
+    "textClip": [],
+    "checks": {
+      "loadingDeadlock": false,
+      "demoLabel": true,
+      "emptyState": true,
+      "noData": false
+    },
+    "errors": [
+      "[console] Failed to load resource: net::ERR_FAILED",
+      "[console] Failed to load resource: net::ERR_FAILED"
+    ]
+  }
+]

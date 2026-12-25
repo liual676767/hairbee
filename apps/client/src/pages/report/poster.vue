@@ -1,4 +1,12 @@
 <script setup lang="ts">
+/**
+ * 分享海报
+ *
+ * 设计依据 PAGE_AUDIT.md §2.14：
+ *  「保存海报图片（第二阶段接入）」按钮为禁用态，但样式与可用按钮一致 → 必须区分。
+ *  处理：禁用按钮改为 HbButton disabled + 虚线描边卡式外观 + 下方原因说明，
+ *  与主操作（复制分享文案）在层级、颜色、可点击性上明确不同。
+ */
 import { computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
@@ -33,10 +41,10 @@ function copyCaption() {
   copyText(text, '分享文案已复制')
 }
 
-function exportPoster() {
+function explainDisabled() {
   uni.showModal({
-    title: '海报导出将在第二阶段接入',
-    content: '第一阶段提供海报版式预览与文案复制。图片导出需要使用小程序 Canvas 与相册授权，将在海报模板模块上线后启用。',
+    title: '保存海报图片尚未开放',
+    content: '导出海报需要小程序 Canvas 绘制与相册授权，当前版本未实现，因此按钮保持禁用。我们不会用一个可点击的按钮假装功能已可用。',
     showCancel: false,
     confirmText: '我知道了'
   })
@@ -46,8 +54,9 @@ function exportPoster() {
 <template>
   <HbPage title="分享海报" :back="true">
     <template v-if="appStore.isDemoMode && demo">
-      <view class="hb-notice hb-notice--info">
-        演示数据：海报预览为演示版式，已默认隐藏手机号等身份信息，不展示医疗诊断式结论。
+      <view class="poster-head">
+        <HbTag variant="gold">演示数据</HbTag>
+        <text class="poster-head__text">海报为演示版式，已默认隐藏手机号等身份信息</text>
       </view>
 
       <view class="poster-wrap">
@@ -57,6 +66,7 @@ function exportPoster() {
             <text class="poster__brand">发小蜜 HairBee</text>
             <text class="poster__slogan">懂你的发质，选对每一次洗护。</text>
           </view>
+
           <view class="poster__body">
             <view class="hb-row hb-gap-2">
               <HbTag variant="gold">演示数据</HbTag>
@@ -72,8 +82,11 @@ function exportPoster() {
               <text class="poster__advice-text">{{ demo.report.care_advice.cleansing }}</text>
             </view>
           </view>
+
           <view class="poster__foot">
-            <text class="poster__foot-main">{{ userStore.user?.nickname || '小蜜蜂' }} 的养护记录 · {{ demo.report.generated_at }}</text>
+            <text class="poster__foot-main">
+              {{ userStore.user?.nickname || '小蜜蜂' }} 的养护记录 · {{ demo.report.generated_at }}
+            </text>
             <text class="poster__foot-sub">日常洗护参考，不作为医疗诊断依据</text>
             <image class="poster__foot-bee" src="/static/brand/bee.png" mode="aspectFit" />
           </view>
@@ -82,8 +95,27 @@ function exportPoster() {
 
       <view class="poster-actions">
         <HbButton size="lg" icon="paperplane" @click="copyCaption">复制分享文案</HbButton>
-        <HbButton variant="secondary" size="md" icon="download" @click="exportPoster">保存海报图片（第二阶段接入）</HbButton>
+
+        <!-- 禁用态：与可用按钮在视觉与交互上明确区分 -->
+        <view class="disabled-action">
+          <view class="disabled-action__btn">
+            <uni-icons type="download" size="16" color="#8D837C" />
+            <text class="disabled-action__label">保存海报图片</text>
+            <text class="disabled-action__badge">未开放</text>
+          </view>
+          <view class="disabled-action__reason hb-press" @click="explainDisabled">
+            <uni-icons type="info" size="12" color="#8D837C" />
+            <text class="disabled-action__reason-text">需要 Canvas 绘制与相册授权，当前版本未实现 · 查看原因</text>
+          </view>
+        </view>
+
         <HbButton variant="ghost" size="md" @click="goTab('report')">返回我的报告</HbButton>
+      </view>
+
+      <view class="poster-note">
+        <text class="poster-note__text">
+          海报不会展示手机号、用户 ID 等身份信息；不以强制分享作为查看报告的条件。
+        </text>
       </view>
     </template>
 
@@ -92,18 +124,34 @@ function exportPoster() {
         <HbEmpty
           title="暂无可生成海报的报告"
           desc="完成真实检测并生成报告后，可选择海报模板生成分享海报；默认隐藏手机号等身份信息。"
-          action-text="去了解检测流程"
+          action-text="了解检测流程"
           @action="goTab('detect')"
         />
       </HbCard>
-      <view class="hb-notice hb-notice--muted hb-mt-4">
-        海报导出功能将在海报模板模块上线后启用，需要小程序 Canvas 绘制与相册授权；不会以强制分享作为获取核心报告的条件。
+      <view class="poster-note hb-mt-4">
+        <text class="poster-note__text">
+          海报导出功能需小程序 Canvas 绘制与相册授权，当前版本未实现，因此不提供可点击的导出按钮。
+        </text>
       </view>
     </template>
   </HbPage>
 </template>
 
 <style lang="scss" scoped>
+.poster-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.poster-head__text {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--hb-text-2);
+}
+
 .poster-wrap {
   margin-top: 16px;
   display: flex;
@@ -113,14 +161,14 @@ function exportPoster() {
 .poster {
   width: 100%;
   max-width: 330px;
-  border-radius: 24px;
+  border-radius: var(--hb-radius-lg);
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 16px 40px rgba(41, 36, 33, 0.12);
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow-card);
 }
 
 .poster__top {
-  background: linear-gradient(155deg, #ffe4e8 0%, #ffd9cd 55%, #ffe9c8 100%);
+  background: var(--hb-gradient-warm);
   padding: 22px 20px 18px;
   display: flex;
   flex-direction: column;
@@ -128,21 +176,22 @@ function exportPoster() {
 }
 
 .poster__bee {
-  width: 78px;
-  height: 78px;
+  width: 72px;
+  height: 72px;
 }
 
 .poster__brand {
   margin-top: 8px;
+  font-family: var(--hb-font-serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--hb-text);
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
 }
 
 .poster__slogan {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--hb-text-2);
 }
 
@@ -153,7 +202,7 @@ function exportPoster() {
 .poster__title {
   display: block;
   margin-top: 12px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--hb-text);
 }
@@ -167,18 +216,18 @@ function exportPoster() {
 }
 
 .poster__tag {
-  font-size: 12px;
-  color: var(--hb-primary-dark);
-  background: rgba(239, 98, 125, 0.09);
-  border-radius: 999px;
   padding: 5px 11px;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-primary-soft);
+  font-size: 11px;
   font-weight: 500;
+  color: var(--hb-primary-dark);
 }
 
 .poster__summary {
   display: block;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.75;
   color: var(--hb-text-2);
 }
@@ -186,15 +235,15 @@ function exportPoster() {
 .poster__advice {
   margin-top: 14px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: #fff7e8;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-accent-soft);
 }
 
 .poster__advice-title {
   display: block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  color: #8a5a00;
+  color: var(--hb-gold-ink);
 }
 
 .poster__advice-text {
@@ -202,14 +251,14 @@ function exportPoster() {
   margin-top: 4px;
   font-size: 12px;
   line-height: 1.65;
-  color: #7c5206;
+  color: var(--hb-warning-ink);
 }
 
 .poster__foot {
   position: relative;
   padding: 14px 20px 18px;
-  border-top: 1px dashed var(--hb-line);
   padding-right: 74px;
+  border-top: 1px dashed var(--hb-line);
 }
 
 .poster__foot-main {
@@ -221,7 +270,7 @@ function exportPoster() {
 .poster__foot-sub {
   display: block;
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--hb-text-3);
 }
 
@@ -229,14 +278,79 @@ function exportPoster() {
   position: absolute;
   right: 14px;
   bottom: 10px;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
+  opacity: 0.9;
 }
 
 .poster-actions {
   margin-top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+}
+
+/* 禁用动作：虚线框 + 灰文字 + 明确徽标，与主按钮完全不同 */
+.disabled-action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.disabled-action__btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--hb-radius-pill);
+  border: 1.5px dashed var(--hb-line);
+  background: var(--hb-neutral-soft);
+  opacity: 0.85;
+}
+
+.disabled-action__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hb-text-3);
+}
+
+.disabled-action__badge {
+  padding: 2px 7px;
+  border-radius: var(--hb-radius-sm);
+  background: var(--hb-surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hb-text-3);
+}
+
+.disabled-action__reason {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.disabled-action__reason-text {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--hb-text-3);
+}
+
+.poster-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
+}
+
+.poster-note__text {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--hb-text-2);
 }
 </style>
