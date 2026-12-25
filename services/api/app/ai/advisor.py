@@ -17,7 +17,7 @@ import logging
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .advisor_rules import (
     ADVISOR_SUGGESTIONS,
@@ -40,15 +40,29 @@ MAX_SUGGESTIONS = 3
 
 
 class AdvisorOutput(BaseModel):
-    """模型输出的结构契约（额外字段一律拒绝）。"""
+    """模型输出的结构契约。
 
-    model_config = ConfigDict(extra="forbid")
+    ``extra="ignore"``：模型偶尔会多返回 ``disclaimer`` / ``model`` 之类的键，
+    为这些无害增量触发一次修复重试只会增加费用与延迟；未知键被丢弃并记录日志，
+    真正影响安全的商品 / 成分 / 链接仍由 ``finalise_model_output`` 白名单收敛。
+    """
+
+    model_config = ConfigDict(extra="ignore")
 
     text: str = Field(min_length=20, max_length=2000)
     productIds: list[str] = Field(default_factory=list, max_length=3)
     ingredientIds: list[str] = Field(default_factory=list, max_length=5)
     suggestions: list[str] = Field(default_factory=list, max_length=MAX_SUGGESTIONS)
     link: dict[str, str] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _warn_unknown_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            unknown = set(data) - set(cls.model_fields)
+            if unknown:
+                logger.warning("顾问模型输出含 schema 之外的字段，已丢弃：%s", sorted(unknown))
+        return data
 
     @field_validator("text")
     @classmethod
