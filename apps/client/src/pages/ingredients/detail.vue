@@ -11,6 +11,7 @@ import { INGREDIENTS, findIngredient } from '@/constants/ingredients'
 import { useAppStore } from '@/stores/app'
 import { go, ROUTES } from '@/router/navigation'
 import { getStorage, setStorage } from '@/utils/storage'
+import { ensureSessionForMode } from '@/utils/session'
 
 const COMPARE_KEY = 'hb_ingredient_compare_v1'
 
@@ -24,6 +25,8 @@ onLoad((query) => {
 
 onShow(() => {
   compareIds.value = getStorage<string[]>(COMPARE_KEY, [])
+  // 直接进入本页（非从百科列表跳转）时也需要演示快照，否则「相关商品联动」会误判为无关联
+  ensureSessionForMode()
 })
 
 const item = computed(() => findIngredient(id.value))

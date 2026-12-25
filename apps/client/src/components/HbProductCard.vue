@@ -113,7 +113,7 @@ const hasFit = computed(() => Number(props.fitScore) > 0)
     <view class="hbc__info">
       <view class="hbc__head">
         <text class="hbc__brand">{{ product.brand }}</text>
-        <text v-if="product.capacity && layout === 'list'" class="hbc__cap">{{ product.capacity }}</text>
+        <text v-if="product.capacity && layout === 'list'" class="hbc__spec">{{ product.capacity }}</text>
       </view>
       <text class="hbc__name">{{ product.name }}</text>
 
@@ -432,7 +432,7 @@ const hasFit = computed(() => Number(props.fitScore) > 0)
   text-overflow: ellipsis;
 }
 
-.hbc__cap {
+.hbc__spec {
   font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
   flex-shrink: 0;

@@ -179,14 +179,21 @@ function addCompare(item: DemoRecommendation) {
   uni.showToast({ title: '已加入对比', icon: 'none' })
 }
 
-/** 演示数据里只有需求匹配依据，按「头皮 / 发丝」词性拆成两组展示，不新增商品信息 */
+/**
+ * 演示数据里只有需求匹配依据（match_basis），按语义拆成「适合发质 / 主要功效」两组展示。
+ * 预算类是匹配条件而非功效，既不属于功效也不属于发质，这里直接跳过（价格已在卡片上体现）。
+ */
+const SUITABLE_WORDS = ['头皮', '发尾', '发根', '扁塌', '贴伏', '偏油', '偏干', '毛躁', '敏感']
+const EFFECT_WORDS = ['清洁', '控油', '保湿', '修护', '柔顺', '去屑', '蓬松', '烫染', '温和', '无香']
+const BUDGET_WORDS = ['预算', '价格', '元']
+
 function splitBasis(item: DemoRecommendation): { effects: string[]; suitable: string[] } {
-  const scalpWords = ['头皮', '控油', '清洁', '去屑', '扁塌', '贴伏', '蓬松']
   const suitable: string[] = []
   const effects: string[] = []
   item.match_basis.forEach((basis) => {
-    if (scalpWords.some((word) => basis.includes(word))) suitable.push(basis)
-    else effects.push(basis)
+    if (BUDGET_WORDS.some((word) => basis.includes(word)) && !/功效|清洁|保湿/.test(basis)) return
+    if (SUITABLE_WORDS.some((word) => basis.includes(word))) suitable.push(basis)
+    else if (EFFECT_WORDS.some((word) => basis.includes(word))) effects.push(basis)
   })
   return { effects, suitable }
 }

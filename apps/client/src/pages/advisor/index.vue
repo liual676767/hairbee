@@ -7,6 +7,7 @@
  *  - 不生成任何模拟的 AI 回答文本
  */
 import { computed, nextTick, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbTag from '@/components/HbTag.vue'
@@ -15,6 +16,7 @@ import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import { go, goTab, ROUTES } from '@/router/navigation'
+import { ensureSessionForMode } from '@/utils/session'
 
 interface Bubble {
   id: string
@@ -27,6 +29,10 @@ const appStore = useAppStore()
 const userStore = useUserStore()
 
 const input = ref('')
+
+onShow(() => {
+  ensureSessionForMode()
+})
 const bubbles = ref<Bubble[]>([])
 const showGuide = ref(true)
 

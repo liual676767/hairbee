@@ -54,7 +54,7 @@ const days = computed(() => {
         </view>
         <view class="cl-grid">
           <view v-for="item in days" :key="item.day" class="cl-day" :class="[`cl-day--${item.state}`, { 'cl-day--milestone': item.milestone }]">
-            <text v-if="item.milestone" class="cl-day__flag">{{ item.day }}</text>
+            <text v-if="item.milestone" class="cl-day__flag">★</text>
             <text class="cl-day__num">{{ item.day }}</text>
             <text class="cl-day__label">{{ item.state === 'done' ? '已打卡' : item.state === 'today' ? '今天' : '待打卡' }}</text>
           </view>
@@ -210,13 +210,11 @@ const days = computed(() => {
 
 .cl-day__flag {
   position: absolute;
-  top: 2px;
+  top: 1px;
   right: 3px;
-  font-size: 7px;
-  font-weight: 700;
-  color: var(--hb-gold-ink);
+  font-size: 8px;
   line-height: 1;
-  transform: scale(0.95);
+  color: var(--hb-gold-ink);
 }
 
 .cl-summary {

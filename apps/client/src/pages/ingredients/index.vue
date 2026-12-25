@@ -89,9 +89,9 @@ function clearCompare() {
   setStorage(COMPARE_KEY, [])
 }
 
-/** 一句话结论只复用 functionDesc + applicable，不新增功效描述 */
+/** 一句话结论只复用 functionDesc，不新增功效描述；「适用」在卡片底部单独一行，避免重复 */
 function conclusion(item: IngredientItem): string {
-  return `${item.functionDesc}适用：${item.applicable}。`
+  return item.functionDesc
 }
 </script>
 

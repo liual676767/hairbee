@@ -166,14 +166,14 @@ const milestones = [7, 14, 21]
 .ck-track {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
   margin-top: 14px;
 }
 
+/* 21 格：flex 均分并计入 20 个间隙，避免换行到第二行 */
 .ck-cell {
-  width: calc((100% - 60px) / 21);
-  min-width: 8px;
+  flex: 1 1 0;
+  min-width: 0;
   height: 8px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.8);
