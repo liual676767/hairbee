@@ -169,7 +169,7 @@ const clearFilters = () => {
         />
       
 
-      <view v-if="!loading && items.length === 0" class="empty">
+      <view v-if="!loading && !loadError && items.length === 0" class="empty">
         <BeeAvatar :size="72" ring />
         <view class="display">这一格暂时空着</view>
         <view>没有找到同时满足「{{ categoryLabel }}」与「{{ query || "当前关键词" }}」的产品。换个说法，或者看看全部精选。</view>

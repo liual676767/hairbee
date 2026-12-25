@@ -222,7 +222,7 @@ const goQuick = (to: string) => router.push(to);
       <view v-else-if="loading" class="home-scroll scroll-x">
         <view v-for="n in 2" :key="n" class="pcard-skeleton"></view>
       </view>
-      <view v-else class="home-empty page-pad">
+      <view v-else-if="!loadError" class="home-empty page-pad">
         <view>还没有匹配结果，先完成一次发质检测吧。</view>
         <view class="btn btn--primary btn--sm" @tap="router.push('/detect/photo')">去检测</view>
       </view>

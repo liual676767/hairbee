@@ -23,7 +23,7 @@ const emit = defineEmits<{ (e: "action"): void }>();
     <BeeAvatar :size="68" ring />
     <view class="gate__title display">{{ title }}</view>
     <view v-if="text" class="gate__text">{{ text }}</view>
-    <view v-if="actionText" class="btn btn--primary btn--sm" @tap="emit('action')">{{ actionText }}</view>
+    <view v-if="actionText" class="gate__action" @tap="emit('action')">{{ actionText }}</view>
   </view>
 </template>
 
@@ -42,9 +42,32 @@ const emit = defineEmits<{ (e: "action"): void }>();
 }
 
 .gate__title {
+  font-family: var(--font-serif);
+  font-weight: 700;
   font-size: 21px;
   line-height: 1.3;
   color: var(--ink);
+}
+
+/* 组件内样式隔离，全局 .btn 不会作用到这里，所以本地定义主按钮外观 */
+.gate__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  margin-top: 2px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--rose);
+  box-shadow: 0 10px 20px -14px rgba(200, 66, 98, 0.58);
+}
+
+.gate__action:active {
+  transform: scale(0.968);
+  background: var(--rose-deep);
 }
 
 .gate__text {
