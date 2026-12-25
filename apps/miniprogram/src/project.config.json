@@ -1,0 +1,19 @@
+{
+  "description": "发小蜜 HairBee 微信小程序（静态演示版）",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true,
+    "bigPackageSizeSupport": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.5.0",
+  "appid": "wxcbf8d40302ce36e5",
+  "projectname": "发小蜜 HairBee",
+  "condition": {}
+}

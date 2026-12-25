@@ -1,0 +1,29 @@
+{
+  "name": "hairbee-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "发小蜜 HairBee 微信小程序（uni-app）：默认 mock 演示数据，VITE_API_MODE=remote 可接入统一后端 /api/v1",
+  "scripts": {
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "gen:assets": "node scripts/gen-assets.mjs",
+    "convert:web": "node scripts/convert-web.mjs"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5030920261208003",
+    "vue": "3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "20.14.10",
+    "lucide-static": "^1.96.0",
+    "miniprogram-automator": "^0.13.0",
+    "sass": "1.77.8",
+    "typescript": "5.4.5",
+    "vite": "5.2.8"
+  }
+}

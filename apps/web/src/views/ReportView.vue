@@ -283,7 +283,7 @@ const issueTone = (score: number) => (score >= 58 ? "high" : score >= 35 ? "mid"
           <SectionHead
             eyebrow="Top 3 for you"
             title="按匹配度，只推三款"
-            sub="排序依据：发质匹配 → 成分适配 → 预算；合作推广不影响排序。"
+            sub="排序依据：发质匹配 → 成分适配 → 预算；商品为演示数据，不影响排序。"
           />
         </div>
         <div class="page-pad recs">
@@ -297,7 +297,7 @@ const issueTone = (score: number) => (score >= 58 ? "high" : score >= 35 ? "mid"
           />
         </div>
         <p class="recs__note page-pad">
-          推荐为护理方向参考，不替代医生或药师建议。购买前请确认产品资质与个人过敏史。
+          推荐为护理方向参考，不替代医生或药师建议。商品为演示数据集，无购买链接。
         </p>
       </section>
 

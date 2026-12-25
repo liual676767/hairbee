@@ -34,8 +34,14 @@ const notices = ref([
 
 const load = async () => {
   loading.value = true;
-  overview.value = await api.getHomeOverview();
-  loading.value = false;
+  try {
+    overview.value = await api.getHomeOverview();
+  } catch (err) {
+    // remote 模式下首页聚合需要登录态；未登录或服务不可用时保持空状态，不伪造数据
+    if (api.mode === "remote") toast(err instanceof Error ? err.message : "首页数据暂不可用", "warn");
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(load);
@@ -191,7 +197,7 @@ const goQuick = (to: string) => router.push(to);
         <SectionHead
           eyebrow="Matched for you"
           :title="latestReport ? `为「${latestReport.profile.shortName}」精选` : '小蜜为你精选'"
-          :sub="latestReport ? '按匹配度排序 · 含合作推广链接，不影响结论' : '完成检测后，将按你的发质重新排序'"
+          :sub="latestReport ? '按匹配度排序 · 商品为演示数据，无购买链接' : '完成检测后，将按你的发质重新排序'"
           action-text="全部"
           @action="router.push('/products')"
         />

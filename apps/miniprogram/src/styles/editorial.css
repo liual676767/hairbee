@@ -1,0 +1,128 @@
+/* =========================================================
+   Fa Xiao Mi · Editorial layer
+   Flat brand colour, generous negative space, porcelain surfaces.
+   Loaded after the foundation styles; no layout or logic is removed.
+   ========================================================= */
+
+.app-frame {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+
+.hero {
+  background: #FBEDE6 !important;
+  border: 1px solid rgba(200, 66, 98, 0.08) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 20px 44px -38px rgba(111, 62, 51, 0.45) !important;
+}
+
+.hero__comb {
+  color: rgba(239, 98, 125, 0.11) !important;
+}
+
+.hero__underline {
+  color: var(--rose) !important;
+  opacity: 1 !important;
+}
+
+.hero__score {
+  background: #FFFDFB !important;
+  border: 1px solid rgba(200, 66, 98, 0.1) !important;
+  box-shadow: 0 12px 24px -18px rgba(88, 52, 40, 0.45) !important;
+}
+
+.hero__cta {
+  background: var(--rose-deep) !important;
+  color: #FFF9F5 !important;
+  box-shadow: 0 12px 22px -16px rgba(200, 66, 98, 0.6) !important;
+}
+
+.hero__cta-arrow {
+  background: rgba(255, 249, 245, 0.14) !important;
+  color: #FFF9F5 !important;
+}
+
+
+.report .hero-card,
+.profile .mcard {
+  background: #C84262 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 20px 42px -32px rgba(126, 36, 58, 0.7) !important;
+}
+
+.report .hero-card__comb,
+.profile .mcard__comb {
+  color: rgba(255, 249, 245, 0.12) !important;
+}
+
+.hero-card__meta span {
+  border-radius: 6px !important;
+  background: rgba(255, 249, 245, 0.11) !important;
+  border-color: rgba(255, 249, 245, 0.16) !important;
+}
+
+.hero-card__fresh {
+  color: #FFE8D8 !important;
+}
+
+.mcard__assets {
+  background: rgba(41, 36, 33, 0.16) !important;
+  border-radius: 14px !important;
+}
+
+.mcard__bind,
+.mcard__assets-head button {
+  border-radius: 10px !important;
+}
+
+
+.tabbar {
+}
+
+.topbar {
+}
+
+.photo .frame__hint,
+.detail .actionbar,
+.advisor .composer,
+.quiz .footer-bar {
+}
+
+.photo .frame__hint {
+  background: rgba(41, 36, 33, 0.82) !important;
+  border-radius: 9px !important;
+}
+
+
+.hero__score,
+.hero-card__meta span,
+.insight,
+.tipbar,
+.tools {
+  outline-color: rgba(239, 98, 125, 0.35);
+}
+
+
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+
+.btn--soft {
+  background: var(--rose-soft) !important;
+  color: var(--rose-deep) !important;
+}
+
+.text-link,
+.sec-head__action {
+  color: var(--rose-deep);
+}
+
+
+
+
+
+

@@ -189,12 +189,19 @@ const run = async () => {
   await see("净屑周期调理洗发液");
   await see("为什么它适合你");
   await shot("product-detail-003");
+  // 演示商品没有购买链接：按钮应为诚实的说明入口，且不得伪造“已复制”
   const buyText = await page.locator(".buybar__cta").innerText();
+  if (buyText.includes("旗舰店")) throw new Error(`购买按钮仍在承诺跳到官方旗舰店：${buyText}`);
   await page.locator(".buybar__cta").click();
-  await wait(500);
-  await see("已复制");
+  await wait(600);
+  await see("演示商品说明");
+  await see("没有购买链接");
+  const purchaseText = await page.locator(".purchase-sheet").innerText();
+  if (purchaseText.includes("已复制")) throw new Error("购买说明仍伪造「已复制」");
   await shot("product-detail-buy");
-  pass("商品详情页与购买反馈", buyText.replace(/\n/g, " "));
+  await page.getByRole("button", { name: "知道了" }).click();
+  await wait(400);
+  pass("商品详情页与购买说明（演示态，无购买链接）", buyText.replace(/\n/g, " "));
 
   /* ---------- 4. 成分速查 ---------- */
   await page.goto(`${BASE}/#/ingredients`, { waitUntil: "domcontentloaded" });

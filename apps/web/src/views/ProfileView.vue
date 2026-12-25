@@ -26,12 +26,17 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import SheetModal from "@/components/SheetModal.vue";
 import { api } from "@/services";
+import { request } from "@/services/http";
+import { clearSession } from "@/services/session";
+import { logoutRemote } from "@/services/httpAdapter";
 import { maskPhone, resetDemoData, store } from "@/store";
 import { toast } from "@/composables/useToast";
 import type { ProfileOverview } from "@/services/types";
 import type { ProductDetailResult } from "@/services/types";
 
 const router = useRouter();
+/** remote 模式下手机号绑定是「发验证码 → 校验绑定」两步，mock 模式保持原单步演示 */
+const isRemote = api.mode === "remote";
 const overview = ref<ProfileOverview | null>(null);
 const loading = ref(true);
 const checking = ref(false);
@@ -45,6 +50,11 @@ onMounted(load);
 /* ---------- 弹层状态 ---------- */
 const bindOpen = ref(false);
 const phoneDraft = ref("");
+const codeDraft = ref("");
+const sendingCode = ref(false);
+const codeSent = ref(false);
+const codeHint = ref("");
+const resendAfter = ref(0);
 const binding = ref(false);
 const couponsOpen = ref(false);
 const beansOpen = ref(false);
@@ -118,13 +128,57 @@ const handleCheckin = async () => {
 /* ---------- 绑定手机号 ---------- */
 const openBind = () => {
   phoneDraft.value = "";
+  codeDraft.value = "";
+  codeSent.value = false;
+  codeHint.value = "";
+  resendAfter.value = 0;
   bindOpen.value = true;
 };
+
+/** remote：第一步发送验证码（后端本地适配器会在非生产环境回传 dev_code） */
+const sendCode = async () => {
+  const phone = phoneDraft.value.replace(/\s+/g, "");
+  if (!/^1[3-9]\d{9}$/.test(phone)) {
+    toast("请输入正确的 11 位手机号", "warn");
+    return;
+  }
+  if (sendingCode.value || resendAfter.value > 0) return;
+  sendingCode.value = true;
+  try {
+    const res = await request<Record<string, unknown>>("POST", "/user-center/phone/send-code", { body: { phone } });
+    codeSent.value = true;
+    const devCode = typeof res.dev_code === "string" ? res.dev_code : "";
+    codeHint.value = devCode
+      ? `本地开发环境验证码：${devCode}（仅非生产环境返回）`
+      : "验证码已发送，5 分钟内有效。";
+    if (devCode) codeDraft.value = devCode;
+    const wait = Number(res.resend_after);
+    resendAfter.value = Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : 60;
+    const timer = window.setInterval(() => {
+      resendAfter.value = Math.max(0, resendAfter.value - 1);
+      if (resendAfter.value === 0) window.clearInterval(timer);
+    }, 1000);
+    toast("验证码已发送", "success");
+  } catch (err) {
+    toast(err instanceof Error ? err.message : "验证码发送失败，请稍后再试", "warn");
+  } finally {
+    sendingCode.value = false;
+  }
+};
+
 const submitBind = async () => {
   const phone = phoneDraft.value.replace(/\s+/g, "");
   if (!/^1[3-9]\d{9}$/.test(phone)) {
     toast("请输入正确的 11 位手机号", "warn");
     return;
+  }
+  if (isRemote) {
+    if (!/^\d{6}$/.test(codeDraft.value.trim())) {
+      toast("请填写 6 位短信验证码", "warn");
+      return;
+    }
+    // adapter.updatePhone 会读取本机暂存的验证码完成 /phone/bind
+    window.sessionStorage.setItem("fxm:remote:phoneCode", codeDraft.value.trim());
   }
   binding.value = true;
   try {
@@ -137,6 +191,16 @@ const submitBind = async () => {
   } finally {
     binding.value = false;
   }
+};
+
+/* ---------- 退出登录 ---------- */
+const logout = async () => {
+  aboutOpen.value = false;
+  if (isRemote) await logoutRemote();
+  clearSession();
+  store.favorites = [];
+  toast("已退出登录", "success");
+  router.replace("/home");
 };
 
 /* ---------- 收藏 ---------- */
@@ -458,6 +522,33 @@ const goCoupons = () => {
             aria-label="手机号"
           />
         </label>
+
+        <!-- remote：真实短信服务为两步验证（发验证码 → 校验绑定） -->
+        <template v-if="isRemote">
+          <div class="bind__code">
+            <label class="field bind__field">
+              <span class="bind__prefix num">#</span>
+              <input
+                v-model="codeDraft"
+                type="tel"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="6 位短信验证码"
+                aria-label="短信验证码"
+              />
+            </label>
+            <button
+              type="button"
+              class="btn btn--ghost btn--sm bind__code-btn"
+              :disabled="sendingCode || resendAfter > 0"
+              @click="sendCode"
+            >
+              {{ sendingCode ? "发送中…" : resendAfter > 0 ? `${resendAfter}s 后重发` : codeSent ? "重新发送" : "获取验证码" }}
+            </button>
+          </div>
+          <p v-if="codeHint" class="bind__hint bind__hint--code">{{ codeHint }}</p>
+        </template>
+
         <p class="bind__hint"><ShieldCheck :size="12" :stroke-width="2" /> 手机号会加密保存，仅你本人可见；可随时在隐私设置中解绑。</p>
       </div>
       <template #footer>
@@ -676,7 +767,8 @@ const goCoupons = () => {
           <li><span>定位</span><b>日常护发参考，不构成医疗诊断</b></li>
           <li><span>反馈</span><b>hello@faxiaomi.example</b></li>
         </ul>
-        <button type="button" class="about__reset" @click="resetAll">重置演示数据</button>
+        <button v-if="isRemote" type="button" class="about__reset about__logout" @click="logout">退出登录</button>
+        <button v-else type="button" class="about__reset" @click="resetAll">重置演示数据</button>
       </div>
     </SheetModal>
   </div>
@@ -1443,6 +1535,24 @@ const goCoupons = () => {
   color: var(--sage);
 }
 
+.bind__code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.bind__code-btn {
+  height: 52px;
+  min-width: 96px;
+  border-radius: 16px;
+}
+
+.bind__hint--code {
+  color: var(--honey-deep);
+}
+
 .coupons {
   display: flex;
   flex-direction: column;
@@ -2150,6 +2260,10 @@ const goCoupons = () => {
   color: var(--faint);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.about__logout {
+  color: var(--rose-deep);
 }
 
 @media (max-width: 359px) {

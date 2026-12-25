@@ -413,6 +413,14 @@ def create_app(
     ops_dist = Path(os.getenv("HAIRBEE_OPS_WEB_DIST", str(PROJECT_ROOT / "apps" / "web-admin" / "dist")))
     _mount_spa(app, ops_dist, prefix="/admin", name="ops-web")
 
+    # Round 2：AI 顾问对话端点（Agent B，冻结契约 §2.2-1）。
+    # 必须在 SPA catch-all 之前挂载，否则 `/api/v1/advisor/messages` 会被静态站点兜住返回 index.html。
+    # 依赖 ai 模块提供的 runtime（cache/gateway），因此仅在 ai 启用时挂载；register 本身幂等。
+    if "ai" in selected:
+        from app.integration.advisor_router import register as register_advisor
+
+        register_advisor(app)
+
     dist = web_dist if web_dist is not None else Path(os.getenv("HAIRBEE_WEB_DIST", str(PROJECT_ROOT / "apps" / "web" / "dist")))
     _mount_spa(app, dist)
 
