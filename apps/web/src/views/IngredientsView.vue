@@ -15,7 +15,7 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { api } from "@/services";
 import { productPalettes } from "@/theme/palettes";
-import type { AnalysisReport, IngredientFaq } from "@/types";
+import type { AnalysisReport, IngredientFaq, ProductWithFit } from "@/types";
 
 const router = useRouter();
 const query = ref("");
@@ -46,9 +46,15 @@ const allProductsMap = ref<Record<string, { id: string; name: string; brand: str
 let timer = 0;
 const load = async () => {
   loading.value = true;
-  const result = await api.listIngredients({ q: query.value, verdict: verdict.value });
-  items.value = result.items;
-  loading.value = false;
+  try {
+    const result = await api.listIngredients({ q: query.value, verdict: verdict.value });
+    items.value = result.items;
+  } catch {
+    // remote 模式下成分检索需要登录态；失败时保留空列表，不用示例数据顶替
+    items.value = [];
+  } finally {
+    loading.value = false;
+  }
 };
 
 watch(query, () => {
@@ -59,9 +65,9 @@ watch(verdict, load);
 
 onMounted(async () => {
   const [all, reportRes, productList] = await Promise.all([
-    api.listIngredients(),
-    api.getReport(),
-    api.listProducts({}),
+    api.listIngredients().catch(() => ({ items: [] as IngredientFaq[], total: 0 })),
+    api.getReport().catch(() => ({ report: null })),
+    api.listProducts({}).catch(() => ({ items: [] as ProductWithFit[], total: 0 })),
   ]);
   allItems.value = all.items;
   items.value = all.items;

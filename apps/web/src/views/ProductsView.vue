@@ -38,9 +38,15 @@ const categoryLabel = computed(() => categories.find((item) => item.id === categ
 let timer = 0;
 const load = async () => {
   loading.value = true;
-  const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
-  items.value = result.items;
-  loading.value = false;
+  try {
+    const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
+    items.value = result.items;
+  } catch (err) {
+    // remote 模式下商品接口需要登录态；失败时保留空列表并提示，不用假数据填充
+    if (api.mode === "remote") toast(err instanceof Error ? err.message : "商品加载失败", "warn");
+  } finally {
+    loading.value = false;
+  }
 };
 
 watch(query, () => {
@@ -50,7 +56,11 @@ watch(query, () => {
 watch([category, sort], load);
 
 onMounted(async () => {
-  const [reportRes] = await Promise.all([api.getReport(), load()]);
+  // 报告只用于「按你的发质排序」的说明文案；没有报告（或未登录）时不影响商品列表
+  const [reportRes] = await Promise.all([
+    api.getReport().catch(() => ({ report: null })),
+    load(),
+  ]);
   report.value = reportRes.report;
 });
 

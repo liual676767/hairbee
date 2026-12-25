@@ -1,4 +1,9 @@
 import { createRouter, createWebHashHistory } from "vue-router";
+import { api } from "@/services";
+import { clearSession, isAuthenticated } from "@/services/session";
+
+/** remote 模式下未登录会被拦截的个人页面（浏览型页面不拦） */
+const AUTH_REQUIRED = new Set(["profile", "checkin", "history"]);
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -8,6 +13,23 @@ const router = createRouter({
   },
   routes: [
     { path: "/", redirect: "/home" },
+    {
+      path: "/login",
+      name: "login",
+      component: () => import("@/views/LoginView.vue"),
+      meta: { title: "登录" },
+    },
+    {
+      path: "/logout",
+      name: "logout",
+      // 退出只清本地会话并回首页；远端令牌吊销由 adapter 的 /auth/logout 负责（见 ProfileView）
+      beforeEnter: () => {
+        clearSession();
+        return { path: "/home", replace: true };
+      },
+      component: () => import("@/views/HomeView.vue"),
+      meta: { title: "退出登录" },
+    },
     {
       path: "/home",
       name: "home",
@@ -82,6 +104,20 @@ const router = createRouter({
     },
     { path: "/:pathMatch(.*)*", redirect: "/home" },
   ],
+});
+
+router.beforeEach((to) => {
+  // mock 模式是离线演示，不需要登录；只有接真实服务时才启用守卫，避免破坏既有 e2e 流程。
+  if (api.mode !== "remote") return true;
+  const name = typeof to.name === "string" ? to.name : "";
+  if (AUTH_REQUIRED.has(name) && !isAuthenticated()) {
+    return { path: "/login", query: { redirect: to.fullPath } };
+  }
+  if (to.name === "login" && isAuthenticated()) {
+    const redirect = typeof to.query.redirect === "string" ? to.query.redirect : "/home";
+    return redirect.startsWith("/") ? redirect : "/home";
+  }
+  return true;
 });
 
 router.afterEach((to) => {
