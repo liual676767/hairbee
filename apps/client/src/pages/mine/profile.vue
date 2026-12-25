@@ -6,6 +6,7 @@ import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
+import HbChip from '@/components/HbChip.vue'
 import { useUserStore } from '@/stores/user'
 import { getPreferencesApi, updatePreferencesApi } from '@/api/user'
 import { go, ROUTES } from '@/router/navigation'
@@ -178,7 +179,13 @@ async function savePreferences() {
         <view class="form-item">
           <text class="hb-label">性别</text>
           <view class="chip-row">
-            <view v-for="g in genderOptions" :key="g" class="hb-chip" :class="{ 'hb-chip--active': profile.gender === g || (!profile.gender && g === '不透露') }" @click="profile.gender = g">{{ g }}</view>
+            <HbChip
+              v-for="g in genderOptions"
+              :key="g"
+              :label="g"
+              :active="profile.gender === g || (!profile.gender && g === '不透露')"
+              @click="profile.gender = g"
+            />
           </view>
         </view>
         <view class="form-item">
@@ -262,15 +269,15 @@ async function savePreferences() {
   gap: 12px;
   padding: 14px;
   border-radius: 20px;
-  background: linear-gradient(150deg, #fff1f3 0%, #fff5e8 100%);
+  background: var(--hb-gradient-warm);
 }
 
 .profile-head__avatar {
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  background: #fff;
+  border: 2px solid var(--hb-surface);
+  background: var(--hb-surface);
   flex-shrink: 0;
 }
 
@@ -311,7 +318,7 @@ async function savePreferences() {
   margin-top: 14px;
   padding: 12px;
   border-radius: 14px;
-  background: #fbf6f3;
+  background: var(--hb-bg);
 }
 
 .pref-switch__title {
@@ -332,7 +339,7 @@ async function savePreferences() {
   width: 44px;
   height: 26px;
   border-radius: 999px;
-  background: #e5d9d2;
+  background: var(--hb-neutral-soft);
   padding: 3px;
   flex-shrink: 0;
   transition: background 180ms ease;
@@ -346,7 +353,7 @@ async function savePreferences() {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--hb-surface);
   transition: transform 180ms ease;
 }
 

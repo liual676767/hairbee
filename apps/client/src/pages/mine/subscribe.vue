@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
+import HbTag from '@/components/HbTag.vue'
 import { STORAGE_KEYS, getStorage, setStorage } from '@/utils/storage'
 import { go, ROUTES } from '@/router/navigation'
 
@@ -13,7 +14,9 @@ interface SubscribePrefs {
   marketing: boolean
 }
 
-const saved = getStorage<SubscribePrefs>(STORAGE_KEYS.modeNoticeDismissed + '_sub', {
+const SUB_KEY = `${STORAGE_KEYS.modeNoticeDismissed}_sub`
+
+const saved = getStorage<SubscribePrefs>(SUB_KEY, {
   reportReady: true,
   careReminder: true,
   membershipExpire: false,
@@ -36,42 +39,44 @@ function toggle(key: keyof SubscribePrefs) {
 }
 
 function save() {
-  setStorage(STORAGE_KEYS.modeNoticeDismissed + '_sub', { ...prefs })
+  setStorage(SUB_KEY, { ...prefs })
   savedTip.value = true
   uni.showToast({ title: '提醒偏好已保存到本机', icon: 'none' })
 }
 
 function requestWechatSubscribe() {
-  uni.showModal({
-    title: '订阅消息模板尚未配置',
-    content: '微信订阅消息需要在微信公众平台申请模板 ID，并在服务端配置模板与用户授权后启用。当前仅保存本机提醒偏好，不会发送真实订阅消息。',
-    showCancel: false,
-    confirmText: '我知道了'
-  })
+  uni.showToast({ title: '订阅消息模板尚未配置', icon: 'none' })
 }
 </script>
 
 <template>
   <HbPage title="订阅提醒" :back="true">
-    <view class="hb-notice">
-      微信小程序订阅消息与短信提醒尚未配置，当前仅保存提醒偏好在本地，不会真实推送。配置模板 ID 并接入服务端后启用。
+    <view class="sb-banner">
+      <view class="sb-banner__head">
+        <uni-icons type="info" size="14" color="#7C5206" />
+        <text class="sb-banner__title">订阅通道未配置</text>
+        <HbTag variant="gold">未启用</HbTag>
+      </view>
+      <text class="sb-banner__text">
+        微信订阅消息需要在微信公众平台申请模板 ID，并在服务端配置模板与用户授权后才能发送。当前只保存本机提醒偏好，不会真实推送。
+      </text>
     </view>
 
-    <HbCard class="hb-mt-4" padding="4px 16px">
-      <view v-for="item in items" :key="item.key" class="sub-row hb-press" @click="toggle(item.key)">
-        <view class="hb-flex-1">
-          <text class="sub-title">{{ item.title }}</text>
-          <text class="sub-desc">{{ item.desc }}</text>
+    <view class="sb-rows">
+      <view v-for="item in items" :key="item.key" class="sb-row" @click="toggle(item.key)">
+        <view class="sb-row__main">
+          <text class="sb-row__title">{{ item.title }}</text>
+          <text class="sb-row__desc">{{ item.desc }}</text>
         </view>
-        <view class="sub-switch" :class="{ 'sub-switch--on': prefs[item.key] }">
-          <view class="sub-switch__thumb" />
+        <view class="sb-switch" :class="{ 'sb-switch--on': prefs[item.key] }">
+          <view class="sb-switch__thumb" />
         </view>
       </view>
-    </HbCard>
+    </view>
 
-    <text v-if="savedTip" class="sub-saved">提醒偏好已保存在本机</text>
+    <text v-if="savedTip" class="sb-saved">提醒偏好已保存在本机</text>
 
-    <view class="sub-actions">
+    <view class="sb-actions">
       <HbButton size="lg" @click="save">保存提醒偏好</HbButton>
       <HbButton variant="secondary" size="md" @click="requestWechatSubscribe">申请微信订阅消息授权</HbButton>
       <HbButton variant="ghost" size="md" @click="go(ROUTES.privacyAuth)">查看授权管理</HbButton>
@@ -80,68 +85,112 @@ function requestWechatSubscribe() {
 </template>
 
 <style lang="scss" scoped>
-.sub-row {
+.sb-banner {
+  padding: 12px 14px;
+  border-radius: var(--hb-radius-card);
+  background: var(--hb-warning-soft);
+}
+
+.sb-banner__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+
+.sb-banner__title {
+  flex: 1;
+  font-size: var(--hb-font-sm);
+  font-weight: 600;
+  color: var(--hb-warning-ink);
+}
+
+.sb-banner__text {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--hb-font-xs);
+  line-height: 1.65;
+  color: var(--hb-warning-ink);
+}
+
+.sb-rows {
+  margin-top: 14px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
+  box-shadow: var(--hb-shadow-card);
+  padding: 2px 14px;
+}
+
+.sb-row {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  padding: 14px 0;
+  min-height: 56px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--hb-line);
 }
 
-.sub-row:last-child {
+.sb-row:last-child {
   border-bottom: none;
 }
 
-.sub-title {
+.sb-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sb-row__title {
   display: block;
-  font-size: 14px;
+  font-size: var(--hb-font-base);
   font-weight: 500;
   color: var(--hb-text);
 }
 
-.sub-desc {
+.sb-row__desc {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--hb-font-xs);
   line-height: 1.5;
   color: var(--hb-text-3);
 }
 
-.sub-switch {
+.sb-switch {
   width: 44px;
   height: 26px;
-  border-radius: 999px;
-  background: #e5d9d2;
+  border-radius: var(--hb-radius-pill);
+  background: var(--hb-neutral-soft);
+  border: 1px solid var(--hb-line);
   padding: 3px;
   flex-shrink: 0;
-  transition: background 180ms ease;
+  transition: background var(--hb-motion-fast) var(--hb-motion-ease);
 }
 
-.sub-switch--on {
+.sb-switch--on {
   background: var(--hb-primary);
+  border-color: var(--hb-primary);
 }
 
-.sub-switch__thumb {
+.sb-switch__thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
-  transition: transform 180ms ease;
+  background: var(--hb-surface);
+  transition: transform var(--hb-motion-fast) var(--hb-motion-ease);
 }
 
-.sub-switch--on .sub-switch__thumb {
+.sb-switch--on .sb-switch__thumb {
   transform: translateX(18px);
 }
 
-.sub-saved {
+.sb-saved {
   display: block;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--hb-font-xs);
   color: var(--hb-success);
 }
 
-.sub-actions {
+.sb-actions {
   margin-top: 18px;
   display: flex;
   flex-direction: column;

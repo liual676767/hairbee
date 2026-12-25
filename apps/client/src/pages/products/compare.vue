@@ -6,6 +6,8 @@ import HbButton from '@/components/HbButton.vue'
 import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
+import HbChip from '@/components/HbChip.vue'
+import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { go, goTab, ROUTES } from '@/router/navigation'
 import { formatPrice } from '@/utils/format'
@@ -22,15 +24,14 @@ onShow(() => {
   selected.value = getStorage<string[]>(STORAGE_KEYS.compareIds, [])
   if (appStore.isDemoMode && !selected.value.length) {
     // 演示模式默认预选两款演示商品，方便直接查看对比表
-    const preset = ['demo-1', 'demo-2']
-    selected.value = preset
-    setStorage(STORAGE_KEYS.compareIds, preset)
+    selected.value = ['demo-1', 'demo-2']
+    setStorage(STORAGE_KEYS.compareIds, selected.value)
   }
 })
 
 const selectedItems = computed<DemoRecommendation[]>(() => {
   if (!demo.value) return []
-  return demo.value.recommendations.filter((r) => selected.value.includes(`demo-${r.rank}`))
+  return demo.value.recommendations.filter((item) => selected.value.includes(`demo-${item.rank}`))
 })
 
 function toggle(id: string) {
@@ -45,9 +46,6 @@ function toggle(id: string) {
       uni.showToast({ title: '最多同时对比 3 款商品', icon: 'none' })
       return
     }
-    if (!selected.value.length) {
-      // 若已有正式选择数据被清空，按演示商品编号补入
-    }
     selected.value = [...selected.value, id]
   }
   setStorage(STORAGE_KEYS.compareIds, selected.value)
@@ -57,188 +55,168 @@ const rows = computed(() => {
   const items = selectedItems.value
   return [
     { label: '价格', values: items.map((i) => formatPrice(i.price_cents)) },
-    { label: '容量', values: items.map((i) => i.spec) },
+    { label: '规格', values: items.map((i) => i.spec) },
     { label: '单位价格', values: items.map((i) => `每 100ml ${formatPrice(i.price_per_100ml_cents)}`) },
-    { label: '核心特点', values: items.map((i) => i.reason) },
-    { label: '适用发质 / 需求', values: items.map((i) => i.match_basis.join('、')) },
-    { label: '主要成分', values: items.map(() => '演示商品未接入真实成分表') },
-    { label: '注意事项', values: items.map((i) => i.cautions) },
-    { label: '个人需求匹配情况', values: items.map((i) => `${i.match_label} ${i.match_score}（演示）`) }
+    { label: '匹配依据', values: items.map((i) => i.match_basis.join('、')) },
+    { label: '演示匹配分', values: items.map((i) => `${i.match_label} ${i.match_score}`) },
+    { label: '注意事项', values: items.map((i) => i.cautions) }
   ]
 })
 </script>
 
 <template>
   <HbPage title="商品对比" :back="true">
-    <template v-if="appStore.isDemoMode && demo">
-      <view class="hb-notice hb-notice--info">
-        演示数据：最多同时对比 3 款演示商品，对比结论仅用于展示界面与对比维度。
-      </view>
+    <HbModeBanner text="演示数据 · 最多对比 3 款，结论仅展示对比维度" />
 
-      <view class="pick-row">
-        <view
-          v-for="item in demo.recommendations"
-          :key="item.rank"
-          class="pick-chip"
-          :class="{ 'pick-chip--on': selected.includes(`demo-${item.rank}`) }"
-          @click="toggle(`demo-${item.rank}`)"
-        >
-          <text class="pick-chip__text">{{ item.brand }} · {{ item.spec }}</text>
-          <uni-icons v-if="selected.includes(`demo-${item.rank}`)" type="checkmarkempty" size="14" color="#C84262" />
+    <template v-if="appStore.isDemoMode && demo">
+      <view class="cmp-pick">
+        <text class="cmp-pick__label">选择对比商品（{{ selectedItems.length }}/3）</text>
+        <view class="cmp-pick__chips">
+          <HbChip
+            v-for="item in demo.recommendations"
+            :key="item.rank"
+            :label="`${item.brand} ${item.spec}`"
+            size="sm"
+            :active="selected.includes(`demo-${item.rank}`)"
+            @click="toggle(`demo-${item.rank}`)"
+          />
         </view>
       </view>
 
-      <view v-if="selectedItems.length" class="compare-wrap hb-mt-4">
-        <scroll-view scroll-x class="compare-scroll">
-          <view class="compare-table" :style="{ width: Math.max(100, 22 + selectedItems.length * 32) + '%' }">
-            <view class="compare-row compare-row--head">
-              <text class="compare-cell compare-cell--label">对比维度</text>
-              <view v-for="item in selectedItems" :key="item.rank" class="compare-cell compare-head">
-                <text class="compare-head__brand">{{ item.brand }}</text>
-                <text class="compare-head__name">{{ item.name }}</text>
-                <HbTag variant="gold" class="compare-head__tag">演示商品</HbTag>
-              </view>
-            </view>
-            <view v-for="row in rows" :key="row.label" class="compare-row">
-              <text class="compare-cell compare-cell--label">{{ row.label }}</text>
-              <text v-for="(value, index) in row.values" :key="index" class="compare-cell">{{ value }}</text>
+      <template v-if="selectedItems.length">
+        <view class="cmp-table">
+          <view class="cmp-table__head">
+            <text class="cmp-table__corner">对比项</text>
+            <view v-for="item in selectedItems" :key="item.rank" class="cmp-table__col">
+              <text class="cmp-table__name">{{ item.name }}</text>
+              <text class="cmp-table__brand">{{ item.brand }}</text>
             </view>
           </view>
-        </scroll-view>
-      </view>
-      <HbCard v-else class="hb-mt-4">
-        <HbEmpty compact title="请选择要对比的演示商品" desc="点击上方商品加入对比，最多选择 3 款。" />
-      </HbCard>
+          <view v-for="row in rows" :key="row.label" class="cmp-table__row">
+            <text class="cmp-table__key">{{ row.label }}</text>
+            <view v-for="(value, index) in row.values" :key="index" class="cmp-table__col">
+              <text class="cmp-table__val">{{ value }}</text>
+            </view>
+          </view>
+        </view>
 
-      <view class="compare-actions">
-        <HbButton variant="secondary" size="md" @click="goTab('recommend')">返回推荐页</HbButton>
-        <HbButton variant="ghost" size="md" @click="go(ROUTES.favorites)">我的收藏</HbButton>
-      </view>
+        <view class="hb-notice hb-notice--muted hb-mt-4">
+          对比并列展示演示字段，不生成「哪款更好」的结论；演示商品未接入真实成分表，因此没有成分对比行。
+        </view>
+
+        <view class="cmp-links">
+          <HbButton size="lg" @click="goTab('recommend')">继续浏览演示商品</HbButton>
+          <HbButton variant="ghost" size="md" @click="go(ROUTES.ingredients)">去成分百科</HbButton>
+        </view>
+      </template>
+
+      <HbCard v-else class="hb-mt-3">
+        <HbEmpty compact title="至少选择 1 款商品" desc="在上方芯片中勾选需要对比的演示商品。" action-text="全部选中" @action="selected = ['demo-1', 'demo-2', 'demo-3']" />
+      </HbCard>
     </template>
 
-    <template v-else>
-      <HbCard class="hb-mt-3">
-        <HbEmpty
-          title="暂无可对比的真实商品"
-          desc="真实商品库将在第二阶段接入。接入后可从商品详情页加入对比，最多同时对比 3 款。"
-          action-text="查看成分查询"
-          @action="go(ROUTES.ingredients)"
-        />
-      </HbCard>
-      <HbCard class="hb-mt-4">
-        <text class="hb-card-title">对比维度</text>
-        <text class="hb-body compare-desc">价格、容量、单位价格、核心特点、适用发质、主要成分、注意事项、个人需求匹配情况。佣金、广告费用与合作金额不会进入自然推荐排序。</text>
-      </HbCard>
-    </template>
+    <HbCard v-else class="hb-mt-3">
+      <HbEmpty
+        title="真实商品对比尚未接入"
+        desc="商品库接入后即可按成分、价格与匹配理由对比真实商品。"
+        action-text="返回推荐页"
+        @action="goTab('recommend')"
+      />
+    </HbCard>
   </HbPage>
 </template>
 
 <style lang="scss" scoped>
-.pick-row {
+.cmp-pick {
+  margin-top: 2px;
+}
+
+.cmp-pick__label {
+  font-size: var(--hb-font-xs);
+  color: var(--hb-text-3);
+}
+
+.cmp-pick__chips {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
-.pick-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--hb-line);
-  font-size: 12px;
-  color: var(--hb-text-2);
-}
-
-.pick-chip--on {
-  border-color: var(--hb-primary);
-  background: rgba(239, 98, 125, 0.08);
-  color: var(--hb-primary-dark);
-  font-weight: 500;
-}
-
-.compare-wrap {
-  border-radius: 18px;
-  overflow: hidden;
+.cmp-table {
+  margin-top: 14px;
+  background: var(--hb-surface);
+  border-radius: var(--hb-radius-card);
   box-shadow: var(--hb-shadow-card);
+  padding: 4px 12px 12px;
 }
 
-.compare-scroll {
-  width: 100%;
-}
-
-.compare-table {
-  background: #fff;
-  min-width: 100%;
-}
-
-.compare-row {
+.cmp-table__head {
   display: flex;
   flex-direction: row;
+  gap: 6px;
+  padding: 10px 0 8px;
   border-bottom: 1px solid var(--hb-line);
 }
 
-.compare-row:last-child {
-  border-bottom: none;
-}
-
-.compare-row--head {
-  background: #fff4f1;
-}
-
-.compare-cell {
-  flex: 1;
-  min-width: 118px;
-  padding: 10px 8px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--hb-text-2);
-  word-break: break-word;
-}
-
-.compare-cell--label {
-  flex: 0 0 86px;
-  min-width: 86px;
-  font-weight: 600;
-  color: var(--hb-text);
-  background: #fbf7f4;
-}
-
-.compare-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.compare-head__brand {
-  font-size: 11px;
+.cmp-table__corner {
+  width: 60px;
+  flex-shrink: 0;
+  font-size: var(--hb-font-xs);
   color: var(--hb-text-3);
 }
 
-.compare-head__name {
-  font-size: 12px;
+.cmp-table__col {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmp-table__name {
+  font-size: var(--hb-font-xs);
   font-weight: 600;
   color: var(--hb-text);
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
-.compare-head__tag {
-  margin-top: 3px;
-}
-
-.compare-desc {
+.cmp-table__brand {
   display: block;
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: 2px;
+  font-size: var(--hb-font-xs);
+  color: var(--hb-text-3);
 }
 
-.compare-actions {
-  margin-top: 18px;
+.cmp-table__row {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.cmp-table__row:last-child {
+  border-bottom: none;
+}
+
+.cmp-table__key {
+  width: 60px;
+  flex-shrink: 0;
+  font-size: var(--hb-font-xs);
+  color: var(--hb-text-3);
+}
+
+.cmp-table__val {
+  font-size: var(--hb-font-xs);
+  line-height: 1.6;
+  color: var(--hb-text-2);
+}
+
+.cmp-links {
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;

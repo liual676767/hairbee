@@ -3,22 +3,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   ArrowRight,
-  Check,
-  ChevronRight,
   Heart,
   Info,
-  MessageCircle,
-  Share2,
   ShieldCheck,
-  Sparkles,
-  Star,
-  TriangleAlert,
+  Share2,
 } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
-import SectionHead from "@/components/SectionHead.vue";
 import SheetModal from "@/components/SheetModal.vue";
+import ProductHero from "@/components/product/ProductHero.vue";
+import ProductMatchCard from "@/components/product/ProductMatchCard.vue";
+import ProductSpecPanel from "@/components/product/ProductSpecPanel.vue";
+import ProductRitualReviews from "@/components/product/ProductRitualReviews.vue";
 import { api } from "@/services";
 import { store } from "@/store";
 import { toast } from "@/composables/useToast";
@@ -33,6 +30,12 @@ const purchaseOpen = ref(false);
 
 const product = computed(() => detail.value?.product ?? null);
 const favorite = computed(() => (product.value ? store.favorites.includes(product.value.id) : false));
+const hasPurchaseLink = computed(() => {
+  // 演示/当前数据契约里没有购买链接字段；只有明确提供链接时才允许点击「前往购买」
+  const candidate = product.value as (Record<string, unknown> | null) | undefined;
+  const link = candidate?.purchaseUrl;
+  return typeof link === "string" && link.length > 0;
+});
 
 /** 需求标签文案沿用既有页面映射，不引入新的商品数据 */
 const tagLabels: Record<string, string> = {
@@ -69,8 +72,6 @@ onMounted(load);
 onBeforeUnmount(() => {
   alive = false;
 });
-// 同一路由只换参数（相关商品跳转）时，若组件被复用必须重新拉取；
-// 当前 App.vue 用 fullPath 作 key 会重建组件，这里是兜底，避免将来去掉 key 后内容不更新。
 watch(
   () => route.params.id,
   (next) => {
@@ -95,10 +96,7 @@ const share = async () => {
   }
 };
 
-/**
- * 购买入口：演示商品没有购买链接，也没有购买口令。
- * 这里只打开一段如实说明，不复制任何内容、不跳转外部渠道，避免伪造成功反馈。
- */
+/** 无购买链接时按钮禁用，点击只打开如实说明，不产生任何成功反馈 */
 const openPurchaseNotice = () => {
   if (!product.value) return;
   purchaseOpen.value = true;
@@ -133,16 +131,7 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
 
     <template v-else>
       <!-- 主视觉 -->
-      <section class="detail-hero page-pad">
-        <div class="detail-stage">
-          <ProductVisual :product="product" variant="hero" />
-          <span class="detail-match">
-            <Sparkles :size="12" :stroke-width="2.2" />
-            匹配度 <b class="num">{{ detail.fitScore }}%</b>
-          </span>
-          <span v-if="detail.inTopThree" class="detail-top">小蜜推荐</span>
-        </div>
-      </section>
+      <ProductHero :product="product" :fit-score="detail.fitScore" :in-top-three="detail.inTopThree" />
 
       <!-- 品牌、名称与价格 -->
       <section class="detail-intro page-pad">
@@ -182,155 +171,24 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
         </div>
       </section>
 
-      <!-- 小蜜匹配解读 -->
-      <section class="page-pad detail-block">
-        <div class="matchcard">
-          <div class="matchcard__head">
-            <div class="matchcard__who">
-              <BeeAvatar :size="38" ring />
-              <div>
-                <span class="eyebrow eyebrow--light">Why it fits</span>
-                <h2 class="matchcard__title">为什么它适合你</h2>
-              </div>
-            </div>
-            <div class="matchcard__score">
-              <span class="num">{{ detail.fitScore }}</span>
-              <em>/ 100</em>
-            </div>
-          </div>
-          <div class="matchcard__bar">
-            <i :style="{ width: `${detail.fitScore}%` }"></i>
-          </div>
-          <div v-if="detail.matchedIngredients.length" class="matchcard__hits">
-            <span class="matchcard__hits-label">命中成分</span>
-            <span v-for="item in detail.matchedIngredients" :key="item.name" class="matchcard__hit">{{ item.name }}</span>
-          </div>
-          <ul v-if="detail.reasons.length" class="matchcard__reasons">
-            <li v-for="(reason, index) in detail.reasons" :key="reason">
-              <span class="num">0{{ index + 1 }}</span>
-              <p>{{ reason }}</p>
-            </li>
-          </ul>
-          <p v-else class="matchcard__empty">这份推荐暂时没有更多匹配说明，完成一次发质检测后会更具体。</p>
-          <div class="matchcard__foot">
-            <span>匹配分来自你的最新报告与问卷；本页商品为演示数据，排序不受商业因素影响。</span>
-            <button type="button" @click="goAdvisor">还有疑问 <ArrowRight :size="13" :stroke-width="2.1" /></button>
-          </div>
-        </div>
-      </section>
+      <!-- 匹配解读 -->
+      <ProductMatchCard
+        :fit-score="detail.fitScore"
+        :reasons="detail.reasons"
+        :matched-ingredients="detail.matchedIngredients"
+        @ask="goAdvisor"
+      />
 
-      <!-- 规格与信息 -->
-      <section class="page-pad detail-block">
-        <SectionHead eyebrow="Details" title="规格与信息" />
-        <dl class="spec">
-          <div class="spec__row">
-            <dt>品牌</dt>
-            <dd>{{ product.brand }} · {{ product.brandEn }}</dd>
-          </div>
-          <div class="spec__row">
-            <dt>系列</dt>
-            <dd>{{ product.series }}</dd>
-          </div>
-          <div class="spec__row">
-            <dt>规格</dt>
-            <dd>{{ product.capacity }}</dd>
-          </div>
-          <div class="spec__row">
-            <dt>演示定价</dt>
-            <dd class="num">
-              ¥{{ product.price }}
-              <span v-if="product.originalPrice" class="spec__original">划线价 ¥{{ product.originalPrice }}</span>
-            </dd>
-          </div>
-          <div class="spec__row">
-            <dt>演示编号</dt>
-            <dd class="num">{{ product.id }}</dd>
-          </div>
-        </dl>
-      </section>
+      <!-- 规格 / 配方 / 注意 -->
+      <ProductSpecPanel :product="product" />
 
-      <!-- 配方表 -->
-      <section class="page-pad detail-block">
-        <SectionHead eyebrow="Formula" title="配方里有什么" sub="成分与作用均来自演示数据集，仅用于展示推荐逻辑，不代表真实产品标签。" />
-        <div class="formula">
-          <div v-for="(item, index) in product.ingredients" :key="item.name" class="formula__row">
-            <span class="formula__idx num">0{{ index + 1 }}</span>
-            <div class="formula__main">
-              <div class="formula__name">
-                <b>{{ item.name }}</b>
-                <span v-if="item.inci">{{ item.inci }}</span>
-              </div>
-              <p>{{ item.benefit }}</p>
-            </div>
-            <span class="formula__mark"><Check :size="13" :stroke-width="2.4" /></span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 注意事项 -->
-      <section class="page-pad detail-block">
-        <SectionHead eyebrow="Caution" title="注意事项" />
-        <div class="caution">
-          <TriangleAlert :size="16" :stroke-width="2" />
-          <p>{{ product.caution }}</p>
-        </div>
-      </section>
-
-      <!-- 使用仪式 -->
-      <section class="page-pad detail-block">
-        <SectionHead eyebrow="Ritual" title="这样用，刚刚好" />
-        <ol class="ritual">
-          <li v-for="(step, index) in product.usage" :key="step">
-            <span class="ritual__num num">{{ String(index + 1).padStart(2, "0") }}</span>
-            <p>{{ step }}</p>
-          </li>
-        </ol>
-      </section>
-
-      <!-- 评价 -->
-      <section class="detail-block detail-block--flush">
-        <div class="page-pad">
-          <SectionHead eyebrow="Reviews" title="示例评价" sub="以下内容来自演示数据集，不是真实用户反馈。" />
-        </div>
-        <div class="reviews scroll-x">
-          <article v-for="review in product.reviews" :key="review.id" class="review">
-            <div class="review__stars" aria-label="5 星评价">
-              <Star v-for="n in review.rating" :key="n" :size="12" :stroke-width="0" fill="currentColor" />
-            </div>
-            <p class="review__text">{{ review.content }}</p>
-            <div class="review__foot">
-              <span class="review__avatar">{{ review.author.slice(0, 1) }}</span>
-              <div>
-                <b>{{ review.author }}</b>
-                <em>{{ review.persona }} · {{ review.date }}</em>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- 相关推荐 -->
-      <section v-if="detail.related.length" class="page-pad detail-block">
-        <SectionHead eyebrow="You may also like" title="同货架的其它选择" />
-        <div class="related">
-          <button
-            v-for="item in detail.related"
-            :key="item.id"
-            type="button"
-            class="related__item"
-            :data-id="item.id"
-            @click="openRelated(item.id)"
-          >
-            <div class="related__visual"><ProductVisual :product="item" variant="mini" /></div>
-            <div class="related__main">
-              <span>{{ item.brand }}</span>
-              <b>{{ item.name }}</b>
-              <em class="num">¥{{ item.price }} · {{ item.capacity }}</em>
-            </div>
-            <ChevronRight :size="16" :stroke-width="2" class="related__chev" />
-          </button>
-        </div>
-      </section>
+      <!-- 使用方法 / 评价 / 相关 -->
+      <ProductRitualReviews
+        :usage="product.usage"
+        :reviews="product.reviews"
+        :related="detail.related"
+        @open="openRelated"
+      />
 
       <!-- 披露 -->
       <section class="page-pad detail-block">
@@ -347,18 +205,41 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
 
       <div class="detail-spacer"></div>
 
-      <!-- 底部操作条 -->
+      <!-- 底部操作条：无链接时「前往购买」禁用并附说明 -->
       <div class="buybar">
-        <button type="button" class="buybar__fav icon-btn" :class="{ 'is-on': favorite }" :aria-label="favorite ? '取消收藏' : '收藏'" @click="toggleFavorite">
+        <button
+          type="button"
+          class="buybar__fav icon-btn"
+          :class="{ 'is-on': favorite }"
+          :aria-label="favorite ? '取消收藏' : '收藏'"
+          @click="toggleFavorite"
+        >
           <Heart :size="19" :stroke-width="2" :fill="favorite ? 'currentColor' : 'none'" />
         </button>
-        <button type="button" class="buybar__ask" aria-label="问小蜜" @click="goAdvisor">
-          <MessageCircle :size="19" :stroke-width="1.9" />
+        <button type="button" class="buybar__ask icon-btn" aria-label="问小蜜" @click="goAdvisor">
+          <Info :size="18" :stroke-width="1.9" />
         </button>
-        <button type="button" class="btn btn--primary buybar__cta" @click="openPurchaseNotice">
-          <Info :size="16" :stroke-width="2.1" />
-          了解购买说明
-        </button>
+        <div class="buybar__cta-wrap">
+          <button
+            v-if="hasPurchaseLink"
+            type="button"
+            class="btn btn--primary buybar__cta"
+            @click="openPurchaseNotice"
+          >
+            前往购买
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn buybar__cta buybar__cta--disabled"
+            disabled
+            aria-disabled="true"
+            @click="openPurchaseNotice"
+          >
+            前往购买
+          </button>
+          <span class="buybar__note">{{ hasPurchaseLink ? "购买渠道由商品来源方提供" : "演示数据，无真实购买链接" }}</span>
+        </div>
       </div>
 
       <!-- 购买说明弹层：只说明演示态，不复制、不跳转、不承诺购买 -->
@@ -372,15 +253,9 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
               <em class="num">¥{{ product.price }} · {{ product.capacity }}</em>
             </div>
           </div>
-          <p>
-            这款商品来自发小蜜合成演示数据集：品牌、名称、价格与功效均为虚构，不是真实在售商品。
-          </p>
-          <p>
-            当前页面没有购买链接，也不会生成购买口令，无法下单或跳转到官方旗舰店。
-          </p>
-          <p class="purchase-sheet__hint">
-            接入真实商品后才会提供购买入口；在那之前，可以参考成分速查或问小蜜了解护理方向。
-          </p>
+          <p>这款商品来自发小蜜合成演示数据集：品牌、名称、价格与功效均为虚构，不是真实在售商品。</p>
+          <p>当前页面没有购买链接，也不会生成购买口令，无法下单或跳转到官方旗舰店。「前往购买」按钮处于禁用状态。</p>
+          <p class="purchase-sheet__hint">接入真实商品后才会提供购买入口；在那之前，可以参考成分速查或问小蜜了解护理方向。</p>
           <div class="purchase-sheet__links">
             <button type="button" class="text-link" @click="purchaseOpen = false; goIngredients()">
               去成分速查 <ArrowRight :size="13" :stroke-width="2.1" />
@@ -428,7 +303,7 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   width: 100%;
   height: 320px;
   border-radius: 28px;
-  background: linear-gradient(100deg, #f2e7da 20%, #fbf4ea 40%, #f2e7da 60%);
+  background: linear-gradient(100deg, var(--hb-neutral-soft) 20%, var(--hb-bg) 40%, var(--hb-neutral-soft) 60%);
   background-size: 220% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -437,64 +312,6 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   to {
     background-position: -220% 0;
   }
-}
-
-.detail-hero {
-  padding-top: 4px;
-}
-
-.detail-stage {
-  position: relative;
-  height: 330px;
-  border-radius: 30px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 30px 54px -34px rgba(120, 70, 36, 0.52);
-  background: #f5e6d8;
-}
-
-.detail-match {
-  position: absolute;
-  left: 14px;
-  top: 14px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(255, 252, 246, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-2);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 18px -12px rgba(80, 44, 20, 0.45);
-}
-
-.detail-match svg {
-  color: var(--rose);
-}
-
-.detail-match b {
-  font-size: 15px;
-  color: var(--rose-deep);
-  font-weight: 700;
-}
-
-.detail-top {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-  z-index: 4;
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: rgba(44, 26, 17, 0.82);
-  color: #ffe9c4;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  backdrop-filter: blur(8px);
 }
 
 .detail-intro {
@@ -652,496 +469,13 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   margin-top: 26px;
 }
 
-.detail-block--flush {
-  margin-top: 26px;
-}
-
-/* 匹配卡 */
-.matchcard {
-  padding: 17px 17px 14px;
-  border-radius: 26px;
-  color: #fff3e2;
-  background:
-    radial-gradient(80% 80% at 100% 0%, rgba(224, 146, 68, 0.34) 0%, rgba(224, 146, 68, 0) 62%),
-    linear-gradient(155deg, #352016 0%, #2a1810 58%, #22130c 100%);
-  box-shadow: 0 26px 46px -26px rgba(44, 26, 17, 0.66);
-}
-
-.matchcard__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.matchcard__who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.matchcard__title {
-  margin-top: 3px;
-  font-family: var(--font-serif);
-  font-size: 17px;
-  font-weight: 700;
-  color: #fff6e8;
-  line-height: 1.3;
-}
-
-.matchcard__score {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  color: #f6c96d;
-  flex-shrink: 0;
-}
-
-.matchcard__score span {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.matchcard__score em {
-  font-style: normal;
-  font-size: 10px;
-  opacity: 0.66;
-}
-
-.matchcard__bar {
-  height: 4px;
-  margin-top: 13px;
-  border-radius: 999px;
-  background: rgba(255, 244, 228, 0.14);
-  overflow: hidden;
-}
-
-.matchcard__bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #e56a72, #f4c166);
-}
-
-.matchcard__hits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.matchcard__hits-label {
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: rgba(255, 240, 222, 0.56);
-}
-
-.matchcard__hit {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 244, 228, 0.1);
-  border: 1px solid rgba(246, 201, 109, 0.22);
-  color: #f6d9a8;
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.matchcard__reasons {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  margin-top: 14px;
-}
-
-.matchcard__reasons li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-}
-
-.matchcard__reasons span {
-  flex-shrink: 0;
-  margin-top: 1px;
-  font-size: 10px;
-  font-style: italic;
-  color: #f0b559;
-  letter-spacing: 0.04em;
-}
-
-.matchcard__reasons p {
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: rgba(255, 242, 228, 0.9);
-}
-
-.matchcard__empty {
-  margin-top: 14px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: rgba(255, 242, 228, 0.72);
-}
-
-.matchcard__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 244, 228, 0.12);
-}
-
-.matchcard__foot span {
-  font-size: 9.5px;
-  color: rgba(255, 240, 222, 0.52);
-  line-height: 1.5;
-}
-
-.matchcard__foot button {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #f6c96d;
-  white-space: nowrap;
-}
-
-/* 规格 */
-.spec {
-  margin: 0;
-  padding: 4px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  box-shadow: var(--shadow-1);
-}
-
-.spec__row {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding: 11px 0;
-}
-
-.spec__row + .spec__row {
-  border-top: 1px solid var(--line);
-}
-
-.spec__row dt {
-  flex-shrink: 0;
-  width: 62px;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-}
-
-.spec__row dd {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
-
-.spec__original {
-  margin-left: 8px;
-  font-size: 10.5px;
-  color: var(--faint);
-  text-decoration: line-through;
-}
-
-/* 配方表 */
-.formula {
-  padding: 2px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  box-shadow: var(--shadow-1);
-}
-
-.formula__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 14px 0;
-}
-
-.formula__row + .formula__row {
-  border-top: 1px solid var(--line);
-}
-
-.formula__idx {
-  flex-shrink: 0;
-  width: 22px;
-  padding-top: 2px;
-  font-size: 10.5px;
-  font-style: italic;
-  color: var(--honey-deep);
-}
-
-.formula__main {
-  min-width: 0;
-  flex: 1;
-}
-
-.formula__name {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-
-.formula__name b {
-  font-family: var(--font-serif);
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.4;
-}
-
-.formula__name span {
-  font-family: var(--font-num);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
-  color: var(--faint);
-}
-
-.formula__main p {
-  margin-top: 3px;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.formula__mark {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-top: 2px;
-  border-radius: 50%;
-  background: var(--sage-soft);
-  color: var(--sage-deep);
-  flex-shrink: 0;
-}
-
-.caution {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 13px 14px;
-  border-radius: 18px;
-  background: var(--honey-soft);
-  border: 1px solid rgba(197, 140, 48, 0.18);
-  color: #6f4a15;
-}
-
-.caution svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--honey-deep);
-}
-
-.caution p {
-  font-size: 11.8px;
-  line-height: 1.7;
-}
-
-/* 使用仪式 */
-.ritual {
-  margin: 0;
-  padding: 4px 16px 6px;
-  list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  box-shadow: var(--shadow-1);
-}
-
-.ritual li {
-  position: relative;
-  display: flex;
-  gap: 12px;
-  padding: 14px 0;
-}
-
-.ritual li + li {
-  border-top: 1px solid var(--line);
-}
-
-.ritual__num {
-  flex-shrink: 0;
-  padding-top: 1px;
-  font-size: 13px;
-  font-style: italic;
-  font-weight: 700;
-  color: var(--rose);
-  letter-spacing: 0.02em;
-}
-
-.ritual p {
-  flex: 1;
-  min-width: 0;
-  font-size: 12.8px;
-  line-height: 1.7;
-  color: var(--ink-2);
-}
-
-/* 评价 */
-.reviews {
-  padding: 2px 18px 8px;
-}
-
-.review {
-  flex-shrink: 0;
-  width: 252px;
-  padding: 15px 15px 13px;
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-1);
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-}
-
-.review__stars {
-  display: flex;
-  gap: 2px;
-  color: var(--honey);
-}
-
-.review__text {
-  flex: 1;
-  margin-top: 9px;
-  font-size: 12.5px;
-  line-height: 1.72;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-
-.review__foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.review__avatar {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--rose-soft);
-  color: var(--rose-deep);
-  font-family: var(--font-serif);
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.review__foot b {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.3;
-}
-
-.review__foot em {
-  display: block;
-  font-style: normal;
-  font-size: 9.5px;
-  color: var(--muted);
-  line-height: 1.4;
-  margin-top: 1px;
-}
-
-/* 相关 */
-.related {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.related__item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 9px;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow-1);
-  transition: transform 0.18s var(--ease);
-}
-
-.related__item:active {
-  transform: scale(0.985);
-}
-
-.related__visual {
-  width: 58px;
-  height: 66px;
-  border-radius: 13px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.related__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.related__main span {
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--honey-deep);
-}
-
-.related__main b {
-  font-family: var(--font-serif);
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.related__main em {
-  font-style: normal;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.related__chev {
-  color: var(--faint);
-  flex-shrink: 0;
-}
-
 .disclosure {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding: 12px 13px;
   border-radius: 16px;
-  background: rgba(247, 238, 227, 0.66);
+  background: var(--hb-neutral-soft);
   color: var(--muted);
 }
 
@@ -1268,6 +602,7 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink-2);
+  flex-shrink: 0;
 }
 
 .buybar__fav.is-on {
@@ -1276,12 +611,34 @@ const openRelated = (id: string) => router.push(`/product/${id}`);
   border-color: rgba(223, 91, 108, 0.3);
 }
 
-.buybar__cta {
+.buybar__cta-wrap {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.buybar__cta {
+  width: 100%;
+  min-height: 44px;
   padding: 0 16px;
   font-size: 13.5px;
-  gap: 6px;
+}
+
+.buybar__cta--disabled,
+.buybar__cta--disabled[disabled] {
+  background: var(--hb-neutral-soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
+.buybar__note {
+  font-size: 9.5px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.3;
 }
 </style>

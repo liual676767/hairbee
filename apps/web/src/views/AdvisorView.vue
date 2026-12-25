@@ -109,12 +109,25 @@ const goReport = () => router.push("/report");
   <div class="page advisor">
     <PageHeader title="AI 洗护顾问" eyebrow="Xiaomi · Hair Concierge" fallback="/report">
       <template #right>
-        <span class="advisor-online"><i></i>在线</span>
+        <span class="advisor-online advisor-online--rule"><i></i>规则回复</span>
         <button type="button" class="icon-btn" aria-label="开启新对话" @click="clearChat">
           <RotateCcw :size="16" :stroke-width="1.9" />
         </button>
       </template>
     </PageHeader>
+
+    <!-- 显式声明：AGENTS.md 硬要求，必须文字说明当前为规则回复 -->
+    <section class="advisor-disclosure page-pad" aria-label="服务状态说明">
+      <div class="advisor-disclosure__inner">
+        <Sparkles :size="15" :stroke-width="2" />
+        <div>
+          <b>当前为规则回复（演示），未接入大模型</b>
+          <p>
+            小蜜现在按关键词规则与本地演示数据组织回答，不是大模型生成，也没有检索真实知识库。真实 AI 网关接入前，回答仅用于展示界面与交互。
+          </p>
+        </div>
+      </div>
+    </section>
 
     <!-- 报告上下文 -->
     <button v-if="report" type="button" class="ctx page-pad" @click="goReport">
@@ -276,12 +289,54 @@ const goReport = () => router.push("/report");
           <ArrowUp :size="18" :stroke-width="2.4" />
         </button>
       </form>
-      <p class="composer__hint">小蜜结合你的报告回答 · AI 生成内容仅供参考，不替代医生诊断</p>
+      <p class="composer__hint">当前为规则回复（演示），未接入大模型 · 内容不替代医生诊断</p>
     </div>
   </div>
 </template>
 
 <style scoped>
+.advisor-disclosure {
+  margin-top: 2px;
+}
+
+.advisor-disclosure__inner {
+  display: flex;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--honey-soft);
+  border: 1px solid rgba(197, 140, 48, 0.26);
+  color: var(--honey-deep);
+}
+
+.advisor-disclosure__inner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.advisor-disclosure b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.advisor-disclosure p {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.65;
+  opacity: 0.92;
+}
+
+.advisor-online--rule {
+  background: var(--honey-soft);
+  color: var(--honey-deep);
+}
+
+.advisor-online--rule i {
+  background: var(--honey);
+}
+
 .advisor {
   padding-bottom: 186px;
 }
