@@ -79,6 +79,10 @@ docs/ui-upgrade/screenshots/
 
 `client/capture-report.json` 是逐页逐宽度的原始指标（`vw`、`sw`、`sh`、`barTop`、`covered`、`errors`）。
 
+> ⚠️ **更正**：该文件曾被我在一次单页复验（只跑 home）时覆盖成 3 行，却在提交信息里
+> 声称它是「66 次渲染的完整指标」——**这是我的错误陈述**。已重新跑完整 6 宽度 × 11 页
+> 并覆盖回完整版本（66 行）。复核方法：`python -c "import json;print(len(json.load(open('docs/ui-upgrade/screenshots/client/capture-report.json'))))"` 应为 66。
+
 ---
 
 ## 3. 复现命令

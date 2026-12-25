@@ -4,12 +4,12 @@
     "name": "home",
     "vw": 320,
     "sw": 320,
-    "sh": 2186,
+    "sh": 2192,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -21,8 +21,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -34,7 +34,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -46,8 +46,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -59,8 +59,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -72,8 +72,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -85,7 +85,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -97,8 +97,8 @@
     "barTop": 697.125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -110,8 +110,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -123,8 +123,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -136,8 +136,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -145,12 +145,12 @@
     "name": "home",
     "vw": 360,
     "sw": 360,
-    "sh": 2193,
+    "sh": 2269,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -162,8 +162,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -175,7 +175,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -187,8 +187,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -200,8 +200,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -213,8 +213,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -226,7 +226,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -238,8 +238,8 @@
     "barTop": 697.125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -251,8 +251,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -264,8 +264,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -277,8 +277,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -286,12 +286,12 @@
     "name": "home",
     "vw": 375,
     "sw": 375,
-    "sh": 2154,
+    "sh": 2230,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -303,8 +303,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -316,7 +316,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -328,8 +328,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -341,8 +341,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -354,8 +354,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -367,7 +367,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -379,8 +379,8 @@
     "barTop": 697.125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -392,8 +392,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -405,8 +405,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -418,8 +418,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -427,12 +427,12 @@
     "name": "home",
     "vw": 390,
     "sw": 390,
-    "sh": 2154,
+    "sh": 2230,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -444,8 +444,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -457,7 +457,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -469,8 +469,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -482,8 +482,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -495,8 +495,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -508,7 +508,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -520,8 +520,8 @@
     "barTop": 709.8125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -533,8 +533,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -546,8 +546,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -559,8 +559,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -568,12 +568,12 @@
     "name": "home",
     "vw": 414,
     "sw": 414,
-    "sh": 2136,
+    "sh": 2212,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -585,8 +585,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -598,7 +598,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -610,8 +610,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -623,8 +623,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -636,8 +636,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -649,7 +649,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -661,8 +661,8 @@
     "barTop": 709.8125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -674,8 +674,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -687,8 +687,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -700,8 +700,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -709,12 +709,12 @@
     "name": "home",
     "vw": 430,
     "sw": 430,
-    "sh": 2136,
+    "sh": 2212,
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -726,8 +726,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -739,7 +739,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -751,8 +751,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -764,8 +764,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -777,8 +777,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/demo/overview' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control "
     ]
   },
   {
@@ -790,7 +790,7 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch"
     ]
   },
   {
@@ -802,8 +802,8 @@
     "barTop": 709.8125,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -815,8 +815,8 @@
     "barTop": 781,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -828,8 +828,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   },
   {
@@ -841,8 +841,8 @@
     "barTop": null,
     "covered": 0,
     "errors": [
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
-      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5321' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/meta/config' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control ch",
+      "CONSOLE Access to XMLHttpRequest at 'http://127.0.0.1:8010/api/v1/auth/demo' from origin 'http://127.0.0.1:5341' has been blocked by CORS policy: Response to preflight request doesn't pass access control chec"
     ]
   }
 ]

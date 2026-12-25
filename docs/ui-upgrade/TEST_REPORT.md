@@ -150,6 +150,13 @@ TEST_REDIS_URL="redis://127.0.0.1:56379/15" PYTHONPATH=. \
 
 汇总：`横向溢出页数: 0`、`底栏覆盖交互元素页数: 0`。
 
+**原始指标**：`docs/ui-upgrade/screenshots/client/capture-report.json`（66 行，每行含
+`width / name / vw / sw / sh / barTop / covered / errors`）。复核：
+`python -c "import json;print(len(json.load(open('docs/ui-upgrade/screenshots/client/capture-report.json'))))"` → 66。
+
+> 说明：该文件曾被单页复验覆盖成 3 行，我已重跑完整 66 次渲染恢复，并在
+> `SCREENSHOT_INDEX.md` 标注了这次更正。
+
 ### 7.2 底栏遮挡（`scripts/ui-capture.mjs` 的 `coveredByBar`）
 
 修复前后对比（client 首页，390×844）：
