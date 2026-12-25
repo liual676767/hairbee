@@ -77,6 +77,19 @@
 8. **登录态刷新**：tab 页用 `switchTab` 不会重新挂载，新增 `useRemoteAuthWatch` 在 `onShow` 比较登录态并重载；mock 下不注册。
 9. **`git add -f` 说明**：`apps/miniprogram/verification/` 被根 `.gitignore` 忽略（该目录此前用于存放截图），本轮按任务书要求把 `round2-notes.md` 用 `git add -f` 纳入提交，未修改根 `.gitignore`。
 
+## 3.1 自查后补充的修正
+
+| 问题 | 修正 |
+| --- | --- |
+| 门禁卡片放在组件里，微信小程序默认样式隔离会丢掉全局 `.btn` 样式 | `PageGate` 自带 `.gate__action` 样式与 `--font-serif` 字体族，不依赖全局类 |
+| 首页/商品页错误时「空状态」与「门禁卡片」重复出现 | 空状态加 `!loadError` 条件 |
+| 远端拍照点「重选」时 `setPhoto(null)` 会清空另一个角度 | 新增 `removePhotoByView(viewType)`，只删当前角度 |
+| 历史页点报告只 `setActiveReport`（本地 store），云报告 id 丢失 | remote 下 `router.push({path:"/report", query:{id}})`；报告页读 `route.query.id`，读不到时回退最近一份 |
+| 分析完成后把 analysis id 当 report id 传给报告页 | 只传 `fresh=1`，报告页用 `fxm:lastAnalysisId` 取真实报告 |
+| 顾问页 `getActiveReport()` 在 remote 下可能拿到本地种子报告 | remote 改用 `api.getReport()` 的云端报告，读不到就无上下文 |
+| 「报告已生成，+30 蜜豆已到账」是 mock 口径 | remote 下只提示「报告已生成」 |
+| remote 未登录时 `store.favorites` 仍保留 mock 种子收藏 | `fetchFavorites` 未登录即清空；登录后以服务端列表覆盖 |
+
 ## 4. 构建结果（真实输出）
 
 命令：`cd D:/hairbee-wt/C/apps/miniprogram && npm run build:mp-weixin`
@@ -93,6 +106,7 @@ Run method: open Weixin Mini Program Devtools, import dist\build\mp-weixin run.
 ```
 
 - 退出码 0；产物 `dist/build/mp-weixin`（约 1.2 MB），含 10 个页面包与 `custom-tab-bar`。
+- 另外跑过一次 `VITE_API_MODE=remote npm run build:mp-weixin`，同样 `DONE Build complete.`；构建产物中 `services/index.js` 的判定被内联为 `"remote"===String("remote")...`，说明环境变量确实生效。
 - 唯一警告为 uni-app 对全局 `global.css` 中 `select` 标签选择器的既有提示（改动前就存在，非本轮引入）。
 - 说明：`npm run build:mp-weixin` 是唯一声明的构建脚本；仓库内 `apps/miniprogram` 没有 H5 构建入口（无 `index.html`），本轮未新增 H5 构建目标，也未改动任何平台特有 API 用法（`uni.*` 均为跨端 API）。
 
@@ -105,6 +119,23 @@ Run method: open Weixin Mini Program Devtools, import dist\build\mp-weixin run.
 5. **手机号绑定**：未实现短信验证码两步输入 UI，仅在后端返回 `dev_code`（开发模式）时自动绑定，其余引导到 Web 个人中心。
 6. **H5 端**：`resolveUploadPath` 对 H5 用 Blob URL 的分支写了但未验证（本轮构建目标只有 mp-weixin）。
 7. **验证脚本**：`scripts/verify-fav.mjs`、`verify-extra.mjs` 不在本 worktree（主仓库中为未跟踪文件，未提交），本轮未复制、未修改；`verify-flow.mjs`、`verify-mp.mjs` 保持原样，mock 模式选择器与 `fxm:frontend:v2` 结构未变。
+
+## 5.1 提交清单（`25cf367..HEAD`，按时间正序）
+
+```
+3a984fc feat(c): 新增远端 http 适配器与 VITE_API_MODE 双模式切换
+58736bc feat(c): 检测链路接入远端分析（双角度拍照、2 秒轮询、失败展示服务端原始状态）
+5b08fd7 feat(c): 个人中心支持远端登录/注册/微信登录与未登录门禁
+436dc1d feat(c): AI 顾问接入远端会话并标注规则回复
+1a481a6 feat(c): 其余页面远端模式降级为登录/错误空状态，不展示演示数据
+5685904 docs(c): 补充远端模式对接说明与本轮 C 报告
+03329f4 feat(c): 打卡页脚注说明洗护勾选仅本机保存
+1cfe361 fix(c): 门禁卡片自带按钮样式并避免与空状态重复展示
+33e0f09 style(c): 移除门禁卡片中无效的全局 display class
+ee02001 fix(c): 远端拍照按角度移除照片时不再清空另一角度
+50db824 fix(c): 报告上下文与 id 路由对齐个人中心，顾问不引用本地演示报告
+eff3a3f refactor(c): 成分页报告与商品加载互不影响
+```
 
 ## 6. 交接给主控
 

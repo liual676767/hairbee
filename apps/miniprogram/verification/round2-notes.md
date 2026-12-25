@@ -85,6 +85,17 @@ VITE_API_MODE=remote VITE_API_BASE_URL=http://127.0.0.1:8020/api/v1 npm run buil
 - `scripts/verify-fav.mjs` 与 `scripts/verify-extra.mjs` **不在本轮 worktree 内**（主仓库中为未跟踪文件，未提交），本轮没有复制或修改它们；同目录的 `verify-flow.mjs`、`verify-mp.mjs` 保持原样可直接运行（需先 `cli auto --auto-port 9420`）。
 - 新增的 `onShow` 登录态监听（`src/composables/useRemoteAuthWatch.ts`）在 mock 模式下不注册任何回调。
 
+## 4.1 自查修正（构建后回看发现并已修）
+
+- 门禁卡片放进组件后，微信小程序默认样式隔离会丢掉全局 `.btn` / `.display`：`PageGate` 改为自带按钮与字体样式。
+- 首页/商品页在 `loadError` 时不再同时显示「空状态」和错误卡片。
+- 远端拍照「重选」只移除当前角度（`removePhotoByView`），不再连带清空另一角度。
+- 历史页在 remote 模式把个人中心报告 id 带到报告页（`/report?id=...`）；报告页读不到该 id 时回退最近一份。
+- 分析完成跳转不再把 analysis id 当 report id（改由 `fxm:lastAnalysisId` 取真实报告）。
+- 顾问页在 remote 模式用 `api.getReport()` 的云端报告作上下文，读不到就不显示上下文卡片。
+- remote 模式不再提示「+30 蜜豆已到账」（蜜豆由服务端结算，前端不编造）。
+- remote 未登录时清空 `store.favorites`，避免把 mock 种子收藏显示成账号收藏。
+
 ## 5. 本轮未覆盖 / 交接事项
 
 1. **真机联调**：remote 模式未在微信开发者工具或真机跑通（本轮无后端、无 AppID）。
