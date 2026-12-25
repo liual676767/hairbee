@@ -1,6 +1,7 @@
 """个人中心参考数据与演示账号初始化（幂等）。"""
 from __future__ import annotations
 
+import os
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -34,12 +35,24 @@ from .security import generate_invite_code, hash_password
 from .timeutil import local_today, utcnow
 
 DEMO_USERNAME = "demo"
-DEMO_PASSWORD = "Hairbee@2026"
 SECOND_USERNAME = "xiaoman"
-SECOND_PASSWORD = "Hairbee@2026"
 DEMO_PHONE = "13800000001"
 SECOND_PHONE = "13800000002"
 DEMO_INVITE_CODE = "HAIRBEE8"
+
+
+def _demo_seed_password(env_name: str) -> str | None:
+    """用户中心演示账号口令只从环境变量读取；未配置时不创建演示账号。
+
+    这样仓库里不存在可直接登录的固定口令；本地开发/比赛演示按 .env 自行设置，
+    生产环境保持未配置即可彻底关闭演示种子。
+    """
+    value = (os.environ.get(env_name) or "").strip()
+    return value or None
+
+
+DEMO_PASSWORD_ENV = "UC_DEMO_SEED_PASSWORD"
+SECOND_PASSWORD_ENV = "UC_SECOND_SEED_PASSWORD"
 
 COUPON_SEED: list[dict[str, Any]] = [
     {
@@ -386,6 +399,10 @@ def _seed_coupons_membership_feedback(session: Session, user: UCUser, now: datet
 def seed_demo_data(session: Session, today: date | None = None) -> dict[str, Any]:
     day = today or local_today()
     now = utcnow()
+    demo_password = _demo_seed_password(DEMO_PASSWORD_ENV)
+    if demo_password is None:
+        # 未配置演示口令即视为关闭演示种子：不在库里创建可登录的固定口令账号
+        return {"seeded": False, "reason": f"{DEMO_PASSWORD_ENV} 未配置，已跳过用户中心演示种子"}
     demo = session.scalar(select(UCUser).where(UCUser.username == DEMO_USERNAME))
     if demo is not None:
         return {"seeded": False, "demo_user_id": demo.id}
@@ -393,7 +410,7 @@ def seed_demo_data(session: Session, today: date | None = None) -> dict[str, Any
     demo = _make_user(
         session,
         username=DEMO_USERNAME,
-        password=DEMO_PASSWORD,
+        password=demo_password,
         nickname="小蜜友",
         phone=DEMO_PHONE,
         avatar="honey",
@@ -462,12 +479,13 @@ def seed_demo_data(session: Session, today: date | None = None) -> dict[str, Any
     _seed_coupons_membership_feedback(session, demo, now)
 
     # 被邀请人「小满」（用于展示真实邀请记录与越权测试）
+    second_password = _demo_seed_password(SECOND_PASSWORD_ENV)
     second = session.scalar(select(UCUser).where(UCUser.username == SECOND_USERNAME))
-    if second is None:
+    if second is None and second_password is not None:
         second = _make_user(
             session,
             username=SECOND_USERNAME,
-            password=SECOND_PASSWORD,
+            password=second_password,
             nickname="小满",
             phone=SECOND_PHONE,
             avatar="leaf",

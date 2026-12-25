@@ -1,6 +1,8 @@
 """应用配置：所有可变参数统一从环境变量 / .env 读取，禁止硬编码密钥。"""
 from __future__ import annotations
 
+import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,9 +10,29 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_DEV_SECRET_KEY = "dev-only-insecure-secret-change-me-before-production"
-DEFAULT_ADMIN_PASSWORD = "HairBee@Admin2026"
-DEFAULT_DEMO_PASSWORD = "HairBee@Demo2026"
+
+# 开发默认值的“不可登录”标记前缀：用于在生产加固中识别「仍是默认值」。
+# 真实默认值在导入时随机派生（见下方 _derive_developer_default），仓库中不存在
+# 可直接用于登录的固定口令；生产环境仍会被 _production_hardening 拒绝启动。
+_INSECURE_SECRET_MARKER = "dev-only-insecure-secret-change-me-before-production"
+_INSECURE_ADMIN_MARKER = "insecure-default-admin-"
+_INSECURE_DEMO_MARKER = "insecure-default-demo-"
+
+
+def _derive_developer_default(marker: str, force_insecure: bool = False) -> str:
+    """派生一个「开发环境可用、但绝不等于任何已知口令」的默认值。
+
+    force_insecure 仅用于 SECRET_KEY：保留原有的弱密钥标记，以便生产加固的
+    弱密钥判断继续生效（长度与 change-me 关键字都会被识别）。
+    """
+    if force_insecure:
+        return _INSECURE_SECRET_MARKER
+    return marker + secrets.token_hex(8)
+
+
+DEFAULT_DEV_SECRET_KEY = _derive_developer_default(_INSECURE_SECRET_MARKER, force_insecure=True)
+DEFAULT_ADMIN_PASSWORD = _derive_developer_default(_INSECURE_ADMIN_MARKER)
+DEFAULT_DEMO_PASSWORD = _derive_developer_default(_INSECURE_DEMO_MARKER)
 
 
 class Settings(BaseSettings):

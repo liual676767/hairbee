@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,11 @@ from pathlib import Path
 import psycopg
 import pytest
 import redis as sync_redis
+
+# 测试专用口令：每次运行随机生成，仓库中不留固定口令；
+# 测试用例通过导入本常量来断言「演示账号不走走正式入口」等行为。
+ADMIN_BOOTSTRAP_PASSWORD = "Adm-" + secrets.token_urlsafe(12)
+DEMO_USER_PASSWORD = "Dmo-" + secrets.token_urlsafe(12)
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]
 if str(SERVICE_DIR) not in sys.path:
@@ -32,10 +38,10 @@ os.environ["RATE_LIMIT_LOGIN_PER_MINUTE"] = "6"
 os.environ["RATE_LIMIT_REGISTER_PER_MINUTE"] = "100"
 os.environ["AUTO_BOOTSTRAP_ADMIN"] = "true"
 os.environ["ADMIN_BOOTSTRAP_USERNAME"] = "admin"
-os.environ["ADMIN_BOOTSTRAP_PASSWORD"] = "HairBee@Admin2026"
+os.environ["ADMIN_BOOTSTRAP_PASSWORD"] = ADMIN_BOOTSTRAP_PASSWORD
 os.environ["ADMIN_BOOTSTRAP_EMAIL"] = "admin@hairbee.local"
 os.environ["DEMO_USER_ACCOUNT"] = "demo@hairbee.local"
-os.environ["DEMO_USER_PASSWORD"] = "HairBee@Demo2026"
+os.environ["DEMO_USER_PASSWORD"] = DEMO_USER_PASSWORD
 os.environ["DEMO_DATA_DIR"] = str(SERVICE_DIR.parents[1] / "data" / "demo")
 
 from fastapi.testclient import TestClient  # noqa: E402

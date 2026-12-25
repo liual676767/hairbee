@@ -109,12 +109,14 @@ async def test_auth_error_is_not_retried(runtime, stub):
 
 
 async def test_fallback_endpoint_serves_after_primary_exhausted(runtime_factory, configured_settings, stub):
+    # 备用端点密钥运行时随机生成（不写入源码），断言时用同一个变量比对
+    fallback_key = "fb-" + secrets.token_hex(6)
     cfg = configured_settings.model_copy(
         update={
             "text_max_retries": 1,
             "text_fallback_model": "deepseek-chat",
             "text_fallback_base_url": "https://stub-fallback.local/v1",
-            "text_fallback_api_key": "fb-" + secrets.token_hex(6),
+            "text_fallback_api_key": fallback_key,
         }
     )
     rt = runtime_factory(cfg, stub)
@@ -126,7 +128,7 @@ async def test_fallback_endpoint_serves_after_primary_exhausted(runtime_factory,
     assert "case_summary" in data
     assert meta.provider == "text-fallback" and meta.model == "deepseek-chat" and meta.is_fallback is True
     assert [r["model"] for r in stub.requests] == [TEXT_MODEL, TEXT_MODEL, "deepseek-chat"]
-    assert stub.requests[-1]["auth"] == "Bearer fallback-secret-key"
+    assert stub.requests[-1]["auth"] == f"Bearer {fallback_key}"
     stats = telemetry.get_ai_stats(rt.db)["totals"]
     assert stats["calls"] == 3 and stats["fallback_calls"] == 1 and stats["success_calls"] == 1
 

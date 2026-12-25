@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import secrets
 
-from conftest import auth_header, unwrap
+from conftest import DEMO_USER_PASSWORD, auth_header, unwrap
 
 USER = {
     "account": "13800138000",
@@ -105,9 +105,9 @@ def test_demo_login_is_isolated_and_overview_requires_demo_account(client):
     assert len(ov["recommendations"]) == 3
     assert all(item["demo"] for item in ov["recommendations"])
 
-    # 演示账号不能走正式登录入口（密码为运行时生成的占位值，仅验证登录被拒绝）
+    # 演示账号不能走正式登录入口：用真实的演示口令，必须被 403 拦下（而不是 401 密码错误）
     demo_login = client.post(
-        "/api/v1/auth/login", json={"account": "demo@hairbee.local", "password": "Hb-" + secrets.token_urlsafe(12)}
+        "/api/v1/auth/login", json={"account": "demo@hairbee.local", "password": DEMO_USER_PASSWORD}
     )
     assert demo_login.status_code == 403
 

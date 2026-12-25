@@ -1,9 +1,9 @@
 """管理后台认证、看板统计、用户列表与权限隔离测试。"""
 from __future__ import annotations
 
-from conftest import auth_header, unwrap
+from conftest import ADMIN_BOOTSTRAP_PASSWORD, auth_header, unwrap
 
-ADMIN = {"username": "admin", "password": "HairBee@Admin2026"}
+ADMIN = {"username": "admin", "password": ADMIN_BOOTSTRAP_PASSWORD}
 
 
 def admin_login(client):

@@ -52,7 +52,10 @@ class Ctx:
 
 
 @pytest.fixture()
-def ctx(tmp_path):
+def ctx(tmp_path, monkeypatch):
+    # 演示种子口令只从环境变量读取（仓库不留固定口令），测试显式注入本次随机口令
+    monkeypatch.setenv(seed_service.DEMO_PASSWORD_ENV, PWD)
+    monkeypatch.setenv(seed_service.SECOND_PASSWORD_ENV, PWD)
     db = UCDatabase(f"sqlite:///{(tmp_path / 'user_center_test.db').as_posix()}")
     app = create_app(database=db, seed_demo=True, seed_today=TODAY, web_dist=tmp_path / "no-web")
     with TestClient(app) as client:
