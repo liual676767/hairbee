@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ArrowDownWideNarrow, Check, ChevronRight, Info, Search, X } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import DemoBanner from "@/components/DemoBanner.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import SheetModal from "@/components/SheetModal.vue";
 import { api } from "@/services";
@@ -89,6 +90,9 @@ const clearFilters = () => {
 
 <template>
   <div class="page page--tab products">
+    <div class="page-pad products-demo-banner">
+      <DemoBanner />
+    </div>
     <header class="products-head page-pad">
       <div class="products-head__row">
         <div class="products-head__title">

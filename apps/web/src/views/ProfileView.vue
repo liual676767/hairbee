@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Settings, Smartphone, ShieldCheck } from "lucide-vue-next";
 import SheetModal from "@/components/SheetModal.vue";
+import DemoBanner from "@/components/DemoBanner.vue";
 import ProfileMemberCard from "@/components/profile/ProfileMemberCard.vue";
 import ProfileCheckinCard from "@/components/profile/ProfileCheckinCard.vue";
 import ProfileToolGrid from "@/components/profile/ProfileToolGrid.vue";
@@ -246,6 +247,9 @@ const goProducts = () => router.push("/products");
 
 <template>
   <div class="page page--tab profile">
+    <div class="page-pad profile-demo-banner">
+      <DemoBanner />
+    </div>
     <header class="profile-top">
       <div class="profile-top__title">
         <span class="eyebrow eyebrow--plain">My Honey Lab</span>

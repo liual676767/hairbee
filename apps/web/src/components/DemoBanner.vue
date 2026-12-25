@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useRouter } from "vue-router";
+import { api } from "@/services";
 
 withDefaults(
   defineProps<{
@@ -11,10 +13,16 @@ withDefaults(
 );
 
 const router = useRouter();
+
+/**
+ * 只在 mock 适配层下渲染：remote 模式接的是真实 /api/v1，数据不是演示数据，
+ * 那时显示「演示模式」反而是错误标注（所以不能无条件展示）。
+ */
+const isMock = computed(() => api.mode === "mock");
 </script>
 
 <template>
-  <div class="hb-demo-banner" role="note">
+  <div v-if="isMock" class="hb-demo-banner" role="note">
     <div class="hb-demo-banner__main">
       <span class="hb-demo-banner__dot" aria-hidden="true" />
       <span class="hb-demo-banner__text">{{ text }}</span>

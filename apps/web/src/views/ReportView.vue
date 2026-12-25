@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-vue-next";
 import BeeAvatar from "@/components/BeeAvatar.vue";
+import DemoBanner from "@/components/DemoBanner.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import SectionHead from "@/components/SectionHead.vue";
 import SheetModal from "@/components/SheetModal.vue";
@@ -150,6 +151,10 @@ const savePoster = () => {
 
 <template>
   <div class="page page--tab report">
+    <!-- 演示模式统一标注（只在 mock 适配层出现） -->
+    <div class="page-pad report-demo-banner">
+      <DemoBanner text="演示模式 · 报告与评分为规则推导的演示数据" />
+    </div>
     <!-- 顶栏 -->
     <header class="report-top">
       <div class="brand-lockup">
