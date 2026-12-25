@@ -292,6 +292,17 @@ def test_post_too_long_text_returns_400(rule_ctx):
     assert response.json()["error"]["details"]["reason"] == "too_long"
 
 
+def test_post_tolerates_extra_body_fields(rule_ctx):
+    """前端/小程序可能附带额外键；契约只约束 text，多余字段不应把对话打成 422。"""
+    with rule_ctx.client as client:
+        response = client.post(
+            "/api/v1/advisor/messages",
+            json={"text": "你好", "sessionId": "abc", "reportId": "r-1"},
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["reply"]["disclaimer"] is True
+
+
 # --------------------------------------------------------------------------- 3. 限流 429
 def test_post_rate_limited_after_ten_requests_per_minute(rule_ctx, monkeypatch):
     monkeypatch.setattr(advisor_router, "_rate_limit_enabled", lambda: True)

@@ -66,9 +66,11 @@ class AdvisorMessageIn(BaseModel):
     ``text`` 声明为可空：契约要求空文本返回 **400**（而不是参数校验的 422），
     因此在处理器里显式校验。``available_products`` 是契约的**可选增量字段**
     （冻结契约 §2.2-1 只定义 text；任务书要求商品白名单由调用方传入，默认空）。
+    未知字段按 ``extra="ignore"`` 容忍：前端/小程序可能附带自己的上下文键（如 sessionId），
+    契约语义仍以 ``text`` 为准，不因为多余键把整轮对话打成 422。
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     text: str | None = Field(default=None, description="用户消息文本")
     available_products: list[dict[str, Any]] = Field(
