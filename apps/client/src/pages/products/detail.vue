@@ -7,6 +7,7 @@ import HbCard from '@/components/HbCard.vue'
 import HbEmpty from '@/components/HbEmpty.vue'
 import HbTag from '@/components/HbTag.vue'
 import HbChip from '@/components/HbChip.vue'
+import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { go, ROUTES } from '@/router/navigation'
 import { formatPrice } from '@/utils/format'
@@ -122,6 +123,7 @@ function openSimilar(target: DemoRecommendation) {
 
 <template>
   <HbPage title="商品详情" :back="true">
+    <HbModeBanner text="演示数据 · 商品、价格与匹配分均为演示内容" />
     <template v-if="item && appStore.isDemoMode">
       <!-- 大图区：主视觉 + 品牌 + 名称 + 价格层级 -->
       <view class="pd-visual">

@@ -11,6 +11,7 @@ import HbPage from '@/components/HbPage.vue'
 import HbButton from '@/components/HbButton.vue'
 import HbTag from '@/components/HbTag.vue'
 import HbChip from '@/components/HbChip.vue'
+import HbModeBanner from '@/components/HbModeBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import { go, goTab, ROUTES } from '@/router/navigation'
@@ -105,6 +106,8 @@ function resetChat() {
 
 <template>
   <HbPage title="小蜜 AI 洗护顾问" :back="true" right-text="清空" @nav-right="resetChat">
+    <HbModeBanner text="演示模式 · 顾问能力尚未接入真实服务" />
+
     <!-- 诚实声明：页面顶部固定可见 -->
     <view class="adv-banner">
       <view class="adv-banner__dot" />
