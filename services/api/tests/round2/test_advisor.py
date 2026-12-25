@@ -484,6 +484,50 @@ def test_invalid_bearer_is_treated_as_anonymous(rule_ctx):
     assert len(history["messages"]) == 2
 
 
+def test_valid_bearer_uses_real_foundation_token_and_users_table(rule_ctx):
+    """不 monkeypatch：真实签发第一阶段 access token + 真实查询 users 表完成身份桥接。"""
+    import app.models.account as foundation_models  # noqa: F401  注册第一阶段表到 Base.metadata
+    from app.core.database import Base as FoundationBase
+    from app.core.security import create_access_token, hash_password
+
+    engine = create_engine(TEST_DATABASE_URL, future=True)
+    # 测试库若尚未执行 alembic（主控首次跑本套件时），用幂等 create_all 建基础表
+    FoundationBase.metadata.create_all(engine, checkfirst=True)
+    user_id = "7f2c4d0e-6a41-4b1f-9b8f-3f1d2c3b4a59"
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+        conn.execute(
+            text(
+                "INSERT INTO users (id, user_no, nickname, email, password_hash, status, is_demo, membership_level) "
+                "VALUES (:id, :user_no, :nickname, :email, :pwd, 'active', false, 'normal')"
+            ),
+            {
+                "id": user_id,
+                "user_no": "UB0001",
+                "nickname": "小禾",
+                "email": "advisor-b@example.com",
+                "pwd": hash_password("Advisor@2026"),
+            },
+        )
+    engine.dispose()
+
+    token, _expire = create_access_token(subject=user_id, user_type="user")
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        with rule_ctx.client as client:
+            response = client.post("/api/v1/advisor/messages", json={"text": "你好"}, headers=headers)
+            assert response.status_code == 200, response.text
+            history = client.get("/api/v1/advisor/messages", headers=headers).json()
+        assert len(history["messages"]) == 2, "真实令牌应把历史绑定到 advisor:user:{user_id}"
+        assert _redis_ttl(f"advisor:user:{user_id}") > 86000
+    finally:
+        cleanup = create_engine(TEST_DATABASE_URL, future=True)
+        with cleanup.begin() as conn:
+            conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+            conn.execute(text("DELETE FROM refresh_tokens WHERE user_id = :id"), {"id": user_id})
+        cleanup.dispose()
+
+
 # --------------------------------------------------------------------------- 11. 规则意图分类
 @pytest.mark.parametrize(
     ("text", "intent"),
