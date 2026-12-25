@@ -17,10 +17,10 @@ let raf = 0;
 let tipTimer = 0;
 
 const steps = [
-  { title: "读取头皮照片", desc: "检查清晰度、光线与可见头皮区域" },
-  { title: "识别头皮信号", desc: "对照出油、敏感、头屑、受损、扁塌五个维度" },
-  { title: "匹配成分知识库", desc: "把结论翻译成你真正看得懂的成分语言" },
-  { title: "生成专属报告", desc: "按匹配度排序前三款，并附上推荐依据" },
+  { title: "读取头皮照片", desc: "接入后：检查清晰度、光线与可见头皮区域" },
+  { title: "识别头皮信号", desc: "接入后：对照出油、敏感、头屑、受损、扁塌五个维度" },
+  { title: "匹配成分知识库", desc: "接入后：把结论翻译成你真正看得懂的成分语言" },
+  { title: "生成专属报告", desc: "接入后：按匹配度排序前三款，并附推荐依据" },
 ];
 
 const tips = [
@@ -117,11 +117,11 @@ onBeforeUnmount(() => {
         </svg>
         <div class="analyzing__ring" :style="ringStyle">
           <div class="analyzing__ring-inner">
-            <span class="analyzing__label">{{ finished ? "分析完成" : "分析中" }}</span>
+            <span class="analyzing__label">{{ finished ? "演示流程完成" : "演示进度" }}</span>
             <div class="analyzing__num">
               <span class="num">{{ percent }}</span><em>%</em>
             </div>
-            <span class="analyzing__sub">{{ finished ? "报告已生成" : "请稍候片刻" }}</span>
+            <span class="analyzing__sub">{{ finished ? "已跳到示例报告" : "非模型推理耗时" }}</span>
           </div>
         </div>
         <div class="analyzing__bee" :class="{ 'is-done': finished }">
@@ -129,10 +129,15 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <!-- AGENTS.md 硬要求：演示进度必须在页面内以文字显式声明 -->
+      <p class="analyzing__disclaimer">
+        当前为演示进度，非真实模型推理：页面按固定时间推进并展示示例报告，未调用视觉模型或大模型。
+      </p>
+
       <div class="analyzing__copy">
-        <span class="eyebrow">{{ finished ? "All set" : "Reading your scalp" }}</span>
-        <h1 class="display">{{ finished ? "你的专属报告，已经写好。" : "小蜜正在读你的头皮信号…" }}</h1>
-        <p>{{ finished ? "综合状态、五项信号、成分方向与优选产品都已整理完毕。" : stepCopy.desc }}</p>
+        <span class="eyebrow">{{ finished ? "Demo finished" : "Demo in progress" }}</span>
+        <h1 class="display">{{ finished ? "示例报告已经准备好了。" : "正在演示分析流程…" }}</h1>
+        <p>{{ finished ? "下面会打开一份示例报告，展示结构、信号与推荐的组织方式。" : stepCopy.desc }}</p>
       </div>
 
       <!-- 步骤清单 -->
@@ -168,7 +173,7 @@ onBeforeUnmount(() => {
 
     <footer class="analyzing__foot">
       <ShieldCheck :size="13" :stroke-width="1.9" />
-      <span>报告由 AI 辅助生成，仅供日常护理参考，不构成医疗诊断</span>
+      <span>演示模式 · 当前为前端计时器驱动的流程演示，未调用任何模型</span>
     </footer>
   </div>
 </template>
@@ -182,8 +187,8 @@ onBeforeUnmount(() => {
   padding-bottom: 22px;
   overflow: hidden;
   background:
-    radial-gradient(90% 55% at 50% 0%, #ffe6d8 0%, rgba(255, 230, 216, 0) 62%),
-    radial-gradient(70% 45% at 100% 100%, #fbe2b9 0%, rgba(251, 226, 185, 0) 62%),
+    radial-gradient(90% 55% at 50% 0%, var(--hb-warning-soft) 0%, rgba(255, 246, 227, 0) 62%),
+    radial-gradient(70% 45% at 100% 100%, var(--hb-accent-soft) 0%, rgba(253, 238, 204, 0) 62%),
     var(--bg);
 }
 
@@ -265,7 +270,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 34%, #fffdf8 0%, #fff6ec 58%, #f9e7d6 100%);
+  background: radial-gradient(circle at 50% 34%, var(--hb-surface) 0%, var(--hb-bg) 58%, var(--hb-warning-soft) 100%);
   box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.9), inset 0 -14px 26px rgba(190, 128, 88, 0.08);
 }
 
@@ -350,6 +355,18 @@ onBeforeUnmount(() => {
   line-height: 1.65;
   color: var(--ink-3);
   transition: opacity 0.2s ease;
+}
+
+/* 演示进度声明：清楚但不刺眼 */
+.analyzing__disclaimer {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-neutral-soft);
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--hb-text-3);
+  text-align: center;
 }
 
 /* 步骤 */
@@ -441,9 +458,11 @@ onBeforeUnmount(() => {
   font-size: 10px;
   color: var(--muted);
   line-height: 1.45;
+  /* 允许两行，避免 320px 下把「接入后：…」截成半句 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .astep__status {
@@ -468,7 +487,7 @@ onBeforeUnmount(() => {
   padding: 10px 12px;
   border-radius: 16px;
   background: rgba(251, 240, 216, 0.72);
-  color: #7a5418;
+  color: var(--hb-warning-ink);
 }
 
 .analyzing__tip svg {

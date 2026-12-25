@@ -27,6 +27,16 @@ const privacyOpen = ref(false);
 const photo = computed(() => store.photo);
 const hasPhoto = computed(() => Boolean(photo.value));
 
+/**
+ * 主 CTA 可点击条件：必须已勾选照片使用说明。
+ * 未勾选时按钮 disabled，且必须显示原因（DESIGN_BASELINE §5.1：禁用必须带原因文案）。
+ * 没有照片时不阻断 —— 与「跳过照片，仅做问卷」并列的语义一致，点击后给出明确提示。
+ */
+const nextDisabled = computed(() => !consent.value);
+const nextBlockedReason = computed(() =>
+  !consent.value ? "勾选上方「照片使用说明」后才能继续；也可以直接选择「跳过照片，仅做问卷」。" : "",
+);
+
 const triggerCamera = () => cameraInput.value?.click();
 const triggerGallery = () => galleryInput.value?.click();
 
@@ -81,14 +91,14 @@ const removePhoto = () => {
 };
 
 const next = () => {
-  if (!hasPhoto.value) {
-    toast("请先拍照 / 选择照片，或跳过照片仅做问卷", "warn");
-    return;
-  }
-  if (!consent.value) {
+  if (nextDisabled.value) {
     shake.value = true;
     window.setTimeout(() => (shake.value = false), 500);
     toast("请先勾选照片使用说明", "warn");
+    return;
+  }
+  if (!hasPhoto.value) {
+    toast("还没有照片：可以先用示例照片，或选择「跳过照片，仅做问卷」", "warn");
     return;
   }
   router.push("/detect/quiz");
@@ -275,11 +285,22 @@ const guideTips = [
 
     <!-- 下一步 -->
     <div class="photo-next page-pad">
-      <button type="button" class="btn btn--primary btn--block btn--lg" @click="next">
+      <button
+        type="button"
+        class="btn btn--primary btn--block btn--lg"
+        :disabled="nextDisabled"
+        :aria-disabled="nextDisabled"
+        :aria-describedby="nextDisabled ? 'photo-next-reason' : undefined"
+        @click="next"
+      >
         下一步 · 回答 8 道小题
         <span class="photo-next__arrow">→</span>
       </button>
-      <p><ShieldCheck :size="12" :stroke-width="2" /> 照片分析为辅助参考，不用于疾病诊断</p>
+      <p v-if="nextDisabled" id="photo-next-reason" class="photo-next__reason">
+        <LockIcon :size="12" :stroke-width="2" />
+        {{ nextBlockedReason }}
+      </p>
+      <p class="photo-next__note"><ShieldCheck :size="12" :stroke-width="2" /> 照片分析为辅助参考，不用于疾病诊断</p>
     </div>
 
     <!-- 拍摄提示 -->
@@ -369,7 +390,7 @@ const guideTips = [
 .step.is-active i {
   background: var(--espresso);
   border-color: var(--espresso);
-  color: #ffe9c9;
+  color: var(--hb-accent-soft);
 }
 
 .steps b {
@@ -403,7 +424,7 @@ const guideTips = [
   height: 228px;
   border-radius: 28px;
   overflow: hidden;
-  background: linear-gradient(160deg, #fff4ea 0%, #f8dccd 100%);
+  background: var(--hb-gradient-warm);
   border: 1px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 26px 46px -30px rgba(130, 74, 42, 0.5);
   isolation: isolate;
@@ -490,7 +511,7 @@ const guideTips = [
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(44, 26, 17, 0.7);
-  color: #fff1de;
+  color: var(--hb-bg);
   font-size: 10.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -498,7 +519,7 @@ const guideTips = [
 }
 
 .frame__hint--ok {
-  color: #ffe6bd;
+  color: var(--hb-accent-soft);
 }
 
 .frame__scan {
@@ -561,7 +582,7 @@ const guideTips = [
   padding: 6px 11px;
   border-radius: 999px;
   background: rgba(44, 26, 17, 0.72);
-  color: #fff1de;
+  color: var(--hb-bg);
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -611,7 +632,7 @@ const guideTips = [
   border-radius: 6px;
   border: 1.5px solid var(--line-strong);
   background: var(--surface);
-  color: #fff8ee;
+  color: var(--hb-bg);
   flex-shrink: 0;
   transition: all 0.18s ease;
 }
@@ -770,7 +791,29 @@ const guideTips = [
   font-size: 17px;
 }
 
-.photo-next p {
+/* 禁用原因：必须可见，不允许只有灰按钮 */
+.photo-next__reason {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 8px 11px;
+  border-radius: var(--hb-radius-md);
+  background: var(--hb-warning-soft);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--hb-warning-ink);
+  text-align: left;
+  white-space: normal;
+}
+
+.photo-next__reason svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.photo-next__note {
   display: flex;
   align-items: center;
   justify-content: center;

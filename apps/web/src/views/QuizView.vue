@@ -110,24 +110,46 @@ const jumpTo = (index: number) => {
       </template>
     </PageHeader>
 
-    <!-- 进度 -->
+    <!-- 进度：步骤指示器（已答 / 当前 / 未答三态）+ 线性完成度 -->
     <div class="quiz-progress page-pad">
       <div class="quiz-progress__row">
-        <span class="quiz-progress__count"><b class="num">{{ String(step + 1).padStart(2, "0") }}</b> / {{ String(total).padStart(2, "0") }}</span>
+        <span class="quiz-progress__count">
+          <b class="num">{{ String(step + 1).padStart(2, "0") }}</b> / {{ String(total).padStart(2, "0") }}
+        </span>
         <span class="quiz-progress__label">
           {{ total > 0 && answeredCount >= total ? "全部完成 · 可以生成报告" : `已答 ${answeredCount} 题 · 约 ${Math.max(remainSeconds, 7)} 秒` }}
         </span>
       </div>
-      <div class="quiz-bars" role="progressbar" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
+
+      <div class="quiz-stepper">
         <button
           v-for="(q, index) in questions"
           :key="q.id"
           type="button"
-          class="quiz-bar"
-          :class="{ 'is-done': Boolean(answers[q.id]), 'is-current': index === step, 'is-open': index <= step || Boolean(answers[q.id]) }"
-          :aria-label="`第 ${index + 1} 题`"
+          class="qstep"
+          :class="{
+            'is-done': Boolean(answers[q.id]) && index !== step,
+            'is-current': index === step,
+            'is-open': index <= step || Boolean(answers[q.id]),
+          }"
+          :disabled="!(index <= step || Boolean(answers[q.id]))"
+          :aria-label="`第 ${index + 1} 题${answers[q.id] ? '（已答）' : ''}${index === step ? '（当前）' : ''}`"
+          :aria-current="index === step ? 'step' : undefined"
           @click="jumpTo(index)"
-        ></button>
+        >
+          <span class="qstep__dot">{{ String(index + 1).padStart(2, "0") }}</span>
+        </button>
+      </div>
+
+      <div
+        class="quiz-track"
+        role="progressbar"
+        :aria-valuenow="progressPercent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-label="`问卷完成度 ${progressPercent}%`"
+      >
+        <div class="quiz-track__fill" :style="{ width: `${progressPercent}%` }"></div>
       </div>
     </div>
 
@@ -176,7 +198,7 @@ const jumpTo = (index: number) => {
 
     <!-- 底部操作 -->
     <div v-if="question" class="quiz-foot">
-      <button type="button" class="quiz-foot__prev" :disabled="step === 0 && false" @click="goPrev">
+      <button type="button" class="quiz-foot__prev" @click="goPrev">
         <ArrowLeft :size="16" :stroke-width="2" />
         {{ step === 0 ? "重拍照片" : "上一题" }}
       </button>
@@ -280,6 +302,73 @@ const jumpTo = (index: number) => {
   background: linear-gradient(90deg, var(--rose) 0%, rgba(223, 91, 108, 0.28) 100%);
 }
 
+/* 步骤指示器：序号圆点三态 */
+.quiz-stepper {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.qstep {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0;
+  border-radius: var(--hb-radius-sm);
+  background: transparent;
+  transition: transform 0.16s var(--ease);
+}
+
+.qstep:active {
+  transform: scale(0.94);
+}
+
+.qstep:disabled {
+  pointer-events: none;
+}
+
+.qstep__dot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 34px;
+  height: 24px;
+  border-radius: var(--hb-radius-sm);
+  background: var(--hb-neutral-soft);
+  font-family: var(--font-num);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.qstep.is-done .qstep__dot {
+  background: var(--hb-primary-soft);
+  color: var(--rose-deep);
+}
+
+.qstep.is-current .qstep__dot {
+  background: var(--rose);
+  color: var(--hb-bg);
+}
+
+/* 线性完成度 */
+.quiz-track {
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(70, 42, 24, 0.08);
+  overflow: hidden;
+}
+
+.quiz-track__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--hb-primary);
+  transition: width 0.25s var(--ease);
+}
+
 .quiz-main {
   margin-top: 22px;
 }
@@ -359,7 +448,7 @@ const jumpTo = (index: number) => {
 }
 
 .opt.is-selected {
-  background: linear-gradient(135deg, #fff5f0 0%, #ffe9e2 100%);
+  background: var(--hb-primary-soft);
   border-color: rgba(223, 91, 108, 0.55);
   box-shadow: 0 14px 26px -18px rgba(208, 84, 86, 0.58);
 }
@@ -388,7 +477,7 @@ const jumpTo = (index: number) => {
 .opt.is-selected .opt__radio {
   background: var(--grad-brand);
   border-color: transparent;
-  color: #fff9f1;
+  color: var(--hb-bg);
   box-shadow: 0 5px 10px -5px rgba(208, 84, 86, 0.6);
 }
 
