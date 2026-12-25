@@ -75,7 +75,12 @@ _（逐个填写）_
 
 - **现象**：390×844 截图 `profile-top.png` 显示，`我的发小蜜` 页「常用工具」区块的图标与文字被底部固定 TabBar 压住（可见「成分查询 / 趋势记录 / 订阅提醒 / 邀请好友」只露出上半个图标）。
 - **原因**：`.page--tab { padding-bottom: var(--tabbar-space) }` 的 `--tabbar-space` 只有 `92px`，而 TabBar 实际高度（含 safe-area 与中间凸起圆钮的溢出部分）更高；且「常用工具」是该页最后一个内容块，没有额外缓冲。
-- **修复方向**：`--tabbar-space` 改为 `calc(var(--hb-tabbar-height) + 40px + env(safe-area-inset-bottom, 0px))`；或给 `.page--tab` 增加 `padding-bottom: 140px`。修完用 `scripts/ui-capture.mjs` 的 `coveredByBar` 复核为 0。
+- **修复方向**：`apps/web/src/styles/global.css:62` 的
+  `--tabbar-space: calc(92px + env(safe-area-inset-bottom, 0px))` 改为
+  `calc(124px + env(safe-area-inset-bottom, 0px))`。
+  **依据**：`.tabbar` 实测 `padding: 8px 6px calc(safe-area + 7px)` + 图标 20px + 标签 11px×1.2 + 间距 ≈ 76px，
+  且中间凸起圆钮向上溢出约 14px，共 ≈ 90px；92px 只剩 2px 余量，加上内容块自身 margin 就会被压住。
+  取 124px 留 30px 呼吸空间。修完用 `scripts/ui-capture.mjs` 的 `coveredByBar` 复核为 0。
 - **状态**：待修（与 M-01 同属底栏遮挡，建议同一次修复）
 
 ### M-07 · 商品卡匹配度缺「规则推导」说明
