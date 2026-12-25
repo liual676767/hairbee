@@ -231,7 +231,9 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
           </view>
         </view>
         <view class="tasks__note">
-          <HbIcon name="sparkles" :size="12"   /> 清单是给自己的温柔提醒，不影响打卡与蜜豆发放。
+          <HbIcon name="sparkles" :size="12"   />
+          清单是给自己的温柔提醒，不影响打卡与蜜豆发放。
+          <text v-if="isRemoteMode">远端模式下勾选只保存在本机，服务端暂未提供洗护清单接口。</text>
         </view>
       </view>
 
