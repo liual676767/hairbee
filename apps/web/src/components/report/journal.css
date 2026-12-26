@@ -1,0 +1,132 @@
+.journal {
+  color: var(--bee-ink);
+  background: var(--bee-paper);
+  padding: 0 clamp(20px, 4vw, 66px) 124px;
+  min-height: 100dvh;
+  font-size: var(--bee-body);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  --rule: 1px solid var(--bee-rule);
+}
+.journal h1,
+.journal h3 {
+  font: 400 26px/1.35 var(--bee-display);
+}
+.journal h1 {
+  font-size: clamp(35px, 4vw, 62px);
+  margin: 20px 0;
+}
+.journal small,
+.journal time {
+  font-size: 13px;
+  color: var(--bee-muted);
+}
+.journal header,
+.journal .row,
+.journal .links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.journal header {
+  padding: 20px 0;
+  border-bottom: var(--rule);
+  margin-bottom: 36px;
+}
+.journal .links {
+  justify-content: flex-start;
+  gap: 20px;
+}
+.journal .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--bee-bronze);
+}
+.journal .link:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.journal section {
+  margin-top: clamp(54px, 5vw, 80px);
+}
+.journal .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  align-items: start;
+}
+.journal .pair > * {
+  min-width: 0;
+}
+.journal .note {
+  padding: 24px;
+  background: var(--bee-sand);
+  border-radius: var(--bee-radius);
+}
+.journal .cap {
+  letter-spacing: 0.15em;
+  color: var(--bee-bronze);
+  font:
+    14px Georgia,
+    serif;
+}
+.journal .line {
+  border-bottom: var(--rule);
+  padding: 16px 0;
+}
+.journal select,
+.journal textarea {
+  background: transparent;
+  border: var(--rule);
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+  border-radius: 5px;
+  padding: 10px;
+}
+.journal :focus-visible {
+  outline: 2px solid var(--bee-bronze);
+  outline-offset: 3px;
+}
+@media (max-width: 740px) {
+  .journal .pair {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .journal header {
+    margin-bottom: 22px;
+    padding: 12px 0;
+  }
+  .journal .links {
+    gap: 13px;
+  }
+  .journal .note {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (update: fast) {
+  .journal:not(.still) .rise {
+    animation: hbReportAppear 0.5s var(--bee-ease) backwards;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes hbReportAppear {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+  }
+}
+@media (max-width: 1023px) {
+  .app-frame:has(> .journal) {
+    max-width: none;
+  }
+}
+.app-frame:has(> .journal.archive) {
+  display: block;
+  background: var(--bee-paper);
+}
