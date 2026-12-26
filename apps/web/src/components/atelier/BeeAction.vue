@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { ArrowRight } from "lucide-vue-next";
-defineProps<{ to?: string; secondary?: boolean }>();
+defineProps<{
+  to?: string;
+  secondary?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+}>();
 </script>
 <template>
   <component
-    :is="to ? 'router-link' : 'button'"
-    :to="to"
+    :is="to && !busy && !disabled ? 'router-link' : 'button'"
+    :to="busy || disabled ? undefined : to"
+    :disabled="busy || disabled || undefined"
+    :aria-busy="busy || undefined"
     class="bee-action"
     :class="{ secondary }"
   >
-    <slot /><ArrowRight v-if="!secondary" :size="18" />
+    <template v-if="busy">处理中…</template><slot v-else /><ArrowRight
+      v-if="!secondary && !busy"
+      :size="18"
+    />
   </component>
 </template>
 <style scoped>
@@ -35,11 +45,15 @@ defineProps<{ to?: string; secondary?: boolean }>();
   border: 1px solid #73553680;
   gap: 8px;
 }
-.bee-action:hover {
+.bee-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+.bee-action:not(:disabled):hover {
   box-shadow: var(--bee-shadow);
   transform: translateY(-2px);
 }
-.bee-action:active {
+.bee-action:not(:disabled):active {
   transform: scale(0.96);
 }
 @media (max-width: 1000px) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from "vue";
+import { ref, watch } from "vue";
 import { X } from "lucide-vue-next";
 
 const props = withDefaults(
@@ -16,31 +16,69 @@ const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
 
 const close = () => emit("update:modelValue", false);
 
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === "Escape") close();
-};
-
+const panel = ref<HTMLElement>();
 watch(
-  () => props.modelValue,
-  (open) => {
-    if (typeof document === "undefined") return;
-    document.documentElement.style.overflow = open ? "hidden" : "";
-    if (open) window.addEventListener("keydown", onKeydown);
-    else window.removeEventListener("keydown", onKeydown);
+  panel,
+  (el, _, cleanup) => {
+    if (!el) return;
+    const previous = document.activeElement as HTMLElement | null;
+    el.focus({ preventScroll: true });
+    function key(event: KeyboardEvent) {
+      const panels = document.querySelectorAll(
+        ".sheet-mask:not(.sheet-leave-active) .sheet",
+      );
+      if (panels[panels.length - 1] !== el) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = Array.from(
+        el!.querySelectorAll<HTMLElement>(
+          'button,a[href],input,select,textarea,[tabindex="0"]',
+        ),
+      ).filter(
+        (node) => !node.matches(":disabled") && node.getClientRects().length,
+      );
+      const index = items.findIndex((node) => node === document.activeElement);
+      if (
+        index === -1 ||
+        (event.shiftKey ? index === 0 : index === items.length - 1)
+      ) {
+        event.preventDefault();
+        (items[event.shiftKey ? items.length - 1 : 0] ?? el)?.focus();
+      }
+    }
+    document.addEventListener("keydown", key);
+    cleanup(() => {
+      document.removeEventListener("keydown", key);
+      if (el.contains(document.activeElement))
+        previous?.focus({ preventScroll: true });
+    });
   },
+  { flush: "post" },
 );
-
-onBeforeUnmount(() => {
-  if (typeof document !== "undefined") document.documentElement.style.overflow = "";
-  window.removeEventListener("keydown", onKeydown);
-});
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="sheet">
-      <div v-if="modelValue" class="sheet-mask" role="presentation" @click.self="close">
-        <section class="sheet" :class="{ 'sheet--tall': tall }" role="dialog" aria-modal="true" :aria-label="title || '弹层'">
+      <div
+        v-if="modelValue"
+        class="sheet-mask"
+        role="presentation"
+        @click.self="close"
+      >
+        <section
+          ref="panel"
+          tabindex="-1"
+          class="sheet"
+          :class="{ 'sheet--tall': tall }"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="title || '弹层'"
+        >
           <div class="sheet__handle" aria-hidden="true"></div>
           <header v-if="title || $slots.header" class="sheet__head">
             <slot name="header">
@@ -49,7 +87,12 @@ onBeforeUnmount(() => {
                 <p v-if="sub" class="sheet__sub">{{ sub }}</p>
               </div>
             </slot>
-            <button type="button" class="sheet__close" aria-label="关闭" @click="close">
+            <button
+              type="button"
+              class="sheet__close"
+              aria-label="关闭"
+              @click="close"
+            >
               <X :size="18" :stroke-width="2.1" />
             </button>
           </header>
@@ -68,7 +111,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .sheet-mask {
   position: fixed;
-  inset: 0;
+  inset: 0 0 var(--bee-keyboard, 0px);
   z-index: 100;
   display: flex;
   align-items: flex-end;
@@ -83,7 +126,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 100%;
   max-width: 480px;
-  max-height: 86dvh;
+  outline: none;
+  overflow-wrap: anywhere;
+  max-height: min(86dvh, 100%);
   background: var(--hb-surface);
   border-radius: var(--hb-radius-lg) var(--hb-radius-lg) 0 0;
   box-shadow: var(--hb-shadow-sheet);
@@ -135,13 +180,15 @@ onBeforeUnmount(() => {
 .sheet__close {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--hb-radius-pill);
   background: var(--surface-3);
   color: var(--ink-2);
   flex-shrink: 0;
-  transition: transform 0.18s var(--ease), background 0.18s ease;
+  transition:
+    transform 0.18s var(--ease),
+    background 0.18s ease;
 }
 
 .sheet__close:active {
@@ -163,12 +210,12 @@ onBeforeUnmount(() => {
 
 .sheet-enter-active,
 .sheet-leave-active {
-  transition: opacity 0.26s ease;
+  transition: opacity var(--bee-normal) var(--bee-ease);
 }
 
 .sheet-enter-active .sheet,
 .sheet-leave-active .sheet {
-  transition: transform 0.34s var(--ease);
+  transition: transform var(--bee-normal) var(--bee-ease);
 }
 
 .sheet-enter-from,
@@ -179,5 +226,21 @@ onBeforeUnmount(() => {
 .sheet-enter-from .sheet,
 .sheet-leave-to .sheet {
   transform: translateY(100%);
+}
+@media (min-width: 741px) {
+  .sheet-mask {
+    align-items: center;
+  }
+  .sheet {
+    border-radius: 16px;
+    padding-top: 12px;
+  }
+  .sheet__handle {
+    display: none;
+  }
+  .sheet-enter-from .sheet,
+  .sheet-leave-to .sheet {
+    transform: translateY(12px) scale(0.98);
+  }
 }
 </style>

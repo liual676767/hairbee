@@ -7,14 +7,7 @@ const layer = ref<HTMLElement>(),
 let release: (() => void) | undefined;
 let generation = 0;
 const media = matchMedia("(prefers-reduced-motion: reduce)");
-const device = navigator as Navigator & {
-  deviceMemory?: number;
-  connection?: { saveData?: boolean };
-};
-const lite =
-  (device.deviceMemory ?? 8) <= 4 ||
-  navigator.hardwareConcurrency <= 4 ||
-  device.connection?.saveData;
+import { constrained as lite } from "@/composables/motion";
 function move(e: PointerEvent) {
   if (e.pointerType === "mouse" && layer.value)
     layer.value.style.transform =
@@ -162,5 +155,9 @@ canvas {
     top: 18%;
     left: 49%;
   }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
+  .silk-stage { width: 74%; }
+  .silk-layer { mask-image: linear-gradient(90deg, transparent, black 48%); }
 }
 </style>

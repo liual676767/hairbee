@@ -7,7 +7,21 @@ const AUTH_REQUIRED = new Set(["profile", "checkin", "history"]);
 
 const router = createRouter({
   history: createWebHashHistory(),
-  scrollBehavior(_to, _from, savedPosition) {
+  async scrollBehavior(_to, _from, savedPosition) {
+    // out-in temporarily leaves only the departing page in the DOM.
+    const leaving = document.querySelector(".bee-page-leave-active");
+    if (leaving) {
+      await new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!leaving.isConnected) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        observer.observe(leaving.parentNode!, { childList: true });
+      });
+      await new Promise(requestAnimationFrame);
+    }
     if (savedPosition) return savedPosition;
     return { top: 0, left: 0 };
   },

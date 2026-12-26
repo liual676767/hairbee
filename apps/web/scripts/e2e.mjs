@@ -104,7 +104,7 @@ const run = async () => {
   await shot("report-fresh");
   pass("分析完成 → 自动跳转新报告（82 分）");
 
-  await page.getByRole("button",{name:"首页",exact:true}).click();
+  await page.locator('.bee-nav [data-item="首页"]').click();
   await page.locator(".returning").waitFor({timeout:4000});
   await page.reload();
   await page.locator(".returning").filter({hasText:"净澈控油"}).waitFor({timeout:4000});
@@ -153,7 +153,7 @@ const run = async () => {
   pass("收藏弹层列表", `${favCount} 款`);
 
   /* ---------- 3. 商品推荐：搜索 / 筛选 / 排序 / 收藏 ---------- */
-  await page.getByRole("button", { name: "推荐" }).click();
+  await page.locator('.bee-nav [data-item="推荐"]').click();
   await page.waitForURL("**/products", { timeout: 4000 });
   await wait(900);
   await see("只留适合你的");

@@ -28,11 +28,13 @@ nav,
 }
 .mast {
   padding: 0 var(--bee-gutter);
-  height: var(--bar);
+  height: calc(var(--bar) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
   border-bottom: 1px solid var(--bee-rule);
   justify-content: space-between;
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 50;
   background: var(--bee-paper);
 }
 .word {
@@ -110,7 +112,7 @@ nav,
   display: flex;
   align-items: center;
   padding: 0 var(--bee-gutter);
-  scroll-margin-top: var(--bar);
+  scroll-margin-top: 0;
 }
 .intro {
   position: relative;
@@ -369,10 +371,9 @@ article p {
   right: 16px;
   top: 18px;
 }
-.dock {
-  display: none;
-}
-@media (max-width: 1100px) {
+
+@media (max-width: 1200px) {
+  .mast .word span {display:none}
   .mast nav {
     gap: 18px;
     font-size: 14px;
@@ -403,10 +404,7 @@ article p {
   .intro {
     margin-top: -164px;
   }
-  .mast nav {
-    display: flex;
-    gap: 16px;
-  }
+
   .mast .word span,
   .mast nav .current {
     display: none;
@@ -534,37 +532,21 @@ article p {
   footer {
     padding-bottom: calc(110px + env(safe-area-inset-bottom));
   }
-  .dock {
-    position: fixed;
-    z-index: 5;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    display: flex;
-    justify-content: space-around;
-    background: var(--bee-paper);
-    padding: 7px 0 calc(6px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--bee-rule);
-  }
-  .dock > * {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    font-size: 11px;
-    width: 20%;
-  }
-  .dock svg {
-    width: 22px;
-    height: 22px;
-    stroke-width: 1.55;
-  }
-  .dock button {
-    color: var(--bee-bronze);
-  }
+
 }
 @media (max-width: 370px) {
   .actions :deep(.bee-action) {
     padding: 0 12px;
     font-size: 13px;
   }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
+  .atelier { --bar: 54px; --bee-title: 34px; }
+  .cover { align-items: start; height: 440px; }
+  .intro { margin-top: 18px; }
+  h1 { margin-block: 6px; }
+  .actions { margin-block: 14px 6px; }
+  .intro p { font-size: 16px; }
+  .explore { display: none; }
 }

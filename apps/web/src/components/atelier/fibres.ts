@@ -65,12 +65,19 @@ export function createFibres(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera);
     frame = requestAnimationFrame(draw);
   };
-  const visible = new IntersectionObserver(([entry]) => {
+  let inView = false;
+  const sync = () => {
     cancelAnimationFrame(frame);
-    if (entry.isIntersecting) frame = requestAnimationFrame(draw);
+    if (inView && !document.hidden) frame = requestAnimationFrame(draw);
+  };
+  document.addEventListener("visibilitychange", sync);
+  const visible = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    sync();
   });
   visible.observe(canvas);
   return () => {
+    document.removeEventListener("visibilitychange", sync);
     visible.disconnect();
     size.disconnect();
     cancelAnimationFrame(frame);
