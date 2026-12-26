@@ -76,7 +76,7 @@ onMounted(() => {
   load();
   api
     .getReport()
-    .then((r) => (report.value = r.report.title))
+    .then((r) => (report.value = (r.isDemo ? "示例问卷 · " : "") + r.report.title))
     .catch(() => {});
 });
 onBeforeUnmount(() => {

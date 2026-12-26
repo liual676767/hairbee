@@ -22,9 +22,9 @@ const { chromium } = require("playwright-core"),
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         );
-        await p.screenshot({ path: "product-qa/" + key + width + ".png" });
+        await p.screenshot({ path: "artifacts/extra/product-qa/" + key + width + ".png" });
       };
-      await p.goto("http://127.0.0.1:5293/#/products");
+      await p.goto((process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/products");
       await loc("article img").first().waitFor();
       assert.equal(await loc("article").count(), 6);
       await shot("list");
@@ -78,11 +78,11 @@ const { chromium } = require("playwright-core"),
       await click(".compare");
       await loc("table").waitFor();
       assert.equal(await loc("thead th").count(), 3);
-      await p.goto("http://127.0.0.1:5293/#/product/not-found");
+      await p.goto((process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/product/not-found");
       await txt("重试");
       await loc(".state button").waitFor();
       await p.route("**/*.webp", (r) => r.abort());
-      await p.goto("http://127.0.0.1:5293/#/products");
+      await p.goto((process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/products");
       await loc(".blank").first().waitFor();
       assert.deepEqual(errors, []);
       console.log(width, "PASS");

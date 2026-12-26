@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Award,
   Check,
-  CheckCircle2,
   ChevronRight,
   Flame,
   Lock,
@@ -27,8 +26,10 @@ const checking = ref(false);
 const rulesOpen = ref(false);
 
 const load = async () => {
-  overview.value = await api.getCheckinOverview();
-  loading.value = false;
+  loading.value = true;
+  try { overview.value = await api.getCheckinOverview(); }
+  catch { overview.value=null; toast("读取失败，请重试","warn"); }
+  finally { loading.value=false; }
 };
 onMounted(load);
 
@@ -55,10 +56,15 @@ const milestoneState = (day: number) => {
 };
 
 const handleCheckin = async () => {
-  if (!overview.value || checking.value || overview.value.status.todayChecked) return;
+  if (!overview.value || checking.value) return false;
+  if (overview.value.status.todayChecked) return true;
   checking.value = true;
   try {
     const result = await api.checkIn();
+    if (api.mode === "remote") {
+      const previous = new Set(overview.value.status.week.filter(day=>day.checked).map(day=>day.date));
+      for(const day of result.status.week) day.checked ||= previous.has(day.date);
+    }
     overview.value.status = result.status;
     overview.value.beans = result.beans;
     if (result.awarded) {
@@ -69,8 +75,11 @@ const handleCheckin = async () => {
         2600,
       );
     }
+    return result.status.todayChecked;
   } catch (err) {
+
     toast(err instanceof Error ? err.message : "打卡失败，请稍后再试", "warn");
+    return false;
   } finally {
     checking.value = false;
   }
@@ -78,7 +87,8 @@ const handleCheckin = async () => {
 
 const toggleTask = async (key: string) => {
   if (!overview.value) return;
-  const result = await api.toggleCareTask(key);
+  const result = await api.toggleCareTask(key).catch(() => null);
+  if (!result) { toast("任务更新失败，请重试","warn"); return; }
   overview.value.tasks = overview.value.tasks.map((task) => ({
     ...task,
     done: result.done.includes(task.key),
@@ -90,7 +100,6 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
 
 <template>
   <div class="page checkin">
-    <PersonalPanel mode="care" />
     <PageHeader title="养护打卡" eyebrow="21-Day Scalp Ritual" fallback="/profile">
       <template #right>
         <button type="button" class="checkin-rules" @click="rulesOpen = true">规则</button>
@@ -102,6 +111,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
       <div class="checkin-skeleton__row"></div>
     </div>
 
+    <button v-else-if="!overview" class="btn" @click="load">读取失败，点击重试</button>
     <template v-else-if="overview && status">
       <!-- 主卡 -->
       <section class="page-pad">
@@ -115,7 +125,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
           <div class="hero__top">
             <div>
               <span class="eyebrow">Day by day, scalp in balance</span>
-              <h1 class="hero__title display">21 天，把头皮<br />养回平衡。</h1>
+              <h1 class="hero__title display">用 21 天<br />记录洗护变化。</h1>
             </div>
             <BeeAvatar :size="52" ring float />
           </div>
@@ -140,7 +150,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
               :key="day"
               class="hero__cell"
               :class="{
-                'is-done': day <= status.streak,
+                'is-done': day <= status.displayDay - Number(!status.todayChecked),
                 'is-today': day === status.displayDay && !status.todayChecked,
                 'is-flag': [7, 14, 21].includes(day),
               }"
@@ -158,22 +168,8 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
             <span><i class="legend__dot legend__dot--todo"></i>待打卡</span>
           </div>
 
-          <button
-            type="button"
-            class="btn btn--primary btn--block hero__btn"
-            :class="{ 'is-done': status.todayChecked }"
-            :disabled="status.todayChecked || checking"
-            @click="handleCheckin"
-          >
-            <template v-if="status.todayChecked">
-              <CheckCircle2 :size="18" :stroke-width="2.2" />
-              今日已打卡 · +{{ status.cycleDay === 7 ? 20 : status.cycleDay === 14 ? 30 : status.cycleDay === 21 ? 100 : 5 }} 蜜豆已入账
-            </template>
-            <template v-else>
-              <Check :size="17" :stroke-width="2.6" />
-              {{ checking ? "打卡中…" : `完成今日打卡 · +${status.nextReward} 蜜豆` }}
-            </template>
-          </button>
+          <p v-if="status.todayChecked" role="status">今日已打卡</p>
+          <p v-if="api.mode === 'mock'">本机演示 · 打卡日期与任务保存在此浏览器，蜜豆无现金价值</p>
           <p class="hero__hint">{{ checkinHint }}</p>
         </div>
       </section>
@@ -183,7 +179,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
         <div class="week">
           <div class="week__head">
             <h2 class="display">最近 7 天</h2>
-            <span class="week__count num">本周 {{ status.week.filter((day) => day.checked).length }} / 7 天</span>
+            <span class="week__count num">近 7 天 {{ status.week.filter((day) => day.checked).length }} / 7 天</span>
           </div>
           <div class="week__grid">
             <div
@@ -234,6 +230,8 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
         </p>
       </section>
 
+      <PersonalPanel mode="care" :save-checkin="handleCheckin" :checked="status.todayChecked"
+        :tasks="overview.tasks.filter(t=>t.done).map(t=>t.label)" />
       <!-- 阶段权益 -->
       <section class="page-pad checkin-sec">
         <div class="sechead">
@@ -260,9 +258,9 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
                 <span class="num">+{{ item.reward }} 蜜豆</span>
               </div>
               <p>{{ item.desc }}</p>
-              <em v-if="milestoneState(item.day) === 'unlocked'">已解锁 · 可在下方叮嘱与历史报告中查看</em>
+              <em v-if="milestoneState(item.day) === 'unlocked'">本周期已达成</em>
               <em v-else-if="milestoneState(item.day) === 'next'">今天打卡即可解锁</em>
-              <em v-else>还差 {{ Math.max(item.day - status.streak, 0) }} 天</em>
+              <em v-else>还差 {{ Math.max(item.day - status.displayDay + Number(!status.todayChecked), 0) }} 天</em>
             </div>
           </div>
         </div>
@@ -295,9 +293,9 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
     <!-- 规则 -->
     <SheetModal v-model="rulesOpen" title="打卡规则" sub="简单、透明，不制造焦虑">
       <ul class="rules">
-        <li><b>01 · 每日一次</b><p>每个自然日可打卡 1 次，按北京时间 00:00 更新日期。</p></li>
-        <li><b>02 · 连续与周期</b><p>连续打卡 21 天为一个周期；中断后连续天数重新计算，已解锁的阶段权益仍会保留。</p></li>
-        <li><b>03 · 蜜豆奖励</b><p>每日基础 +5 蜜豆，第 7 天 +20、第 14 天 +30、第 21 天 +100；每个周期的阶段奖励只发放一次。</p></li>
+        <li><b>01 · 每日一次</b><p>每个自然日可打卡 1 次，按{{ api.mode === "mock" ? "设备本地时间" : "服务端时间" }} 00:00 更新日期。</p></li>
+        <li><b>02 · 连续与周期</b><p>连续打卡 21 天为一个周期；中断后连续天数重新计算，阶段进度随新周期重新开始。</p></li>
+        <li><b>03 · 蜜豆奖励</b><p>{{ api.mode === "mock" ? "每日基础 +5 蜜豆，第 7 天 +20、第 14 天 +30、第 21 天 +100。更新笔记不重复发放。" : "以服务端实际返回的奖励为准。清单与笔记保存在本机。" }}</p></li>
         <li><b>04 · 权益说明</b><p>阶段建议与复盘模板用于日常护理参考，不构成医疗诊断；蜜豆抵扣规则以官方活动页为准。</p></li>
       </ul>
     </SheetModal>
@@ -533,21 +531,6 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
 
 .hero__flags span:first-child {
   transform: translateX(-50%);
-}
-
-.hero__btn {
-  position: relative;
-  margin-top: 8px;
-  min-height: 50px;
-  font-size: 14px;
-  gap: 6px;
-}
-
-.hero__btn.is-done {
-  background: rgba(255, 253, 248, 0.86);
-  color: var(--sage-deep);
-  box-shadow: inset 0 0 0 1px rgba(94, 138, 106, 0.22);
-  opacity: 1;
 }
 
 .hero__hint {

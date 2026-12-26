@@ -6,7 +6,7 @@ import { toast } from "@/composables/useToast";
 export const demo = api.mode === "mock";
 export const source = demo
   ? "演示商品库 · 虚构品牌与价格，AI 概念图"
-  : "商品接口 · 价格与配方待核实";
+  : "商品接口 · 匹配分来自匿名推荐，价格与配方待核实";
 export const needs: Record<string, string> = {
   oil_control: "控油",
   volume_balance: "蓬松",

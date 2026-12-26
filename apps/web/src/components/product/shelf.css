@@ -10,7 +10,7 @@
 }
 nav {
   position: sticky;
-  top: 0;
+  top: var(--bee-sticky-offset, 0px);
   background: var(--bee-paper);
   z-index: 5;
   display: flex;

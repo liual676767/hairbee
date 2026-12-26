@@ -54,6 +54,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 961px) {
+  :root { --bee-sticky-offset: var(--bee-header); }
   .app-frame:not(:has(> .bee-home)) {
     padding-top: var(--bee-header);
   }
@@ -77,6 +78,7 @@
   html[data-keyboard] .app-frame > .bee-nav {
     display: none;
   }
+  .bee-tabs > .hair-lab, .bee-tabs > .journal { padding-bottom: calc(var(--bee-dock) + 32px); }
   .bee-tabs > .page:not(.page--tab) {
     padding-bottom: calc(var(--bee-dock) + 28px);
   }

@@ -14,7 +14,7 @@ try {
       document.dispatchEvent(new Event("visibilitychange"));
     };
   });
-  await p.goto("http://127.0.0.1:48376/#/detect/photo");
+  await p.goto((process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/detect/photo");
   await p
     .locator("input[type=file]")
     .setInputFiles("src/views/detection/guide.webp");

@@ -39,7 +39,7 @@ const emit = defineEmits<{
         :key="day"
         class="checkin__cell"
         :class="{
-          'is-done': day <= checkin.streak,
+          'is-done': day <= checkin.displayDay - Number(!checkin.todayChecked),
           'is-today': day === checkin.displayDay && !checkin.todayChecked,
           'is-flag': [7, 14, 21].includes(day),
         }"

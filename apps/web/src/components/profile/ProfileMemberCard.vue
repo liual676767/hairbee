@@ -46,7 +46,7 @@ const emit = defineEmits<{
             <i class="mcard__dot mcard__dot--on"></i>已绑定 {{ maskPhone(user.phone) }}
           </template>
           <template v-else>
-            <i class="mcard__dot"></i>登录后同步检测记录
+            <i class="mcard__dot"></i>尚未绑定手机号
           </template>
         </span>
       </div>

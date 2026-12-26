@@ -12,8 +12,9 @@ import ProfileSheets from "@/components/profile/ProfileSheets.vue";
 import { api } from "@/services";
 import { request } from "@/services/http";
 import { clearSession } from "@/services/session";
-import { logoutRemote } from "@/services/httpAdapter";
-import { maskPhone, resetDemoData, store } from "@/store";
+import { logoutRemote, listFavoriteProducts } from "@/services/httpAdapter";
+import { key as notesKey, personal } from "@/components/personal/data";
+import { maskPhone, STORAGE_KEY, store } from "@/store";
 import { toast } from "@/composables/useToast";
 import type { ProfileOverview } from "@/services/types";
 import type { ProductDetailResult } from "@/services/types";
@@ -26,8 +27,10 @@ const loading = ref(true);
 const checking = ref(false);
 
 const load = async () => {
-  overview.value = await api.getProfileOverview();
-  loading.value = false;
+  loading.value = true;
+  try { overview.value = await api.getProfileOverview(); }
+  catch { overview.value=null; toast("读取失败，请重试","warn"); }
+  finally { loading.value=false; }
 };
 onMounted(load);
 
@@ -66,7 +69,7 @@ const member = computed(() => overview.value?.member ?? null);
 
 const nextMilestone = computed(() => {
   const list = checkin.value?.milestones ?? [];
-  return list.find((item) => !item.unlocked) ?? list[list.length - 1] ?? null;
+  return list.find((item) => !item.unlocked) ?? null;
 });
 
 const checkinStageText = computed(() => {
@@ -177,24 +180,51 @@ const logout = async () => {
   clearSession();
   store.favorites = [];
   toast("已退出登录", "success");
-  router.replace("/home");
+  await router.replace("/home");
+  if(isRemote) location.reload();
 };
 
-const resetAll = () => {
-  resetDemoData();
-  aboutOpen.value = false;
-  load();
-  toast("演示数据已重置", "success");
-};
+// Explicit allowlist. Never export auth tokens, original photos or other apps' keys.
+const demoKeys = [STORAGE_KEY, notesKey, 'fxm:savedReports', 'hairbee:reminders'];
+const journalKeys = () => Object.keys(sessionStorage).filter(k => k.startsWith('["hairbee-note","local",'));
+function downloadJson(name:string, data:unknown) {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportLocal() {
+  if (isRemote) return;
+  try {
+    const records=Object.fromEntries(demoKeys.map(key=>[key, JSON.parse(localStorage.getItem(key) || 'null')]));
+    const notes=journalKeys().map(key=>({key,note:sessionStorage.getItem(key)}));
+    downloadJson('hairbee-local.json',{version:2, records, notes, personalCare:personal.data});
+  } catch {toast("无法读取本机数据","warn");}
+}
+function resetAll() {
+  if (isRemote || !confirm("清除本浏览器的演示报告、草稿、收藏、打卡、养护笔记、授权、提醒偏好和本标签页手记？此操作不可撤销。")) return;
+  try {
+    for (const key of demoKeys) localStorage.removeItem(key);
+    for (const key of journalKeys()) sessionStorage.removeItem(key);
+    window.location.reload();
+  } catch {toast("清除未完成，请检查浏览器存储权限","warn");}
+}
 
 /* ---------- 收藏 ---------- */
 const openFavorites = async () => {
   favoritesOpen.value = true;
   favoritesLoading.value = true;
   try {
-    const ids = [...store.favorites];
+    const ids = isRemote ? await listFavoriteProducts() : [...store.favorites];
+    if(isRemote) store.favorites=ids;
     const fetched = await Promise.all(ids.map((id) => api.getProduct(id).catch(() => null)));
-    favoriteItems.value = fetched.filter(Boolean) as ProductDetailResult[];
+    favoriteItems.value = (fetched.filter(Boolean) as ProductDetailResult[]).sort((a,b)=>b.fitScore-a.fitScore);
+    if (favoriteItems.value.length < ids.length) toast("部分收藏的商品无法读取","warn");
+  } catch {
+    favoritesOpen.value=false;
+    toast("收藏列表读取失败，请重试","warn");
   } finally {
     favoritesLoading.value = false;
   }
@@ -231,9 +261,10 @@ const shareInvite = async () => {
 };
 
 /* ---------- 反馈 / 工具 ---------- */
-const submitFeedback = () => {
-  feedbackOpen.value = false;
-  toast("收到你的反馈（演示），我们会认真读完", "success");
+const submitFeedback = (text:string) => {
+  downloadJson("hairbee-feedback.json",{feedback:text});
+  feedbackOpen.value=false;
+  toast("已导出反馈草稿，未发送","success");
 };
 
 const openTool = (key: string) => {
@@ -248,7 +279,6 @@ const goProducts = () => router.push("/products");
 
 <template>
   <div class="page page--tab profile">
-    <PersonalPanel mode="profile" />
     <div class="page-pad profile-demo-banner">
       <DemoBanner />
     </div>
@@ -269,6 +299,7 @@ const goProducts = () => router.push("/products");
       <div class="profile-skeleton__card"></div>
     </div>
 
+    <button v-else-if="!overview" class="btn" @click="load">读取失败，点击重试</button>
     <template v-else-if="overview && user && checkin && member">
       <!-- 会员主卡（权益数字只在这里出现一次） -->
       <section class="page-pad">
@@ -302,6 +333,7 @@ const goProducts = () => router.push("/products");
       </section>
 
       <!-- 优惠券/会员入口 + 邀请 + 工具 + 会员与安全 -->
+      <PersonalPanel mode="profile" />
       <section class="page-pad profile-sec profile-sec--tight">
         <ProfileToolGrid
           :coupon-count="couponCount"
@@ -319,7 +351,7 @@ const goProducts = () => router.push("/products");
     </template>
 
     <!-- 绑定手机号 -->
-    <SheetModal v-model="bindOpen" :title="user?.phone ? '更换绑定手机号' : '绑定手机号'" sub="仅用于同步检测记录与报告，不用于营销推送">
+    <SheetModal v-model="bindOpen" :title="user?.phone ? '更换绑定手机号' : '绑定手机号'" :sub="isRemote ? '绑定需短信验证' : '本机演示，不发送短信。请使用虚构号码。'">
       <div class="bind">
         <p v-if="user?.phone" class="bind__current">当前绑定：<b class="num">{{ maskPhone(user.phone) }}</b></p>
         <label class="field bind__field">
@@ -380,8 +412,8 @@ const goProducts = () => router.push("/products");
       @share-invite="shareInvite"
       @logout="logout"
       @reset-demo="resetAll"
-      @export-data="toast('已生成你的数据副本（演示）', 'success')"
-      @delete-data="toast('已提交删除申请（演示），24 小时内完成', 'success', 2600)"
+      @export-data="exportLocal"
+      @delete-data="resetAll"
       @submit-feedback="submitFeedback"
     />
   </div>

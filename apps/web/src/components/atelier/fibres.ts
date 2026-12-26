@@ -10,7 +10,7 @@ import {
 
 // Hair ribbons follow the still photograph in normalized coordinates. z varies per strand.
 export function createFibres(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  const context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!context) return;
   const renderer = new WebGLRenderer({ canvas, context, alpha: true });
   const camera = new PerspectiveCamera(53.13, 1, 0.1, 10);
@@ -60,9 +60,14 @@ export function createFibres(canvas: HTMLCanvasElement) {
   });
   size.observe(canvas);
   let frame = 0;
+  let lastDraw = -Infinity;
   const draw = (ms: number) => {
-    clock.value = ms / 1000;
-    renderer.render(scene, camera);
+    // Slow decorative highlights do not need a full refresh on 120/144 Hz screens.
+    if (ms - lastDraw >= 1000 / 30 - 1) {
+      clock.value = ms / 1000;
+      renderer.render(scene, camera);
+      lastDraw = ms;
+    }
     frame = requestAnimationFrame(draw);
   };
   let inView = false;

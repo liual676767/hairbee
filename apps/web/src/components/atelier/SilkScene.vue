@@ -33,6 +33,12 @@ async function start() {
   if (id !== generation) return;
   window.addEventListener("pointermove", move, { passive: true });
   try {
+    // Leave the first paint and initial input handling free of GPU setup.
+    await new Promise<void>(resolve => {
+      if ("requestIdleCallback" in window) requestIdleCallback(()=>resolve(), {timeout: 1200});
+      else setTimeout(resolve, 80);
+    });
+    if (!canvas.value || generation !== id) return;
     const { createFibres } = await import("./fibres");
     if (canvas.value && generation === id) release = createFibres(canvas.value);
   } catch {

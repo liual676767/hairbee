@@ -15,7 +15,7 @@ try {
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(
-      (process.env.QA_BASE || "http://127.0.0.1:5257") + "/#/home",
+      (process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/home",
     );
     await page.locator(".atelier").waitFor();
     await page.waitForTimeout(1200);
@@ -59,7 +59,7 @@ try {
   }
   console.log(samples);
   fs.writeFileSync(
-    "design-v2/motion/scroll.json",
+    "artifacts/extra/design-v2/motion/scroll.json",
     JSON.stringify(samples, null, 2),
   );
 } finally {

@@ -17,6 +17,7 @@ import {
   priced,
   labels,
   source,
+  demo,
   money,
   needs,
   matches,
@@ -57,7 +58,7 @@ const metrics: [string, (i: ProductWithFit) => string][] = [
   ["售价", (i) => money(i.product)],
   ["容量", (i) => i.product.capacity],
   ["每 100 ml", (i) => cost(i.product)],
-  ["个人匹配", score],
+  [demo ? "问卷匹配" : "匿名推荐分", score],
   ["主要成分", (i) => names(i.product)],
   ["洗护需求", (i) => labels(i.product)],
   ["香味", (i) => scent(i.product)],
@@ -98,7 +99,7 @@ const suggestions = computed(() => {
       ),
     ],
     [
-      (f.needs.map((k) => needs[k]).join("、") || "个人") + "匹配最高",
+      (f.needs.map((k) => needs[k]).join("、") || (demo ? "问卷" : "匿名")) + "匹配最高",
       best(fit, (i) => -i.fitScore),
     ],
     [

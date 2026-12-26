@@ -23,7 +23,15 @@ import { ApiError, type ApiClient, type CheckinOverview, type ProductDetailResul
 import { request } from "./http";
 import { clearRemoteReportId, getRefreshToken, getRemoteReportId, setRemoteReportId, getStoredUser } from "./session";
 import { hairProfiles } from "@/data/questionnaire";
-import { store } from "@/store";
+import { store, careTasks } from "@/store";
+const careKey = () => "fxm:remote:careTasks:" + (getStoredUser()?.id || "guest");
+function readCareTasks():string[] {
+  try {
+    const saved=JSON.parse(localStorage.getItem(careKey()) || "null");
+    if(saved?.day===dateKey(new Date().toISOString()) && Array.isArray(saved.done)) return saved.done;
+  } catch { /* start empty */ }
+  return [];
+}
 import type {
   AnalysisReport,
   ChatMessage,
@@ -62,10 +70,10 @@ const clamp = (value: number, min = 0, max = 100): number => Math.min(max, Math.
 /** 不带时区的时间戳按 UTC 解析（后端统一存 UTC 的 naive datetime）。 */
 const toIso = (value: unknown): string => {
   const raw = text(value);
-  if (!raw) return new Date().toISOString();
+  if (!raw) return "";
   const normalized = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : `${raw.replace(" ", "T")}Z`;
   const date = new Date(normalized);
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 };
 
 const dateKey = (iso: string): string => {
@@ -135,7 +143,7 @@ const brandEnOf = (product: Dict): string => {
 const descriptorOf = (product: Dict): string => {
   const labels = list<string>(product.efficacy_labels);
   if (labels.length) return labels.slice(0, 3).join(" · ");
-  return text(product.description).slice(0, 40) || text(product.category_label) || "商品信息来自演示商品库";
+  return text(product.description).slice(0, 40) || text(product.category_label) || "商品描述未提供";
 };
 
 const seriesOf = (product: Dict): string => text(product.category_label) || "洗护系列";
@@ -170,7 +178,7 @@ const mapProduct = (raw: unknown): Product => {
           .split(/[；;。\n]/)
           .map((step) => step.trim())
           .filter(Boolean)
-      : ["取适量于手心乳化后使用，重点清洁头皮。", "冲洗干净，发尾按需补充护发素。"],
+      : [],
     reviews: [],
   };
 };
@@ -220,7 +228,15 @@ const buildIssues = (metrics: Dict, profile: Dict): IssueScore[] => {
   const moisture = num(metrics.moisture, 0);
   const elasticity = num(metrics.elasticity, 0);
   const shine = num(metrics.shine, 0);
-  const frizz = num(metrics.frizz_control, 0);
+  const valid = (n:unknown) => (typeof n==="number" || (typeof n==="string" && n.trim()!=="")) && Number.isFinite(Number(n)) && Number(n)>=0 && Number(n)<=100;
+  const hasOil = valid(profile.oiliness_score) && Number(profile.oiliness_score)<=5;
+  const available = {
+    oil: valid(metrics.scalp_health) && hasOil,
+    sensitivity: valid(metrics.scalp_health) && valid(metrics.frizz_control),
+    flake: ["none","mild","moderate","severe"].includes(text(profile.dandruff_level)),
+    damage: [metrics.moisture,metrics.elasticity,metrics.shine].every(valid),
+    density: valid(metrics.density) && hasOil,
+  };
   const dandruff = text(profile.dandruff_level);
   const oiliness = num(profile.oiliness_score, 3);
 
@@ -249,7 +265,7 @@ const buildIssues = (metrics: Dict, profile: Dict): IssueScore[] => {
     score: row.score,
     level: issueLevel(row.score, labels[index]),
     summary: row.summary,
-  }));
+  })).filter(row=>available[row.key]);
 };
 
 const imageQualityOf = (report: Dict): ImageQuality => {
@@ -264,12 +280,15 @@ const imageQualityOf = (report: Dict): ImageQuality => {
 const aiMetadataOf = (report: Dict, confidence: number, createdAt: string) => {
   const trace = list<Dict>(dict(report.ai_trace).agents);
   const last = trace[trace.length - 1] ?? {};
+  const method = text(dict(report.ai_metadata).generation_method || report.generation_method);
+  const vision = method === "vision_model";
+  const rule = method === "rule_engine";
   return {
-    isAiGenerated: trace.length > 0,
-    disclosure: (trace.length > 0 ? "ai_assisted" : "rule_engine_assisted") as "ai_assisted" | "rule_engine_assisted",
-    generationMethod: (trace.length > 0 ? "vision_model" : "rule_engine") as "vision_model" | "rule_engine",
+    isAiGenerated: vision ? true : rule ? false : null,
+    disclosure: vision ? "ai_assisted" as const : rule ? "rule_engine_assisted" as const : "unknown" as const,
+    generationMethod: vision ? "vision_model" as const : rule ? "rule_engine" as const : "unknown" as const,
     provider: text(last.provider) || "未配置",
-    model: text(last.model) || "未调用模型",
+    model: text(last.model) || "未提供",
     promptVersion: text(report.schema_version) || "1.0",
     generatedAt: createdAt,
     confidence,
@@ -299,16 +318,16 @@ const buildCheckinStatus = (params: {
 }): CheckinStatus => {
   const { today, todayChecked, streak, totalCheckins, checkedDates } = params;
   const cycleDay = streak === 0 ? 0 : ((streak - 1) % CYCLE_LENGTH) + 1;
-  const displayDay = Math.min(todayChecked ? Math.max(cycleDay, 1) : streak + 1, CYCLE_LENGTH);
-  const nextReward = todayChecked ? checkinReward(Math.min(cycleDay + 1, CYCLE_LENGTH)) : checkinReward(displayDay);
+  const displayDay = todayChecked ? Math.max(cycleDay, 1) : (streak % CYCLE_LENGTH)+1;
+  const nextReward = todayChecked ? checkinReward((cycleDay % CYCLE_LENGTH)+1) : checkinReward(displayDay);
   const milestones: CheckinMilestone[] = [
     { day: 7, title: "屏障观察建议", desc: "解锁头皮屏障 7 天观察清单", reward: 20 },
     { day: 14, title: "成分复盘", desc: "解锁一次成分耐受复盘模板", reward: 40 },
-    { day: 21, title: "趋势证书", desc: "生成 21 天发质趋势证书", reward: 80 },
+    { day: 21, title: "趋势复盘", desc: "完成复测后，可对比历史报告", reward: 80 },
   ].map((item) => ({
     ...item,
-    unlocked: streak >= item.day,
-    isNext: !todayChecked && displayDay === item.day && streak < item.day,
+    unlocked: displayDay - Number(!todayChecked) >= item.day,
+    isNext: !todayChecked && displayDay === item.day,
   }));
 
   const base = new Date(`${today}T00:00:00`);
@@ -331,7 +350,7 @@ const buildCheckinStatus = (params: {
     displayDay,
     cycleDay,
     cycleLength: CYCLE_LENGTH,
-    progressPercent: Math.round((displayDay / CYCLE_LENGTH) * 100),
+    progressPercent: Math.round(((displayDay - Number(!todayChecked)) / CYCLE_LENGTH) * 100),
     nextReward,
     totalCheckins,
     completedCycles: Math.floor(streak / CYCLE_LENGTH),
@@ -510,7 +529,7 @@ export const httpAdapter: ApiClient = {
       fitScore: 0,
       reasons: [],
       matchedIngredients: [],
-      favorite: favorites.has(text(item.product_uid) || text(item.id)),
+      favorite: favorites.has(text(item.product_uid)) || favorites.has(text(item.id)),
     }));
 
     // 匹配度来自推荐引擎（真实评分）；未登录或引擎未就绪时保持 0 并在页面留空，不编造分数。
@@ -617,15 +636,16 @@ export const httpAdapter: ApiClient = {
     if (target) {
       const raw = await request<Dict>("GET", `/user-center/reports/${encodeURIComponent(target)}`).catch((err: unknown) => {
         // 本地记录的查看位置可能已被服务端清理，回退到最新一份而不是直接报错
-        if (err instanceof ApiError && err.status === 404) return null;
+        if (!id && err instanceof ApiError && err.status === 404) return null;
         throw err;
       });
       const report = dict(raw?.report);
       if (Object.keys(report).length > 0) {
-        setRemoteReportId(text(report.id) || target);
+        if (text(report.id) === target) setRemoteReportId(target);
         return { report: mapAnalysisReport(report, report, {}), isDemo: false };
       }
     }
+    if (id) throw new ApiError(404,"REPORT_NOT_FOUND","指定报告不存在");
     // 没有具体报告 id 时取最新一份（后端按 report_date desc 返回）
     const listRes = await request<Dict>("GET", "/user-center/reports");
     const first = list<Dict>(dict(listRes).items)[0];
@@ -639,13 +659,13 @@ export const httpAdapter: ApiClient = {
   /* ---------------- 分析：创建 → 上传照片 → 问卷 → 启动 → 轮询 → 报告 ---------------- */
 
   async submitAnalysis(payload): Promise<AnalysisReport> {
+    // Capture only the explicitly confirmed photo, before the first await.
+    const photo = payload.hasPhoto ? store.photo : null;
+    if (payload.hasPhoto && !photo?.dataUrl) throw new Error("照片已失效，请重新选择");
     const snapshot = await request<Dict>("POST", "/user-center/analyses", { body: { nickname: getStoredUser()?.nickname ?? "" } });
     const analysisId = text(snapshot.id);
     if (!analysisId) throw new ApiError(500, "ANALYSIS_CREATE_FAILED", "服务端未返回分析任务 id");
 
-    // 照片：PhotoView 的示例照片 dataUrl 为空，此时如实跳过上传（后端要求 2 张 top+hairline，
-    // 因此随后 start 会返回 409，本适配器把该原因原样抛给页面）。
-    const photo = store.photo;
     if (payload.hasPhoto && photo?.dataUrl) {
       const blob = await (await fetch(photo.dataUrl)).blob();
       const form = new FormData();
@@ -749,16 +769,20 @@ export const httpAdapter: ApiClient = {
         .map((day) => text(day.date)),
     );
     if (checkedIn) checkedDates.add(today);
-    const totalCheckins = list<Dict>(dict(calendar).days).filter((day) => Boolean(day.checked)).length;
+    const overview = await request<Dict>("GET","/user-center/overview").catch(()=>({} as Dict));
+    const totalCheckins = num(dict(overview.stats).checkin_days, Math.max(checkedDates.size, streak));
+    const done = readCareTasks();
+    const prior = new Date(today+"T12:00:00");
+    prior.setDate(prior.getDate()-6);
+    if(prior.getMonth()+1!==month) {
+      const prev=await request<Dict>("GET","/user-center/checkins/calendar",{query:{year:prior.getFullYear(),month:prior.getMonth()+1}}).catch(()=>({} as Dict));
+      for(const day of list<Dict>(prev.days)) if(day.checked) checkedDates.add(text(day.date));
+    }
 
     const status = buildCheckinStatus({ today, todayChecked: checkedIn, streak, totalCheckins, checkedDates });
     return {
       status,
-      tasks: [
-        { key: "cleanse", label: "温和清洁", hint: "指腹按摩头皮 1 分钟", done: checkedIn },
-        { key: "massage", label: "头皮放松", hint: "睡前指腹按摩 3 分钟", done: false },
-        { key: "sleep", label: "早点休息", hint: "尽量 23:30 前入睡", done: false },
-      ],
+      tasks: careTasks.map(task=>({...task,done:done.includes(task.key)})),
       beans: num(raw.points_balance, 0) || 0,
       todayTip: checkedIn
         ? "今天已经打卡，明天继续保持。连续 7 / 14 / 21 天可领取额外蜜豆奖励。"
@@ -793,23 +817,19 @@ export const httpAdapter: ApiClient = {
   async toggleCareTask(key: string) {
     // 冻结契约里没有「护理任务」后端端点：该清单是前端 21 天计划的展示项，
     // 因此仅在本机记录，不会伪装成已同步到服务端。
-    const storageKey = "fxm:remote:careTasks";
-    let done: string[] = [];
-    try {
-      done = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]") as string[];
-    } catch {
-      done = [];
-    }
+    let done = readCareTasks();
     done = done.includes(key) ? done.filter((item) => item !== key) : [...done, key];
-    window.localStorage.setItem(storageKey, JSON.stringify(done));
+    window.localStorage.setItem(careKey(), JSON.stringify({day:dateKey(new Date().toISOString()),done}));
     return { done };
   },
 
   async toggleFavorite(productId: string) {
     const favoritesRaw = await request<Dict>("GET", "/user-center/favorites", { query: { item_type: "product" } });
     const rows = list<Dict>(favoritesRaw.items);
-    const existing = rows.find((row) => text(row.item_id) === productId || text(row.item_id) === text(row.id));
+    if (!productId) throw new ApiError(422, "INVALID_PRODUCT", "商品编号不可用");
+    const existing = rows.find(row => text(row.item_id) === productId || text(dict(row.meta).product_id) === productId);
     if (existing) {
+      if (!text(existing.id)) throw new ApiError(422, "INVALID_FAVORITE", "收藏编号不可用");
       await request<Dict>("DELETE", `/user-center/favorites/${encodeURIComponent(text(existing.id))}`);
     } else {
       const detail = await request<Dict>("GET", `/products/${encodeURIComponent(productId)}`).catch(() => ({ product: {} }));
@@ -935,11 +955,13 @@ function mapAnalysisReport(report: Dict, personal: Dict, projection: Dict): Anal
     ingredientGoals: list<string>(ingredientGoalsOf(report)),
     avoidIngredients: list<string>(avoidOf(report)),
     recommendations,
-    personalizationEnabled: Object.keys(profile).length > 0,
+    personalizationEnabled: ["moderate","severe"].includes(text(profile.dandruff_level)) ||
+      ["sensitive","dry","oily"].includes(text(profile.scalp_type)) || text(profile.hair_quality)==="poor" ||
+      num(profile.oiliness_score)>=4 || ["moderate","high"].includes(text(profile.hair_loss_risk)),
     imageQuality: imageQualityOf(report),
-    disclaimer: text(report.disclaimer) || "本报告由 AI 辅助生成，仅供日常护理参考，不构成医疗诊断。",
+    disclaimer: text(report.disclaimer) || "本报告仅供日常护理参考，不构成医疗诊断。",
     input: {},
-    source: projection.formula ? "cloud" : "cloud",
+    source: "cloud",
     aiMetadata: aiMetadataOf(report, confidence, createdAt),
   };
 }
@@ -992,6 +1014,11 @@ function mapRecommendations(report: Dict, personal: Dict): Recommendation[] {
   return [];
 }
 
+export async function listFavoriteProducts():Promise<string[]> {
+  const raw=await request<Dict>("GET","/user-center/favorites",{query:{item_type:"product"}});
+  return [...new Set(list<Dict>(raw.items).map(row=>text(dict(row.meta).product_id)||text(row.item_id)).filter(Boolean))];
+}
+
 async function fetchFavoriteIds(): Promise<Set<string>> {
   if (!getStoredUser() && !window.localStorage.getItem("fxm:token")) return new Set();
   try {
@@ -999,7 +1026,7 @@ async function fetchFavoriteIds(): Promise<Set<string>> {
     const rows = list<Dict>(raw.items);
     const ids = new Set<string>();
     rows.forEach((row) => {
-      ids.add(text(row.item_id));
+      if(text(row.item_id)) ids.add(text(row.item_id));
       const meta = dict(row.meta);
       if (meta.product_id) ids.add(text(meta.product_id));
     });
@@ -1035,7 +1062,7 @@ async function fetchFitScores(): Promise<Map<string, { score: number; reasons: s
 /** 顾问会话 id：同一标签页复用，避免每次请求都新建上下文 */
 function advisorHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const key = "fxm:advisor:session";
+  const key = "fxm:advisor:session:" + (getStoredUser()?.id || "guest");
   let sid = window.sessionStorage.getItem(key);
   if (!sid) {
     sid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `s-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -1054,7 +1081,7 @@ export const logoutRemote = async (): Promise<void> => {
   }
   clearRemoteReportId();
   if (typeof window !== "undefined") {
-    window.sessionStorage.removeItem("fxm:advisor:session");
+    window.sessionStorage.removeItem("fxm:advisor:session:" + (getStoredUser()?.id || "guest"));
     window.sessionStorage.removeItem("fxm:remote:phoneCode");
     window.localStorage.removeItem("fxm:remote:careTasks");
   }

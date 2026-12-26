@@ -10,7 +10,7 @@ import { api } from "@/services";
 
 export const local = api.mode === "mock";
 export function fixture(id: string) {
-  return local && !/^FXM-\d{8}-\d{3}$/.test(id);
+  return local && id === "sample";
 }
 export const date = (t: string) =>
   Number.isFinite(Date.parse(t))
@@ -27,7 +27,7 @@ export function source(r: AnalysisReport) {
     (r.source === "cloud"
       ? r.aiMetadata?.generationMethod === "vision_model"
         ? "云端 · AI 辅助建议"
-        : "云端 · 规则推导"
+        : r.aiMetadata?.generationMethod === "rule_engine" ? "云端 · 规则推导" : "云端 · 生成方式待确认"
       : "演示模式 · 问卷规则推导")
   );
 }
@@ -91,7 +91,7 @@ export function signals(r: AnalysisReport) {
     ([key, [name, levels, q, question, factors, focus, care, tag]]) => {
       const issue = r.issues.find((i) => i.key === key);
       const rank =
-        issue && (r.source !== "cloud" || r.personalizationEnabled)
+        issue
           ? levels.indexOf(issue.level)
           : -1;
       const level =

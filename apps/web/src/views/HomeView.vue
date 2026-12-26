@@ -39,10 +39,9 @@ const sample = analyzeHair(defaultAnswers, {
   photoQuality: "questionnaire_only",
 });
 const data = ref<HomeOverview>();
-// Only completed local analyses have a three-digit suffix. The legacy fixtures use 01/21/41/66.
 const latest = computed(() =>
   mock
-    ? store.reports.find((r) => /^FXM-\d{8}-\d{3}$/.test(r.id))
+    ? store.reports[0]
     : data.value?.latestReport,
 );
 const picks = computed(() =>
@@ -86,7 +85,7 @@ const tools = [
     to: "/advisor",
     note: mock ? "规则对话演示" : "咨询洗护问题",
   },
-  { name: "产品对比", icon: GitCompare, to: "", note: "暂未开放" },
+  { name: "产品对比", icon: GitCompare, to: "/products", note: "选择 2–3 款商品对比" },
   {
     name: "养护计划",
     icon: CalendarDays,
@@ -97,7 +96,7 @@ const tools = [
     name: "历史报告",
     icon: History,
     to: "/history",
-    note: mock ? "含预置演示记录" : "回顾历次检测",
+    note: mock ? "回顾本机问卷" : "回顾历次检测",
   },
 ];
 const step = ref(0);
@@ -282,7 +281,7 @@ onBeforeUnmount(() => cleanup?.());
                   .join("、")
               }}
             </p>
-            <b>¥ {{ pick.product.price }}</b
+            <b>{{ pick.product.price > 0 ? "¥ " + pick.product.price : "价格待确认" }}</b
             >　/　{{ pick.product.capacity }}
           </div>
           <div class="controls">
@@ -353,7 +352,7 @@ onBeforeUnmount(() => cleanup?.());
         <h3>你的洗护数据，由你掌握</h3>
         <p v-if="mock">
           当前为演示模式。问卷用于生成本地规则报告和商品建议，不进行真实 AI
-          识别。照片仅在本页内存中预览，刷新后清除。报告、收藏和打卡记录保存在此浏览器，含预置样例。可在个人中心「关于与设置」中重置演示数据。
+          识别。照片仅在本页内存中预览，刷新后清除。报告、收藏和打卡记录保存在此浏览器。自评和产品笔记需另行授权才能保存。可在个人中心「关于与设置」中重置演示数据。
         </p>
         <p v-else>
           问卷用于生成报告与商品建议。选择照片并同意分析后，照片会上传至服务端。可跳过照片，仅填写问卷。请在个人中心查看隐私与授权选项。

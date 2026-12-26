@@ -214,7 +214,7 @@ async function copy() {
             </button>
           </div>
           <small
-            >{{ local ? "问卷规则分级" : "云端规则换算，缺项可能采用默认值" }} ·
+            >{{ local ? "问卷规则分级" : "云端规则换算，缺项不参与对比" }} ·
             变化仅代表两次分级差异。</small
           >
           <div

@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-const base = "http://127.0.0.1:48376/#/detect/";
+const base = (process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/detect/";
 const browser = await chromium.launch({
   channel: "msedge",
   args: ["--use-fake-device-for-media-stream"],
@@ -25,7 +25,7 @@ const shot = async (name, width, height) => {
   console.log(name, size);
   assert(size[0] <= width);
   await p.screenshot({
-    path: "detection-qa/" + name + ".jpg",
+    path: "artifacts/extra/detection-qa/" + name + ".jpg",
     quality: 90,
     fullPage: true,
   });

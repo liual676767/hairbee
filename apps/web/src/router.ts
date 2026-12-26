@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from "vue-router";
+import { setPhoto } from "@/store";
 import { api } from "@/services";
 import { clearSession, isAuthenticated } from "@/services/session";
 
@@ -122,7 +123,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   // mock 模式是离线演示，不需要登录；只有接真实服务时才启用守卫，避免破坏既有 e2e 流程。
-  if (api.mode !== "remote") return true;
+  if (api.mode !== "remote") return to.name === "login" ? {path:"/profile", replace:true} : true;
   const name = typeof to.name === "string" ? to.name : "";
   if (AUTH_REQUIRED.has(name) && !isAuthenticated()) {
     return { path: "/login", query: { redirect: to.fullPath } };
@@ -137,7 +138,9 @@ router.beforeEach((to) => {
 // 首页标签页标题沿用 index.html 的 <title>（与 meta description 同源），避免路由里再写一份口号导致两处不一致。
 const HOME_TITLE = document.title || "发小蜜 · 懂你的发质，选对每一次洗护";
 
-router.afterEach((to) => {
+router.afterEach((to, from, failure) => {
+  if (failure) return;
+  if (from.path.startsWith("/detect/") && !to.path.startsWith("/detect/")) setPhoto(null);
   const title = (to.meta.title as string | undefined) ?? "发小蜜";
   document.title = to.path === "/home" ? HOME_TITLE : `${title} · 发小蜜`;
 });

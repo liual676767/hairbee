@@ -13,14 +13,14 @@ try {
     errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(5000);
-  await p.goto((process.env.QA_BASE || "http://127.0.0.1:5257") + "/#/home");
+  await p.goto((process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/home");
   for (let i = 0; i < 5; i++) {
     await p.locator(".atelier").waitFor();
     await p.waitForTimeout(850);
     await p.evaluate(() => window.scrollTo(0, 620));
     await p.waitForTimeout(100);
     await p.locator('.bee-nav [data-item="推荐"]').click();
-    await p.locator(".products-rows").waitFor();
+    await p.locator(".shelf article:first-of-type").waitFor();
     await p.waitForTimeout(850);
     assert.equal(await p.locator("canvas").count(), 0);
     await client.send("HeapProfiler.collectGarbage");
@@ -50,7 +50,7 @@ try {
       rows.at(-1).document <= rows[1].document,
   );
   fs.writeFileSync(
-    "design-v2/motion/cycles.json",
+    "artifacts/extra/design-v2/motion/cycles.json",
     JSON.stringify(rows, null, 2),
   );
 } finally {

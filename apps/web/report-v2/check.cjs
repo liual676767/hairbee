@@ -11,7 +11,7 @@ const { chromium } = require("playwright-core"),
       errs = [];
     p.setDefaultTimeout(7000);
     p.on("pageerror", (e) => errs.push(e.message));
-    const base = "http://127.0.0.1:5286/#/",
+    const base = (process.env.QA_BASE || "http://127.0.0.1:49362") + "/#/",
       wait = (t) => p.waitForTimeout(t),
       go = async (s) => {
         await p.goto(base + s);
@@ -21,7 +21,7 @@ const { chromium } = require("playwright-core"),
     const shot = async (name) => {
       await wait(450);
       await p.screenshot({
-        path: "report-v2/" + name + ".png",
+        path: "artifacts/extra/report-v2/" + name + ".png",
         fullPage: true,
       });
     };
@@ -55,7 +55,7 @@ const { chromium } = require("playwright-core"),
     const download = async (t, f) => {
       const pending = p.waitForEvent("download");
       await click(t);
-      await (await pending).saveAs("report-v2/" + f);
+      await (await pending).saveAs("artifacts/extra/report-v2/" + f);
     };
     await download("下载 PNG", "private.png");
     await p.locator(".poster input").uncheck();
@@ -73,13 +73,14 @@ const { chromium } = require("playwright-core"),
     await go("history");
     await p.getByText("还没有历史报告").waitFor();
     await shot("empty");
-    for (const idx of [0, 2]) {
+    for (const idx of [0, 1]) {
       await go("detect/quiz");
       for (let j = 0; j < 8; j++) {
-        await p.locator(".opt").nth(idx).click();
+        await p.locator(".topic").filter({hasText:"0"+(j+1)}).waitFor();
+        await p.locator(".options button").nth(idx).click();
         await wait(800);
       }
-      await p.locator(".quiz-foot__next").click();
+      await click("确认并开始分析");
       await p.waitForSelector(".signal", { timeout: 15000 });
       await go("history");
       if (idx === 0) await p.getByText("再完成一次，即可对比").waitFor();

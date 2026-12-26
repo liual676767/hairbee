@@ -15,9 +15,7 @@ defineProps<{ report: AnalysisReport; sample: boolean }>();
       <p class="rise" style="--delay: 80ms">
         {{
           known(report)
-            ? report.profile.name +
-              " · 兼顾" +
-              report.secondaryProfile.shortName
+            ? report.profile.name + (report.source === "mock" ? " · 兼顾" + report.secondaryProfile.shortName : "")
             : "发质类型暂无法判断"
         }}
       </p>

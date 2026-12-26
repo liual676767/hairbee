@@ -77,7 +77,7 @@ const link = computed(() => {
           </div>
           <p>价格来源　{{ source }}，未提供采价日期</p>
           <ShelfActions :item="detail" />
-          <h2>个人匹配　{{ score(detail) }}</h2>
+          <h2>{{ demo ? "问卷匹配（无报告时使用示例）" : "匿名推荐分" }}　{{ score(detail) }}</h2>
           <p>{{ labels(p) }}　·　香味 {{ scent(p) }}</p>
           <p v-for="r in detail.reasons" :key="r">{{ r }}</p>
           <p v-if="!detail.reasons.length">暂无个人匹配理由</p>
@@ -159,7 +159,7 @@ const link = computed(() => {
 }
 .visual {
   position: sticky;
-  top: 84px;
+  top: calc(84px + var(--bee-sticky-offset, 0px));
 }
 .story {
   display: grid;

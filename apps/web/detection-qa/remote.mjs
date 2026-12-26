@@ -30,7 +30,7 @@ try {
       json: { error: { code: "UNAVAILABLE", message: "测试服务暂不可用" } },
     });
   });
-  await p.goto("http://127.0.0.1:48377/#/detect/quiz");
+  await p.goto("http://127.0.0.1:49363/#/detect/quiz");
   await see("远端服务");
   for (let i = 1; i <= 8; i++) {
     await p
@@ -46,7 +46,7 @@ try {
   await click("重试");
   await see("测试服务暂不可用");
   assert.equal(attempts, 3);
-  await p.screenshot({ path: "detection-qa/error.jpg", fullPage: true });
+  await p.screenshot({ path: "artifacts/extra/detection-qa/error.jpg", fullPage: true });
   await click("返回问卷");
   await see("确认并开始分析");
   console.log(

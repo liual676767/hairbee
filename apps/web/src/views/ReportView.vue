@@ -48,7 +48,8 @@ const report = ref<AnalysisReport>(),
   sample = ref(false),
   share = ref(false),
   saved = ref(false);
-const savedKey = "fxm:savedReports";
+import { getStoredUser } from "@/services/session";
+const savedKey = local ? "fxm:savedReports" : "fxm:savedReports:" + (getStoredUser()?.id || "guest");
 function ids(): string[] {
   const stored = JSON.parse(localStorage.getItem(savedKey) || "[]");
   return Array.isArray(stored) ? stored : [];
@@ -72,7 +73,7 @@ async function load() {
     try {
       saved.value = ids().includes(result.report.id);
     } catch {}
-    if (route.query.fresh === "1") toast("洗护报告已生成", "success");
+
   } catch (e) {
     error.value =
       (e as { status?: number })?.status === 404
@@ -125,6 +126,7 @@ const today = computed(() => report.value && lead(report.value));
       </div>
     </header>
     <template v-if="report">
+      <p role="status" class="cap" v-if="!sample && route.query.fresh === '1'">已生成本次洗护报告</p>
       <ReportCoverCard :report="report" :sample="sample" />
       <ReportSignals :report="report" />
       <section v-reveal>
