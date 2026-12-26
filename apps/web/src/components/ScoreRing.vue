@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useCount } from "@/composables/motion";
+import { computed } from "vue";
 
 const props = withDefaults(
   defineProps<{
@@ -19,8 +20,10 @@ const props = withDefaults(
 );
 
 const uid = `ring-${Math.random().toString(36).slice(2, 8)}`;
-const display = ref(0);
-let raf = 0;
+const display = useCount(
+  () => Math.round(Math.max(0, Math.min(props.max > 0 ? props.max : 100, props.score))),
+  () => props.duration,
+);
 
 const radius = computed(() => (props.size - props.stroke) / 2);
 const circumference = computed(() => 2 * Math.PI * radius.value);
@@ -39,28 +42,10 @@ const gradient = computed(() => {
     case "sage":
       return ["#9CC3A5", "#4E7E62"];
     default:
-      return ["#F29A6A", "#D9556A"];
+      return ["#C99443", "#86591F"];
   }
 });
 
-const animate = () => {
-  cancelAnimationFrame(raf);
-  if (typeof window === "undefined") return;
-  const max = props.max > 0 ? props.max : 100;
-  const start = performance.now();
-  const target = Math.max(0, Math.min(max, props.score));
-  const tick = (now: number) => {
-    const progress = Math.min(1, (now - start) / props.duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    display.value = Math.round(target * eased);
-    if (progress < 1) raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
-};
-
-onMounted(animate);
-watch(() => props.score, animate);
-onBeforeUnmount(() => cancelAnimationFrame(raf));
 </script>
 
 <template>

@@ -1,0 +1,171 @@
+:root {
+  --bee-normal: 280ms;
+  --bee-page: 420ms;
+  --bee-header: calc(82px + env(safe-area-inset-top));
+  --bee-dock: calc(64px + env(safe-area-inset-bottom));
+  --hb-bg: var(--bee-paper);
+  --hb-text: var(--bee-ink);
+  --hb-text-3: var(--bee-muted);
+  --hb-primary: var(--bee-bronze);
+  --hb-primary-dark: #634017;
+  --hb-primary-soft: var(--bee-sand);
+  --hb-secondary: var(--bee-gold);
+  --hb-accent: var(--bee-light);
+  --hb-neutral-soft: #f2eee8;
+  --hb-motion-fast: var(--bee-fast);
+  --hb-motion-base: var(--bee-normal);
+  --hb-motion-slow: 320ms;
+  --hb-motion-ease: var(--bee-ease);
+  --hb-font-serif: var(--bee-display);
+  scroll-padding-top: var(--bee-header);
+  scroll-padding-bottom: calc(var(--bee-keyboard, 0px) + 16px);
+}
+.app-frame.app-frame {
+  display: block;
+  max-width: none;
+  box-shadow: none;
+  background: var(--bee-paper);
+}
+.app-frame > .page {
+  max-width: 760px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.app-frame > .page--tab {
+  max-width: 1200px;
+}
+.app-frame > .page img {
+  max-width: 100%;
+}
+.app-frame .topbar__title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-frame .topbar .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.app-frame .composer {
+  bottom: var(--bee-keyboard, 0px);
+}
+.bee-columns {
+  display: grid;
+  gap: clamp(20px, 3vw, 48px);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 961px) {
+  .app-frame:not(:has(> .bee-home)) {
+    padding-top: var(--bee-header);
+  }
+  .app-frame .topbar {
+    top: var(--bee-header);
+  }
+  .bee-columns {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  :root {
+    --tabbar-space: 44px;
+  }
+}
+@media (max-width: 960px) {
+  :root {
+    scroll-padding-bottom: calc(
+      max(var(--bee-dock), var(--bee-keyboard, 0px)) + 12px
+    );
+  }
+  .app-frame:not(.bee-tabs) > .bee-nav,
+  html[data-keyboard] .app-frame > .bee-nav {
+    display: none;
+  }
+  .bee-tabs > .page:not(.page--tab) {
+    padding-bottom: calc(var(--bee-dock) + 28px);
+  }
+  .app-frame > .page {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .app-frame :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --bee-header: 56px;
+    --bee-dock: calc(54px + env(safe-area-inset-bottom));
+  }
+
+  .app-frame .topbar {
+    position: static;
+  }
+}
+.bee-page-enter-active {
+  transition: opacity calc(var(--bee-page) - var(--bee-fast)) var(--bee-ease);
+}
+.bee-page-leave-active {
+  transition: opacity var(--bee-fast) ease-in;
+  pointer-events: none;
+}
+.bee-page-enter-from,
+.bee-page-leave-to {
+  opacity: 0;
+}
+.bee-reveal {
+  transition:
+    opacity var(--bee-slow) var(--bee-ease),
+    translate var(--bee-slow) var(--bee-ease);
+}
+html[data-motion="full"] .bee-wait:not(:focus-within) {
+  opacity: 0;
+  translate: 0 12px;
+}
+.bee-fade-enter-active,
+.bee-fade-leave-active {
+  transition: opacity var(--bee-normal) var(--bee-ease);
+}
+.bee-fade-enter-from,
+.bee-fade-leave-to {
+  opacity: 0;
+}
+html[data-paused] * {
+  animation-play-state: paused !important;
+}
+html[data-paused] *::before,
+html[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+html[data-motion="lite"] *,
+html[data-motion="lite"] *::before,
+html[data-motion="lite"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html:has(.sheet-mask) {
+  overflow: hidden;
+}
+.bee-form {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.bee-form button:focus-visible,
+.bee-nav :focus-visible,
+.sheet :focus-visible {
+  outline: 2px solid var(--bee-bronze);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .bee-tabs:has(> main:not(.bee-home)) {
+    padding-bottom: var(--bee-dock);
+  }
+  .bee-tabs > .bee-home footer {
+    padding-bottom: calc(var(--bee-dock) + 44px);
+  }
+}
+.app-frame .btn--sm {
+  min-height: 44px;
+}
+html[data-motion="lite"] .sheet-mask {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

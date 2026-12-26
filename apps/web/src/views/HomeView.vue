@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from "vue";
 import {
-  ScanLine,
   ArrowRight,
   ArrowUpRight,
   ArrowDown,
   Bell,
-  BookOpen,
   CalendarDays,
   FileText,
   FlaskConical,
@@ -25,6 +23,7 @@ import BeeAction from "@/components/atelier/BeeAction.vue";
 import BeeMark from "@/components/atelier/BeeMark.vue";
 import SilkScene from "@/components/atelier/SilkScene.vue";
 import SectionTitle from "@/components/atelier/SectionTitle.vue";
+import { constrained } from "@/composables/motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { api } from "@/services";
@@ -114,7 +113,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 function scrollToSection(id: string) {
   document
     .getElementById(id)
-    ?.scrollIntoView({ behavior: reduce.matches ? "instant" : "smooth" });
+    ?.scrollIntoView({ behavior: reduce.matches || constrained ? "instant" : "smooth" });
 }
 let cleanup: (() => void) | undefined;
 onMounted(() => {
@@ -123,11 +122,9 @@ onMounted(() => {
       .getHomeOverview()
       .then((v) => (data.value = v))
       .catch(() => toast("首页推荐暂不可用", "warn"));
-  if (!root.value) return;
+  if (!root.value || constrained || reduce.matches) return;
   gsap.registerPlugin(ScrollTrigger);
-  const media = gsap.matchMedia();
-  media.add(
-    "(prefers-reduced-motion: no-preference)",
+  const scene = gsap.context(
     () => {
       gsap.from(".intro > *", {
         opacity: 0,
@@ -152,20 +149,36 @@ onMounted(() => {
     },
     root.value,
   );
-  cleanup = () => media.revert();
+  const visibility = () => {
+    for (const tween of gsap.getTweensOf(root.value!.querySelectorAll(".intro > *, .reveal"))) {
+      if (document.hidden && tween.isActive()) paused.add(tween.pause());
+      else if (!document.hidden && paused.delete(tween)) tween.resume();
+    }
+  };
+  const paused = new Set<gsap.core.Tween>();
+  document.addEventListener("visibilitychange", visibility);
+  const dispose = () => {
+    reduce.removeEventListener("change", dispose);
+    document.removeEventListener("visibilitychange", visibility);
+    paused.clear();
+    scene.revert();
+  };
+  reduce.addEventListener("change", dispose);
+  cleanup = dispose;
 });
 onBeforeUnmount(() => cleanup?.());
 </script>
 <template>
-  <main class="atelier" ref="root">
+  <main class="atelier bee-home" ref="root">
     <header class="mast">
       <button class="word" @click="scrollToSection('top')">
         <BeeMark />HairBee<span>发小蜜</span>
       </button>
       <nav aria-label="主导航">
-        <button class="current" @click="scrollToSection('top')">首页</button>
+        <button aria-current="page" class="current" @click="scrollToSection('top')">首页</button>
         <button @click="scrollToSection('method')">AI 发质检测</button>
         <RouterLink to="/products">洗护推荐</RouterLink>
+        <RouterLink to="/checkin">养护打卡</RouterLink>
         <button @click="scrollToSection('tools')">洗护工具</button>
         <RouterLink :to="latest ? '/report' : '/history'">我的报告</RouterLink>
       </nav>
@@ -351,14 +364,6 @@ onBeforeUnmount(() => cleanup?.());
         /></RouterLink>
       </div>
     </footer>
-    <nav class="dock" aria-label="快捷导航">
-      <button @click="scrollToSection('top')"><BeeMark />首页</button
-      ><RouterLink to="/products"><BookOpen />推荐</RouterLink>
-      <RouterLink to="/detect/photo"><ScanLine />检测</RouterLink
-      ><RouterLink :to="latest ? '/report' : '/history'"
-        ><FileText />报告</RouterLink
-      ><RouterLink to="/profile"><UserRound />我的</RouterLink>
-    </nav>
     <dialog
       ref="modal"
       aria-labelledby="dialog-title"
