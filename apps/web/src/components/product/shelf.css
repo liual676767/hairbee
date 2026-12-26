@@ -1,0 +1,83 @@
+.shelf,
+.folio {
+  background: var(--bee-paper);
+  color: var(--bee-ink);
+  min-height: 100dvh;
+  padding: 0 clamp(18px, 4vw, 60px) calc(110px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+nav {
+  position: sticky;
+  top: 0;
+  background: var(--bee-paper);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--bee-rule);
+  min-height: 64px;
+}
+.mark {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 23px var(--bee-display);
+}
+.mark svg {
+  width: 34px;
+  color: var(--bee-bronze);
+}
+h1,
+h2,
+h3,
+em {
+  font: normal clamp(34px, 4vw, 54px) / 1.35 var(--bee-display);
+  margin: 6px 0;
+  color: var(--bee-ink);
+}
+h2,
+em {
+  font-size: clamp(21px, 2vw, 27px);
+}
+h3 {
+  font-size: 20px;
+}
+p {
+  color: var(--bee-muted);
+  line-height: 1.8;
+}
+small {
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  color: var(--bee-bronze);
+}
+button {
+  min-height: 40px;
+}
+a:hover,
+button:hover,
+.state button {
+  color: var(--bee-bronze);
+}
+.state {
+  text-align: center;
+  padding: 70px 0;
+  font-size: 16px;
+}
+.state button {
+  text-decoration: underline;
+}
+.lite,
+.lite :deep(*) {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf :deep(*),
+  .folio :deep(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
