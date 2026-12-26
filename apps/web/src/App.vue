@@ -5,7 +5,7 @@ import TabBar from "@/components/TabBar.vue";
 import ToastHost from "@/components/ToastHost.vue";
 
 const route = useRoute();
-const showTab = computed(() => Boolean(route.meta.tab));
+const showTab = computed(() => Boolean(route.meta.tab) && route.name !== "home");
 </script>
 
 <template>

@@ -36,13 +36,12 @@ const run = async () => {
   /* ---------- 1. 首页 → 拍照 → 问卷 → 分析 → 报告 ---------- */
   await page.goto(`${BASE}/#/home`, { waitUntil: "domcontentloaded" });
   await wait(1200);
-  // 首页主标题已按任务书统一为「懂你的发质，选对每一次洗护。」
-  await see("懂你的发质");
-  await see("选对每一次洗护");
-  await see("综合状态");
-  pass("首页加载", "主标题（任务书文案）、综合状态卡渲染");
-
-  await page.getByRole("button", { name: /立即检测发质/ }).click();
+  await see("读懂每一根发丝");
+  await see("让每一次洗护，都更适合你");
+  await see("演示模式");
+  if (await page.locator(".returning").count() || /综合状态|连续打卡|上次检测/.test(await page.locator("main").innerText())) throw new Error("初访出现预置个人记录");
+  pass("首页加载", "初访隐藏预置记录");
+  await page.getByRole("link", { name: "开始发质检测" }).click();
   await page.waitForURL("**/detect/photo", { timeout: 4000 });
   await wait(600);
   await see("让头皮，先说话");
@@ -51,8 +50,8 @@ const run = async () => {
   // 未选照片时：主 CTA 应为真禁用（比「点了不跳转」更严格），并给出禁用原因
   const nextCta = page.getByRole("button", { name: /下一步 · 回答 8 道小题/ });
   if (!(await nextCta.isDisabled())) throw new Error("未选照片时「下一步」应为 disabled");
-  const ctaReason = await page.locator(".frame-actions__note, .photo__hint").first().innerText().catch(() => "");
-  if (ctaReason && !/勾选|照片|授权/.test(ctaReason)) throw new Error(`禁用原因文案未说明缺什么：${ctaReason}`);
+  const ctaReason = await page.locator("#photo-next-reason").first().innerText().catch(() => "");
+  if (!/勾选|照片|授权/.test(ctaReason)) throw new Error(`禁用原因文案未说明缺什么：${ctaReason}`);
   pass("未选照片时 CTA 禁用并给出原因");
 
   // 真实文件上传路径
@@ -105,8 +104,13 @@ const run = async () => {
   await shot("report-fresh");
   pass("分析完成 → 自动跳转新报告（82 分）");
 
+  await page.getByRole("button",{name:"首页",exact:true}).click();
+  await page.locator(".returning").waitFor({timeout:4000});
+  await page.reload();
+  await page.locator(".returning").filter({hasText:"净澈控油"}).waitFor({timeout:4000});
+  pass("回访显示刚完成的本地问卷");
   /* ---------- 2. 个人中心：数据同步、打卡、绑定手机号 ---------- */
-  await page.getByRole("button", { name: "我的" }).click();
+  await page.getByRole("link", { name: "我的", exact:true }).click();
   await page.waitForURL("**/profile", { timeout: 4000 });
   await wait(900);
   await see("我的发小蜜");

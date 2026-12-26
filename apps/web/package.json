@@ -15,12 +15,15 @@
     "qa:detail": "node scripts/g-detail-check.mjs"
   },
   "dependencies": {
+    "gsap": "^3.13.0",
     "lucide-vue-next": "^0.468.0",
+    "three": "^0.180.0",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "playwright-core": "^1.49.1",
     "typescript": "^5.9.3",
