@@ -1,494 +1,426 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
-import { ArrowDownWideNarrow, Check, ChevronRight, Info, Search, X } from "lucide-vue-next";
-import BeeAvatar from "@/components/BeeAvatar.vue";
-import DemoBanner from "@/components/DemoBanner.vue";
-import ProductCard from "@/components/ProductCard.vue";
-import SheetModal from "@/components/SheetModal.vue";
+import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { SlidersHorizontal, Search } from "lucide-vue-next";
+import BeeMark from "@/components/atelier/BeeMark.vue";
+import ShelfPhoto from "@/components/product/ShelfPhoto.vue";
+import ShelfActions from "@/components/product/ShelfActions.vue";
+import ShelfCompare from "@/components/product/ShelfCompare.vue";
+import {
+  source,
+  f,
+  defaults,
+  budgets,
+  range,
+  passes,
+  needs,
+  names,
+  cost,
+  score,
+  money,
+  lite,
+  scent,
+} from "@/components/product/shelf";
 import { api } from "@/services";
-import { store } from "@/store";
-import { toast } from "@/composables/useToast";
-import type { AnalysisReport, ProductWithFit } from "@/types";
-
-const router = useRouter();
-const query = ref("");
-const category = ref("all");
-const sort = ref<"match" | "price-asc" | "price-desc">("match");
-const loading = ref(true);
-const items = ref<ProductWithFit[]>([]);
-const report = ref<AnalysisReport | null>(null);
-
-const categories = [
-  { id: "all", label: "全部" },
-  { id: "oil_control", label: "控油净澈" },
-  { id: "sensitive_care", label: "舒缓敏感" },
-  { id: "anti_dandruff", label: "净屑调理" },
-  { id: "repair_damaged", label: "修护强韧" },
-  { id: "volume_balance", label: "蓬松轻盈" },
-];
-
-const sortOptions: Array<{ id: "match" | "price-asc" | "price-desc"; label: string; hint: string }> = [
-  { id: "match", label: "匹配度优先", hint: "按你的发质报告与商品质量分排序" },
-  { id: "price-asc", label: "价格从低到高", hint: "同价位内仍按匹配度排列" },
-  { id: "price-desc", label: "价格从高到低", hint: "想看高单价产品时使用" },
-];
-const sortSheetOpen = ref(false);
-const sortLabel = computed(() => sortOptions.find((item) => item.id === sort.value)?.label ?? "匹配度优先");
-
-const categoryLabel = computed(() => categories.find((item) => item.id === category.value)?.label ?? "全部");
-
-let timer = 0;
-const load = async () => {
+import type { ProductWithFit } from "@/types";
+const items = ref<ProductWithFit[]>([]),
+  loading = ref(true),
+  error = ref(false),
+  expanded = ref(false);
+const report = ref("");
+const brands = computed(() => [
+  ...new Set(items.value.map((i) => i.product.brand)),
+]);
+const sizes = computed(() => [
+  ...new Set(items.value.map((i) => i.product.capacity)),
+]);
+const scents = computed(() => [
+  ...new Set([
+    "无香",
+    "淡香",
+    "花香",
+    "木质香",
+    ...items.value.map((i) => scent(i.product)),
+  ]),
+]);
+const invalid = computed(() => range()[0] < 0 || range()[0] > range()[1]);
+const results = computed(() => items.value.filter((i) => passes(i.product)));
+let token = 0,
+  timer = 0;
+async function load() {
+  const n = ++token;
   loading.value = true;
+  error.value = false;
   try {
-    const result = await api.listProducts({ q: query.value, category: category.value, sort: sort.value });
-    items.value = result.items;
-  } catch (err) {
-    // remote 模式下商品接口需要登录态；失败时保留空列表并提示，不用假数据填充
-    if (api.mode === "remote") toast(err instanceof Error ? err.message : "商品加载失败", "warn");
+    const result = await api.listProducts({
+      q: f.q,
+      category: "all",
+      sort: f.sort,
+    });
+    if (n === token) items.value = result.items;
+  } catch {
+    if (n === token) error.value = true;
   } finally {
-    loading.value = false;
+    if (n === token) loading.value = false;
   }
-};
-
-watch(query, () => {
-  window.clearTimeout(timer);
-  timer = window.setTimeout(load, 160);
+}
+watch(
+  () => [f.q, f.sort],
+  () => {
+    token++;
+    loading.value = true;
+    clearTimeout(timer);
+    timer = window.setTimeout(load, 160);
+  },
+);
+onMounted(() => {
+  load();
+  api
+    .getReport()
+    .then((r) => (report.value = r.report.title))
+    .catch(() => {});
 });
-watch([category, sort], load);
-
-onMounted(async () => {
-  // 报告只用于「按你的发质排序」的说明文案；没有报告（或未登录）时不影响商品列表
-  const [reportRes] = await Promise.all([
-    api.getReport().catch(() => ({ report: null })),
-    load(),
-  ]);
-  report.value = reportRes.report;
+onBeforeUnmount(() => {
+  token++;
+  clearTimeout(timer);
 });
-
-const pickSort = (id: "match" | "price-asc" | "price-desc") => {
-  sort.value = id;
-  sortSheetOpen.value = false;
-};
-
-const openProduct = (id: string) => router.push(`/product/${id}`);
-const toggleFavorite = async (id: string) => {
-  const result = await api.toggleFavorite(id);
-  store.favorites = result.favorites;
-  items.value = items.value.map((item) =>
-    item.product.id === id ? { ...item, favorite: result.favorite } : item,
-  );
-  toast(result.favorite ? "已收藏，可在个人中心查看" : "已取消收藏", "success");
-};
-const clearFilters = () => {
-  query.value = "";
-  category.value = "all";
-  sort.value = "match";
-};
+function reset() {
+  Object.assign(f, defaults());
+}
 </script>
-
 <template>
-  <div class="page page--tab products">
-    <div class="page-pad products-demo-banner">
-      <DemoBanner />
-    </div>
-    <header class="products-head page-pad">
-      <div class="products-head__row">
-        <div class="products-head__title">
-          <span class="eyebrow">Curated Shelf · 小蜜精选</span>
-          <h1 class="display">只留适合你的。</h1>
-        </div>
-        <BeeAvatar :size="50" ring />
-      </div>
-      <p class="products-head__sub">
-        按你的发质报告排序，而不是按广告出价。每一款都写清楚匹配理由与使用提醒，不合适就不推。
-      </p>
-      <p class="products-demo">
-        <Info :size="13" :stroke-width="2.1" />
-        演示数据集：品牌、价格与功效均为虚构，无购买链接
-      </p>
-
-      <label class="field products-search">
-        <Search :size="17" :stroke-width="1.9" class="products-search__icon" />
-        <input v-model="query" type="search" placeholder="搜索成分、功效或品牌，如「泛醇」" aria-label="搜索商品" />
-        <button v-if="query" type="button" class="products-search__clear" aria-label="清空搜索" @click.prevent="query = ''">
-          <X :size="14" :stroke-width="2.2" />
-        </button>
-      </label>
-    </header>
-
-    <div class="products-cats scroll-x">
-      <button
-        v-for="item in categories"
-        :key="item.id"
-        type="button"
-        class="chip"
-        :class="{ 'is-active': category === item.id }"
-        @click="category = item.id"
+  <main class="shelf" :class="{ lite }">
+    <nav>
+      <RouterLink to="/home" class="mark"><BeeMark /> HairBee</RouterLink
+      ><ShelfCompare />
+    </nav>
+    <header>
+      <small>THE HAIRCARE EDIT</small>
+      <h1>洗护精选</h1>
+      <p>{{ source }}</p>
+      <RouterLink v-if="report" to="/report"
+        >查看匹配依据 · {{ report }} →</RouterLink
       >
-        {{ item.label }}
-      </button>
-    </div>
-
-    <div class="products-meta page-pad">
-      <button v-if="report" type="button" class="products-basis" @click="router.push('/report')">
-        <BeeAvatar :size="22" />
-        <span>依据报告：{{ report.title }}</span>
-        <ChevronRight :size="13" :stroke-width="2" />
-      </button>
-      <span v-else class="products-basis">按商品库质量分展示</span>
-      <button type="button" class="products-sort" :class="{ 'is-alt': sort !== 'match' }" @click="sortSheetOpen = true">
-        <ArrowDownWideNarrow :size="14" :stroke-width="2" />
-        {{ sortLabel }}
-      </button>
-    </div>
-
-    <section class="products-list page-pad" aria-live="polite">
-      <div class="products-count">
-        <span>共 <b class="num">{{ items.length }}</b> 款</span>
-        <span class="products-count__sort">{{ sortLabel }}</span>
-        <span v-if="query" class="products-count__q">「{{ query }}」</span>
+    </header>
+    <section class="controls" aria-label="商品筛选">
+      <div class="bar">
+        <label class="search"
+          ><Search :size="17" /><input
+            v-model.trim="f.q"
+            type="search"
+            aria-label="搜索商品"
+            placeholder="搜索品牌、成分或功效"
+        /></label>
+        <button :aria-expanded="expanded" @click="expanded = !expanded">
+          <SlidersHorizontal :size="16" />
+          {{ expanded ? "收起筛选" : "智能筛选" }}
+        </button>
+        <select v-model="f.sort" aria-label="排序">
+          <option value="match">匹配度优先</option>
+          <option value="price-asc">价格从低到高</option>
+          <option value="price-desc">价格从高到低</option>
+        </select>
       </div>
-
-      <TransitionGroup name="list" tag="div" class="products-rows">
-        <ProductCard
-          v-for="(item, index) in items"
-          :key="item.product.id"
-          :item="item"
-          :rank="sort === 'match' ? index + 1 : null"
-          @open="openProduct"
-          @toggle-favorite="toggleFavorite"
-        />
-      </TransitionGroup>
-
-      <div v-if="!loading && items.length === 0" class="empty">
-        <BeeAvatar :size="72" ring />
-        <h3 class="display">这一格暂时空着</h3>
-        <p>没有找到同时满足「{{ categoryLabel }}」与「{{ query || "当前关键词" }}」的产品。换个说法，或者看看全部精选。</p>
-        <button type="button" class="btn btn--primary btn--sm" @click="clearFilters">清空筛选</button>
-      </div>
-
-      <div class="products-note">
-        <p>推荐按「发质匹配度」排序，匹配分只由你的发质报告决定。演示数据集没有购买链接，点击卡片可查看完整说明。</p>
-      </div>
-    </section>
-
-    <!-- 排序弹层：可直接选择，不再单按钮循环 -->
-    <SheetModal v-model="sortSheetOpen" title="排序方式" sub="排序只影响展示顺序，不改变匹配分本身">
-      <div class="sortlist">
-        <button
-          v-for="option in sortOptions"
-          :key="option.id"
-          type="button"
-          class="sortlist__row"
-          :class="{ 'is-active': sort === option.id }"
-          @click="pickSort(option.id)"
+      <div class="budgets">
+        <b>预算</b
+        ><button
+          v-for="(b, i) in budgets"
+          :key="i"
+          :aria-pressed="i === f.budget"
+          @click="f.budget = i"
         >
-          <span class="sortlist__main">
-            <b>{{ option.label }}</b>
-            <em>{{ option.hint }}</em>
-          </span>
-          <Check v-if="sort === option.id" :size="17" :stroke-width="2.6" />
+          {{ b }}
         </button>
       </div>
-      <p class="sortlist__note">演示数据集没有销量字段，因此不提供「按销量排序」。</p>
-    </SheetModal>
-  </div>
+      <div v-if="f.budget === 6" class="custom">
+        <input
+          type="number"
+          min="0"
+          v-model="f.min"
+          aria-label="最低价"
+          placeholder="最低价"
+        />
+        至
+        <input
+          type="number"
+          min="0"
+          v-model="f.max"
+          aria-label="最高价"
+          placeholder="最高价"
+        />
+        元
+      </div>
+      <Transition name="reveal"
+        ><div class="filters" v-if="expanded">
+          <div class="checks">
+            <b>发质需求</b
+            ><label v-for="(v, k) in needs" :key="k"
+              ><input type="checkbox" :value="k" v-model="f.needs" />
+              {{ v }}</label
+            >
+          </div>
+          <label
+            >品牌<select v-model="f.brand">
+              <option value="">全部品牌</option>
+              <option v-for="v in brands" :key="v">{{ v }}</option>
+            </select></label
+          >
+          <label
+            >容量<select v-model="f.size">
+              <option value="">全部容量</option>
+              <option v-for="v in sizes" :key="v">{{ v }}</option>
+            </select></label
+          >
+          <label
+            >香味偏好<select v-model="f.scent">
+              <option value="">不限香味</option>
+              <option v-for="v in scents" :key="v">{{ v }}</option>
+            </select></label
+          >
+          <label
+            >成分偏好<input v-model="f.prefer" placeholder="如 泛醇"
+          /></label>
+          <label
+            >避用成分<input v-model="f.avoid" placeholder="如 水杨酸"
+          /></label>
+          <p>
+            多选需求须同时符合。柔顺、染烫与香味按商品文字筛选，不从评论推断。成分用逗号分隔，避用词也检查注意事项。资料不全，请以包装为准。
+          </p>
+        </div></Transition
+      >
+    </section>
+    <div class="meta">
+      <span role="status"
+        >{{
+          loading
+            ? "正在挑选…"
+            : error
+              ? "加载中断"
+              : "共 " + results.length + " 款"
+        }}
+        {{
+          expanded
+            ? ""
+            : " · " +
+              [
+                ...f.needs.map((k) => needs[k]),
+                f.brand,
+                f.size,
+                f.scent,
+                f.prefer,
+                f.avoid ? "避开 " + f.avoid : "",
+              ]
+                .filter(Boolean)
+                .join(" / ")
+        }}</span
+      ><button @click="reset">重置筛选</button>
+    </div>
+    <div v-if="error" class="state">
+      商品暂时无法加载 <button @click="load">重试</button>
+    </div>
+    <div v-else-if="!loading && !results.length" class="state">
+      {{
+        invalid
+          ? "请输入非负且由低到高的预算"
+          : "没有符合条件的商品，试试放宽预算或减少条件。"
+      }}
+      <button @click="reset">查看全部</button>
+    </div>
+    <TransitionGroup
+      v-else
+      class="catalog"
+      tag="section"
+      name="reveal"
+      :aria-busy="loading"
+    >
+      <article v-for="item in loading ? [] : results" :key="item.product.id">
+        <RouterLink :to="'/product/' + item.product.id">
+          <ShelfPhoto :p="item.product" />
+          <div class="line">
+            <small>{{ item.product.brand }}</small
+            ><strong>匹配 {{ score(item) }}</strong>
+          </div>
+          <h2>{{ item.product.name }}</h2>
+          <div class="line">
+            <em>{{ money(item.product) }}</em
+            >{{ item.product.capacity }} · {{ cost(item.product) }} / 100 ml
+          </div>
+        </RouterLink>
+        <p>{{ item.reasons[0] || "暂未提供匹配理由" }}</p>
+        <p>核心成分　{{ names(item.product) }}</p>
+        <p class="note">留意　{{ item.product.caution || "待确认" }}</p>
+        <ShelfActions :item="item" />
+      </article>
+    </TransitionGroup>
+  </main>
 </template>
-
+<style scoped src="../components/product/shelf.css"></style>
 <style scoped>
-.products {
-  padding-bottom: calc(var(--tabbar-space) + 8px);
+header {
+  padding: 34px 0 26px;
 }
-
-.products-head {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 22px);
+header a {
+  display: inline-block;
+  margin-top: 9px;
+  color: var(--bee-bronze);
 }
-
-.products-head__row {
+.controls {
+  border-block: 1px solid var(--bee-rule);
+  padding: 12px 0;
+}
+.bar,
+.budgets,
+.checks,
+.bar button,
+.search,
+.custom {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
-
-.products-head__title {
+.bar button,
+.search {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.search {
+  flex: 1;
+  min-width: 190px;
+}
+.search input {
+  width: 100%;
   min-width: 0;
 }
-
-.products-head__title h1 {
-  margin-top: 9px;
-  font-size: clamp(28px, 7.8vw, 33px);
-  line-height: 1.24;
-  white-space: nowrap;
+input,
+select {
+  background: none;
+  border: 0;
+  min-height: 40px;
+  accent-color: var(--bee-bronze);
 }
-
-.products-head__sub {
-  margin-top: 10px;
-  max-width: 312px;
-  font-size: 12.3px;
-  line-height: 1.72;
-  color: var(--ink-3);
-  text-wrap: pretty;
+button,
+select,
+.checks label {
+  cursor: pointer;
 }
-
-.products-demo {
-  display: inline-flex;
+.budgets {
+  margin-top: 8px;
+  gap: 0 17px;
+}
+.budgets button {
+  color: var(--bee-muted);
+  border-bottom: 2px solid transparent;
+}
+.budgets [aria-pressed="true"] {
+  color: var(--bee-bronze);
+  border-color: var(--bee-gold);
+  font-weight: 600;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+  background: var(--bee-sand);
+  padding: 16px;
+}
+.filters > label input,
+.filters select,
+.custom input {
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--bee-rule);
+}
+.custom input {
+  width: 30%;
+}
+.checks,
+.filters p {
+  grid-column: 1/-1;
+}
+.checks label {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 10px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--honey-soft);
-  border: 1px solid rgba(197, 140, 48, 0.18);
-  color: var(--honey-deep);
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1.4;
+  gap: 6px;
 }
-
-.products-demo svg {
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 16px;
+}
+.meta button {
   flex-shrink: 0;
+  color: var(--bee-bronze);
 }
-
-.products-search {
-  margin-top: 16px;
-  height: 48px;
-  border-radius: 16px;
-  background: rgba(255, 253, 249, 0.92);
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 52px 4%;
 }
-
-.products-search__icon {
-  color: var(--muted);
-  flex-shrink: 0;
+article {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
-
-.products-search input {
-  appearance: none;
-  -webkit-appearance: none;
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  color: var(--bee-muted);
   font-size: 13px;
 }
-
-.products-search input::-webkit-search-cancel-button {
+strong {
+  color: #476450;
+  font-weight: 500;
+}
+.note {
+  font-size: 13px;
+  padding-bottom: 10px;
+}
+.reveal-enter-active,
+.reveal-leave-active,
+.reveal-move {
+  transition:
+    opacity 0.24s,
+    transform 0.32s var(--bee-ease);
+}
+.reveal-enter-from,
+.reveal-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.reveal-leave-active {
   display: none;
 }
-
-.products-search__clear {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--surface-3);
-  color: var(--ink-3);
-  flex-shrink: 0;
+@media (min-width: 560px) and (max-width: 1023px) {
+  :global(.app-frame:has(> .shelf)) {
+    max-width: 960px;
+  }
 }
-
-.products-cats {
-  margin-top: 14px;
-  padding: 2px 18px 4px;
-}
-
-.products-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.products-basis {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  max-width: 66%;
-  font-size: 10.8px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.products-basis span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.products-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  padding: 7px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.products-sort.is-alt {
-  color: var(--rose-deep);
-  border-color: rgba(223, 91, 108, 0.28);
-  background: var(--rose-tint);
-}
-
-.products-list {
-  margin-top: 14px;
-}
-
-.products-count {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 10px;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-}
-
-.products-count b {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 12.5px;
-}
-
-.products-count i {
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.products-count__q {
-  color: var(--ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.products-count__sort {
-  color: var(--ink-3);
-}
-
-.sortlist {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sortlist__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 13px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  text-align: left;
-  color: var(--ink);
-}
-
-.sortlist__row.is-active {
-  border-color: var(--rose);
-  background: var(--rose-soft);
-  color: var(--rose-deep);
-}
-
-.sortlist__main {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.sortlist__main b {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.sortlist__main em {
-  font-size: 11px;
-  font-style: normal;
-  color: var(--muted);
-}
-
-.sortlist__row.is-active .sortlist__main em {
-  color: var(--rose-deep);
-  opacity: 0.8;
-}
-
-.sortlist__note {
-  margin-top: 12px;
-  font-size: 11px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-
-.products-rows {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.list-enter-active,
-.list-leave-active {
-  transition: opacity 0.25s ease, transform 0.28s var(--ease);
-}
-
-.list-enter-from,
-.list-leave-to {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-.list-leave-active {
-  position: absolute;
-  width: 100%;
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 40px 24px 34px;
-  background: var(--surface);
-  border: 1px dashed var(--line-strong);
-  border-radius: 26px;
-}
-
-.empty h3 {
-  margin-top: 14px;
-  font-size: 20px;
-}
-
-.empty p {
-  margin: 8px 0 16px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-  max-width: 260px;
-}
-
-.products-note {
-  margin-top: 22px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(247, 238, 227, 0.66);
-}
-
-.products-note p {
-  font-size: 10.5px;
-  line-height: 1.7;
-  color: var(--muted);
+@media (max-width: 650px) {
+  .catalog {
+    grid-template-columns: 1fr;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--bee-rule);
+  }
+  .bar {
+    justify-content: space-between;
+  }
+  .budgets {
+    gap: 0 14px;
+    font-size: 13px;
+  }
+  header {
+    padding: 22px 0;
+  }
 }
 </style>
