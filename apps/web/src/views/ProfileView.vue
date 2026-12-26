@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PersonalPanel from "@/components/personal/PersonalPanel.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Settings, Smartphone, ShieldCheck } from "lucide-vue-next";
@@ -247,6 +248,7 @@ const goProducts = () => router.push("/products");
 
 <template>
   <div class="page page--tab profile">
+    <PersonalPanel mode="profile" />
     <div class="page-pad profile-demo-banner">
       <DemoBanner />
     </div>

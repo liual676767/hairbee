@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { personal } from "@/components/personal/data";
+import PersonalPanel from "@/components/personal/PersonalPanel.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import {
@@ -118,6 +120,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
 
 <template>
   <div class="page ingredients">
+    <PersonalPanel mode="ingredients" />
     <PageHeader title="成分速查" eyebrow="Ingredient Index" fallback="/home">
       <template #right>
         <span class="ing-head-count num">{{ counts.all }} 种</span>
@@ -227,6 +230,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
 
           <Transition name="expand">
             <div v-if="expandedId === item.id" class="ing__body">
+              <button class="ing__spotlink" @click="personal.data.favoriteIngredients = personal.data.favoriteIngredients.includes(item.name) ? personal.data.favoriteIngredients.filter(x=>x!==item.name) : [...personal.data.favoriteIngredients,item.name]">{{ personal.data.favoriteIngredients.includes(item.name) ? '取消收藏' : '收藏此成分' }}</button>
               <div class="ing__block">
                 <span>它是什么</span>
                 <p>{{ item.what }}</p>
@@ -239,7 +243,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
                 <Sparkles :size="13" :stroke-width="2" />
                 <p>{{ fitLine(item) }}</p>
               </div>
-              <div v-if="relatedProducts(item.relatedProductIds).length" class="ing__related">
+              <p v-if="api.mode === 'mock'">以下为演示商品关联，非真实配方信息。</p><div v-if="relatedProducts(item.relatedProductIds).length" class="ing__related">
                 <button
                   v-for="p in relatedProducts(item.relatedProductIds)"
                   :key="p.id"

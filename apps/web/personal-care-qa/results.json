@@ -1,0 +1,101 @@
+[
+  {
+    "name": "mobile",
+    "route": "advisor",
+    "title": "AI 洗护顾问 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "mobile",
+    "route": "checkin",
+    "title": "养护打卡 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "mobile",
+    "route": "profile",
+    "title": "个人中心 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "mobile",
+    "route": "ingredients",
+    "title": "成分速查 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "tablet",
+    "route": "advisor",
+    "title": "AI 洗护顾问 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "tablet",
+    "route": "checkin",
+    "title": "养护打卡 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "tablet",
+    "route": "profile",
+    "title": "个人中心 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "tablet",
+    "route": "ingredients",
+    "title": "成分速查 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "desktop",
+    "route": "advisor",
+    "title": "AI 洗护顾问 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "desktop",
+    "route": "checkin",
+    "title": "养护打卡 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "desktop",
+    "route": "profile",
+    "title": "个人中心 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "desktop",
+    "route": "ingredients",
+    "title": "成分速查 · 发小蜜",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "test": "consent-and-idempotent-update",
+    "days": 1,
+    "product": "测试产品更新"
+  },
+  {
+    "test": "reload",
+    "product": "测试产品更新"
+  },
+  {
+    "test": "advisor",
+    "reply": [
+      "你的头皮出油信号目前是「轻度」（56 分）。出油快不等于要洗得更狠，过度清洁反而会让头皮更紧绷。\n\n我会这样调：\n① 洗头频率先稳定在每 1–2 天一次，水温接近体温；\n② 洗发水只重点清洁头皮，发尾带过，护发素避开发根；\n③ 白天尽量少摸头发，枕套 3–4 天换一次。\n\n净澈平衡氨基酸洗发露 的 PCA 锌 比较贴合你现在的状态，先连续用 2 周观察。"
+    ]
+  }
+]

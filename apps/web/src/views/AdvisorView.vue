@@ -6,7 +6,7 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import { api } from "@/services";
-import { getActiveReport, persist, store } from "@/store";
+import { getActiveReport, store } from "@/store";
 import { toast } from "@/composables/useToast";
 import type { ChatMessage } from "@/types";
 import type { ProductDetailResult } from "@/services/types";
@@ -17,8 +17,18 @@ const loading = ref(true);
 const anchor = ref<HTMLElement | null>(null);
 const chatProducts = reactive<Record<string, ProductDetailResult>>({});
 const inputRef = ref<HTMLInputElement | null>(null);
+const phase = ref<'waiting'|'listening'|'thinking'|'replying'|'done'|'error'>('waiting');
+const label = computed(() => ({waiting:'等待',listening:'倾听',thinking:'思考',replying:'回复',done:'完成',error:'异常'})[phase.value]);
+const lastQuestion = ref('');
+const stopped = ref(false);
+const copy = async (text:string) => { try { await navigator.clipboard.writeText(text); toast('已复制', 'success'); } catch { toast('复制失败，请手动选择文字', 'warn'); } };
+const stop = () => { stopped.value=true; phase.value='done'; };
 
-const messages = computed(() => store.advisorMessages);
+
+const localMessages = ref<ChatMessage[]>([]);
+const sessions = ref<ChatMessage[][]>([]);
+const historyOpen = ref(false);
+const messages = computed(() => localMessages.value);
 const typing = computed(() => store.advisorTyping);
 const report = computed(() => getActiveReport());
 const quickPrompts = ["为什么给我推荐这款？", "头皮出油快怎么办？", "帮我安排这周的洗护"];
@@ -48,8 +58,8 @@ const ensureProducts = async (ids: string[] = []) => {
 };
 
 onMounted(async () => {
-  const res = await api.listMessages();
-  store.advisorMessages = res.messages;
+  const res = api.mode === "remote" ? await api.listMessages() : { messages: [] as ChatMessage[] };
+  localMessages.value = res.messages;
   loading.value = false;
   const ids = res.messages.flatMap((m) => m.productIds ?? []);
   await ensureProducts(ids);
@@ -71,31 +81,39 @@ const send = async (preset?: string) => {
     return;
   }
   draft.value = "";
-  store.advisorMessages.push(makeUserMessage(text));
+  lastQuestion.value=text; stopped.value=false; phase.value="thinking";
+  localMessages.value.push(makeUserMessage(text));
   store.advisorTyping = true;
-  persist();
   await scrollToBottom();
   try {
     const { reply } = await api.sendAdvisorMessage(text);
-    store.advisorMessages.push(reply);
+    if (stopped.value) return;
     await ensureProducts(reply.productIds ?? []);
+    const full=reply.text;
+    const shown={...reply,text:''};
+    localMessages.value.push(shown);
+    phase.value='replying';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) localMessages.value[localMessages.value.length-1]={...shown,text:full};
+    else for(let i=0;i<full.length;i+=4) {
+      if(stopped.value) break;
+      shown.text=full.slice(0,i+4);
+      localMessages.value[localMessages.value.length-1]={...shown};
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    phase.value='done';
   } catch (err) {
-    toast(err instanceof Error ? err.message : "小蜜暂时走神了，请再试一次", "warn");
+    phase.value="error"; toast(err instanceof Error ? err.message : "小蜜暂时走神了，请再试一次", "warn");
   } finally {
     store.advisorTyping = false;
-    persist();
-    await scrollToBottom();
+      await scrollToBottom();
     inputRef.value?.focus();
   }
 };
 
 const clearChat = async () => {
   if (typing.value) return;
-  store.advisorMessages = [];
-  persist();
-  const res = await api.listMessages();
-  store.advisorMessages = res.messages;
-  await ensureProducts(res.messages.flatMap((m) => m.productIds ?? []));
+  if (localMessages.value.length) sessions.value.unshift(localMessages.value.map(m=>({...m})));
+  localMessages.value = [];
   toast("已开启新对话", "success");
   await scrollToBottom(false);
 };
@@ -107,9 +125,12 @@ const goReport = () => router.push("/report");
 
 <template>
   <div class="page advisor">
+    <section class="bee-assistant" :class="`state-${phase}`" aria-live="polite"><svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="33" cy="27" rx="15" ry="21" fill="#faf9f6" stroke="#c99443"/><ellipse cx="67" cy="27" rx="15" ry="21" fill="#faf9f6" stroke="#c99443"/><ellipse cx="50" cy="51" rx="31" ry="25" fill="#c99443"/><path d="M32 33v36 M46 27v48 M60 28v46 M73 36v31" stroke="#352a24" stroke-width="7"/><circle cx="42" cy="48" r="2" fill="white"/><circle cx="58" cy="48" r="2" fill="white"/></svg><div><small>HAIR CONCIERGE</small><h1>你好，我是小蜜</h1><p>当前状态：{{ label }}</p></div></section>
+    <div class="advisor-tools"><button @click="historyOpen=!historyOpen">本次会话历史 ({{ sessions.length }})</button><button v-if="typing" @click="stop">停止展示</button><button v-if="lastQuestion && !typing" @click="send(lastQuestion)">重新生成 / 重试</button></div>
+    <div v-if="historyOpen" class="advisor-tools"><button v-for="(session,i) in sessions" :key="i" @click="localMessages=session.map(m=>({...m})); historyOpen=false">会话 {{ i+1 }} · {{ session.length }} 条</button><span v-if="!sessions.length">暂无历史会话</span></div>
     <PageHeader title="AI 洗护顾问" eyebrow="Xiaomi · Hair Concierge" fallback="/report">
       <template #right>
-        <span class="advisor-online advisor-online--rule"><i></i>规则回复</span>
+        <span class="advisor-online advisor-online--rule"><i></i>{{ api.mode === "mock" ? "规则回复（演示）" : "远端服务" }}</span>
         <button type="button" class="icon-btn" aria-label="开启新对话" @click="clearChat">
           <RotateCcw :size="16" :stroke-width="1.9" />
         </button>
@@ -121,9 +142,9 @@ const goReport = () => router.push("/report");
       <div class="advisor-disclosure__inner">
         <Sparkles :size="15" :stroke-width="2" />
         <div>
-          <b>当前为规则回复（演示），未接入大模型</b>
+          <b>{{ api.mode === "mock" ? "当前为规则回复（演示），未接入大模型" : "已连接远端服务" }}</b>
           <p>
-            小蜜现在按关键词规则与本地演示数据组织回答，不是大模型生成，也没有检索真实知识库。真实 AI 网关接入前，回答仅用于展示界面与交互。
+            {{ api.mode === "mock" ? "小蜜按关键词规则与本地演示数据组织回答，不是大模型生成。" : "回复来自远端接口，以服务端实际能力为准。" }} 接口返回完整回复后逐字展示，并非网络流式传输。停止仅中止展示，不能取消服务端请求。
           </p>
         </div>
       </div>
@@ -134,7 +155,7 @@ const goReport = () => router.push("/report");
       <div class="ctx__card">
         <BeeAvatar :size="30" ring />
         <div class="ctx__text">
-          <span>已读取你的最新报告</span>
+          <span>当前关联报告（可能包含演示数据）</span>
           <b>{{ report.title }} · 综合状态 {{ report.score }} 分</b>
         </div>
         <ChevronRight :size="16" :stroke-width="2" />
@@ -160,7 +181,7 @@ const goReport = () => router.push("/report");
 
           <div class="msg__col">
             <div class="msg__bubble">
-              <p class="msg__text">{{ message.text }}</p>
+              <p class="msg__text">{{ message.text }}</p><button v-if="message.role === 'assistant' && message.text" class="copy-reply" @click="copy(message.text)">复制内容</button>
 
               <!-- 商品卡 -->
               <div v-if="message.productIds?.length" class="msg__products">
@@ -176,7 +197,7 @@ const goReport = () => router.push("/report");
                       <ProductVisual :product="chatProducts[pid].product" variant="mini" />
                     </span>
                     <span class="chatp__main">
-                      <em>{{ chatProducts[pid].product.brand }}</em>
+                      <em>{{ api.mode === "mock" ? "演示商品 · " : "" }}{{ chatProducts[pid].product.brand }}</em>
                       <b>{{ chatProducts[pid].product.name }}</b>
                       <span class="chatp__meta">
                         <i class="num">¥{{ chatProducts[pid].product.price }}</i>
@@ -229,7 +250,7 @@ const goReport = () => router.push("/report");
         </div>
 
         <!-- 开场引导 -->
-        <div v-if="!loading && messages.length === 1 && !typing" class="starters">
+        <div v-if="!loading && messages.length === 0 && !typing" class="starters">
           <div class="starters__head">
             <span class="eyebrow">Try asking</span>
             <span>点一下，小蜜就展开说</span>
@@ -283,18 +304,20 @@ const goReport = () => router.push("/report");
           maxlength="300"
           enterkeyhint="send"
           placeholder="问小蜜：头皮出油快怎么办？"
-          aria-label="给小蜜发消息"
+          aria-label="给小蜜发消息" @focus="phase = 'listening'" @blur="phase === 'listening' && (phase = 'waiting')"
         />
         <button type="submit" class="composer__send" :disabled="!draft.trim() || typing" aria-label="发送">
           <ArrowUp :size="18" :stroke-width="2.4" />
         </button>
       </form>
-      <p class="composer__hint">当前为规则回复（演示），未接入大模型 · 内容不替代医生诊断</p>
+      <p class="composer__hint">{{ api.mode === "mock" ? "规则回复（演示）" : "远端服务" }} · 内容不替代医生诊断</p>
     </div>
   </div>
 </template>
 
 <style scoped>
+.bee-assistant{display:flex;align-items:center;gap:24px;margin:20px 18px;padding:24px;background:#f5ede1;color:#352a24}.bee-assistant svg{width:90px;flex:none;animation:bee-float 3s ease-in-out infinite}.bee-assistant small{letter-spacing:.14em;color:#86591f}.bee-assistant h1{font:normal 28px var(--bee-display);margin:8px 0}.bee-assistant p{font-size:13px}.state-thinking svg,.state-replying svg{animation-duration:1.4s}.state-error svg{animation:none}.advisor-tools{display:flex;gap:12px;margin:12px 18px}.advisor-tools button,.copy-reply{padding:8px;border-bottom:1px solid #c99443;color:#67471e}.copy-reply{font-size:11px}@keyframes bee-float{50%{transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.bee-assistant svg{animation:none}}
+
 .advisor-disclosure {
   margin-top: 2px;
 }

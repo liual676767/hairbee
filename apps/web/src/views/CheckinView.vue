@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PersonalPanel from "@/components/personal/PersonalPanel.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import {
@@ -89,6 +90,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
 
 <template>
   <div class="page checkin">
+    <PersonalPanel mode="care" />
     <PageHeader title="养护打卡" eyebrow="21-Day Scalp Ritual" fallback="/profile">
       <template #right>
         <button type="button" class="checkin-rules" @click="rulesOpen = true">规则</button>
