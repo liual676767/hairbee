@@ -1,176 +1,186 @@
 <script setup lang="ts">
-/**
- * 五项信号
- *
- * 从 ReportView.vue 抽出。信号分值为规则推导的相对值，
- * 因此区块标题下方与数值旁都要能看出「不是医学指标」。
- */
-import { computed } from "vue";
-import SectionHead from "@/components/SectionHead.vue";
-import type { IssueScore } from "@/types";
-
-const props = defineProps<{ issues: IssueScore[] }>();
-
-const topIssue = computed(() => [...props.issues].sort((a, b) => b.score - a.score)[0] ?? null);
-
-const issueTone = (score: number) => (score >= 58 ? "high" : score >= 35 ? "mid" : "low");
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import type { AnalysisReport } from "@/types";
+import { signals, local, still } from "./report";
+import SectionTitle from "../atelier/SectionTitle.vue";
+const props = defineProps<{ report: AnalysisReport }>();
+const chart = ref<HTMLElement>();
+let observer: IntersectionObserver | undefined;
+onMounted(() => {
+  if (!chart.value || still || !("IntersectionObserver" in window)) return;
+  observer = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      chart.value?.classList.add("visible");
+      observer?.disconnect();
+    }
+  });
+  observer.observe(chart.value.querySelector(".signal")!);
+});
+onBeforeUnmount(() => observer?.disconnect());
+const open = ref(""),
+  filter = ref("");
+const rows = computed(() => signals(props.report));
+const matches = computed(() =>
+  props.report.recommendations.filter((x) =>
+    x.product.tags.includes(
+      rows.value.find((row) => row.key === filter.value)!.tag,
+    ),
+  ),
+);
 </script>
-
 <template>
-  <section class="page-pad report-block">
-    <SectionHead
-      eyebrow="Five Signals"
-      title="头皮的五个信号"
-      :sub="topIssue ? `当前最值得留意的是「${topIssue.label} · ${topIssue.level}」（规则推导的相对值）` : ''"
-    />
-
-    <div class="signals">
-      <div v-for="issue in issues" :key="issue.key" class="signal" :class="{ 'is-top': issue.key === topIssue?.key }">
-        <div class="signal__row">
-          <div class="signal__name">
-            <b>{{ issue.label }}</b>
-            <span class="signal__level" :class="`signal__level--${issueTone(issue.score)}`">{{ issue.level }}</span>
-            <em v-if="issue.key === topIssue?.key">重点留意</em>
+  <section ref="chart">
+    <SectionTitle label="01　/　OBSERVATIONS">读懂五项洗护需求</SectionTitle>
+    <p class="hint">
+      从左至右，关注程度由低到高。点开每一行查看依据与护理方法。
+    </p>
+    <small
+      >{{
+        local
+          ? "问卷回答经规则分为四档"
+          : "云端报告由适配层换算为四档，缺项可能使用默认值，仅供参考"
+      }}。照片可见特征未单独提供，干燥感与柔顺度暂无法判断。</small
+    >
+    <div
+      v-for="(item, i) in rows"
+      :key="item.key"
+      class="line rise"
+      :style="{ '--delay': i * 55 + 'ms' }"
+    >
+      <button
+        class="signal"
+        :aria-expanded="open === item.key"
+        @click="
+          open = open === item.key ? '' : item.key;
+          filter = '';
+        "
+      >
+        <span>{{ item.name }}</span>
+        <svg viewBox="0 0 204 14" aria-hidden="true">
+          <path
+            v-for="n in 4"
+            :key="n"
+            :d="'M' + (3 + (n - 1) * 52) + ' 7h42'"
+            stroke-linecap="round"
+            stroke-width="5"
+            :stroke="n <= item.rank + 1 ? 'var(--bee-gold)' : '#e6ded2'"
+            pathLength="1"
+            :style="{ animationDelay: (n + i) * 55 + 'ms' }"
+          />
+        </svg>
+        <span>{{ item.level }}</span
+        ><span>{{ open === item.key ? "−" : "＋" }}</span>
+      </button>
+      <div
+        class="reveal"
+        :class="{ unfold: open === item.key }"
+        :inert="open !== item.key"
+      >
+        <div>
+          <div class="note">
+            <b>{{ item.name }} · {{ item.level }}</b>
+            <p>
+              {{
+                item.raw
+                  ? "问卷自述 · " + item.question + "：" + item.raw
+                  : "未提供该项问卷原答"
+              }}。{{
+                local
+                  ? "结合问卷多项回答按规则推导。"
+                  : "依据云端报告的规则换算，无法核验原始测量。"
+              }}
+            </p>
+            <p>可能相关的因素有{{ item.factors }}。{{ item.focus }}。</p>
+            <p>洗护方向　{{ item.care }}。</p>
+            <button class="link" @click="filter = filter ? '' : item.key">
+              {{ filter ? "收起筛选" : "筛选相应产品" }}
+              {{ filter ? "−" : "↓" }}
+            </button>
+            <div v-if="filter === item.key" aria-live="polite">
+              <small
+                >在本报告推荐中按方向筛选 · {{ matches.length }} 款{{
+                  local ? "演示商品" : ""
+                }}</small
+              >
+              <div v-for="{ product } in matches" :key="product.id">
+                <RouterLink
+                  class="link"
+                  :to="'/product/' + encodeURIComponent(product.id)"
+                  >{{ product.name }} ↗</RouterLink
+                >
+              </div>
+              <RouterLink v-if="!matches.length" class="link" to="/products"
+                >暂无匹配，浏览商品库 ↗</RouterLink
+              >
+            </div>
           </div>
-          <span class="signal__score num">{{ issue.score }}</span>
         </div>
-        <div class="signal__bar">
-          <i :style="{ width: `${Math.max(8, issue.score)}%` }"></i>
-        </div>
-        <p v-if="issue.key === topIssue?.key" class="signal__summary">{{ issue.summary }}</p>
       </div>
     </div>
-
-    <p class="signals__note">
-      五项信号来自问卷选项与照片可观察特征的规则映射，是相对强弱而非医学指标；同一份数据在不同问卷版本下不可直接对比。
-    </p>
   </section>
 </template>
-
 <style scoped>
-.report-block {
-  margin-top: 22px;
+.hint {
+  margin: 18px 0 4px;
 }
-
-.signals {
-  padding: 5px 15px 4px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--hb-radius-lg);
-  box-shadow: var(--shadow-1);
-}
-
 .signal {
-  padding: 11px 0 12px;
-}
-
-.signal + .signal {
-  border-top: 1px solid var(--line);
-}
-
-.signal__row {
-  display: flex;
+  display: grid;
+  width: 100%;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  grid-template-columns: 1fr 2fr 1fr auto;
+  gap: 16px;
+  text-align: left;
+  min-height: 44px;
 }
-
-.signal__name {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 6px;
-  min-width: 0;
+.signal span:first-child {
+  font: 20px var(--bee-display);
 }
-
-.signal__name b {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
+.signal span:nth-child(3) {
+  text-align: right;
+  color: var(--bee-bronze);
 }
-
-.signal__level {
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-  background: var(--hb-neutral-soft);
-  color: var(--ink-3);
+svg {
+  width: 100%;
+  max-height: 26px;
 }
-
-.signal__level--high {
-  background: var(--rose-soft);
-  color: var(--rose-deep);
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
 }
-
-.signal__level--mid {
-  background: var(--honey-soft);
-  color: var(--honey-deep);
-}
-
-.signal__level--low {
-  background: var(--sage-soft);
-  color: var(--sage-deep);
-}
-
-.signal__name em {
-  font-style: normal;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--rose);
-  color: var(--hb-bg);
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.signal__score {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1;
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.signal__bar {
-  height: 4px;
-  margin-top: 8px;
-  border-radius: 999px;
-  background: var(--line-strong);
+.reveal > div {
   overflow: hidden;
 }
-
-.signal__bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--hb-primary), var(--hb-secondary), var(--hb-accent));
+.unfold {
+  grid-template-rows: 1fr;
 }
-
-.signal.is-top .signal__bar i {
-  background: linear-gradient(90deg, var(--hb-primary-dark), var(--hb-secondary));
+.note {
+  margin-top: 14px;
 }
-
-.signal__summary {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: var(--rose-tint);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--ink-3);
-  text-wrap: pretty;
+@media (prefers-reduced-motion: no-preference) and (update: fast) {
+  .visible path {
+    stroke-dasharray: 1;
+    animation: draw 0.45s both;
+  }
+  .visible .reveal {
+    transition: grid-template-rows 0.32s var(--bee-ease);
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
 }
-
-.signals__note {
-  margin-top: 9px;
-  font-size: 10px;
-  line-height: 1.6;
-  color: var(--faint);
+@media (max-width: 600px) {
+  .signal {
+    gap: 9px;
+    grid-template-columns: 5em 1fr 4em auto;
+    font-size: 14px;
+  }
+  .signal span:first-child {
+    font-size: 17px;
+  }
 }
 </style>
