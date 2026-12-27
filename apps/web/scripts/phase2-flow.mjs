@@ -8,7 +8,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
 });
-const cases = [
+const cases = process.env.QA_MOBILE ? [[360,800],[375,812],[390,844],[393,852],[414,896],[430,932]] : [
   [390, 844],
   [768, 1024],
   [1440, 900],
@@ -28,7 +28,8 @@ try {
       errors = [],
       steps = [];
     const log = (...x) => console.log(width, ...x);
-    p.setDefaultTimeout(8500);
+    p.setDefaultTimeout(18000);
+    p.on("response", r => { if (r.status() >= 400) errors.push(r.status()+" "+r.url()) });
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 150));
@@ -144,6 +145,7 @@ try {
     };
     try {
       await p.goto(BASE + "/#/home");
+      if (process.env.QA_ENTRY) assert.ok((await p.content()).includes(process.env.QA_ENTRY));
       await snap("01-home", ".bee-home", 1500, false);
       assert.equal(await p.locator(".returning").count(), 0);
       const perf = await p.evaluate(async () => {

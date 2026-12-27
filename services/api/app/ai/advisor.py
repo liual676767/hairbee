@@ -2,7 +2,7 @@
 
 诚实性约束（冻结契约 §2.2-1 与任务书）
 --------------------------------------
-- 未配置文本模型 / 调用失败 / 输出不合法时，一律走 ``app.ai.advisor_rules`` 的规则回复，
+- 未配置文本模型 / 调用失败 / 输出不合法时，生产环境返回 503，其他环境走 ``app.ai.advisor_rules`` 的规则回复，
   并在 reply 中带 ``disclaimer: true``，正文注明「本次为内置规则建议，未调用在线大模型」；
 - 不伪造 model / provider：reply 不携带任何模型标识，真实调用由 AIGateway 落库 ``ai_calls``；
 - 商品与站内链接白名单：模型只能引用调用方传入的 ``available_products`` 中的 ID 与
@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+
+from fastapi import HTTPException
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -256,7 +259,7 @@ async def build_reply(
     """生成本轮顾问回复（纯函数语义，不读写 Redis、不查库）。
 
     - ``gateway`` 为 ``AIGateway`` 且文本模型已配置时走真实调用；
-    - 其余情况（未配置 / 调用失败 / 输出不合法 / 预算超限）一律规则降级，reply 带 ``disclaimer: true``。
+    - 其余情况（未配置 / 调用失败 / 输出不合法 / 预算超限）生产环境返回 503，其他环境规则降级，reply 带 ``disclaimer: true``。
     """
     text = (text or "").strip()
     if not text:
@@ -281,14 +284,16 @@ async def build_reply(
             return reply
         except Exception as exc:  # noqa: BLE001 - 任何模型侧失败都必须降级而不是 500
             if isinstance(exc, (ValidationError, ValueError)):
-                logger.warning("顾问模型输出未通过校验，降级规则回复：%s", _trim(str(exc), 400))
+                logger.warning("顾问模型输出未通过校验，尝试降级：%s", exc.__class__.__name__)
             else:
                 logger.warning(
-                    "顾问模型调用失败，降级规则回复 code=%s message=%s",
+                    "顾问模型调用失败，尝试降级 code=%s message=%s",
                     getattr(exc, "code", exc.__class__.__name__),
-                    _trim(str(exc), 400),
+                    exc.__class__.__name__,
                 )
 
+    if os.getenv("APP_ENV", "").lower() in {"prod", "production"}:
+        raise HTTPException(status_code=503, detail="AI 顾问服务暂不可用，请稍后再试")
     reply = build_rule_reply(text, available_products)
     logger.info(
         "顾问规则降级回复 user_id=%s intent_suggestions=%s",

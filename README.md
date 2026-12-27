@@ -1,3 +1,11 @@
+## HairBee v0.2.0 · 第二阶段
+
+[手机演示](https://liual676767.github.io/hairbee/) 使用浏览器本地演示数据。请用测试图片，演示结果不代表模型诊断或真实商品背书。后台与数据库独立部署。
+
+进入 apps/web，执行 npm ci、npm run typecheck、npm run build 和 npm run preview。默认使用相对资源路径和 hash 路由。安装 Edge 后可执行 node scripts/release-mobile.mjs 回归六种手机尺寸，结束后预览自动关闭。
+
+[分支与集成验收记录](apps/web/PHASE2-ACCEPTANCE.md)记录发布前快照。生产模式使用 VITE_API_MODE=remote，接口前缀 /api/v1。真实 AI、短信、商品库和用户数据需单独配置和验收。
+
 # 发小蜜 HairBee
 
 > 懂你的发质，选对每一次洗护。

@@ -1,0 +1,10 @@
+**
+!apps/web/**
+!deploy/production/site.conf
+**/node_modules
+**/dist
+**/.env*
+**/docs
+**/artifacts
+**/*.key
+**/*.pem

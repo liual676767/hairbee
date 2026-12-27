@@ -8,7 +8,7 @@ withDefaults(
     /** 新增：允许传入自定义品牌图（默认 /assets/bee.png） */
     src?: string;
   }>(),
-  { size: 44, ring: false, float: false, alt: "发小蜜小蜜蜂", src: "/assets/bee.png" },
+  { size: 44, ring: false, float: false, alt: "发小蜜小蜜蜂", src: "./assets/bee.png" },
 );
 </script>
 
