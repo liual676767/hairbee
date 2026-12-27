@@ -111,9 +111,9 @@ export interface IssueScore {
 export type ImageQuality = "good" | "fair" | "questionnaire_only";
 
 export interface AiMetadata {
-  isAiGenerated: boolean;
-  disclosure: "ai_assisted" | "rule_engine_assisted";
-  generationMethod: "vision_model" | "rule_engine";
+  isAiGenerated: boolean | null;
+  disclosure: "ai_assisted" | "rule_engine_assisted" | "unknown";
+  generationMethod: "vision_model" | "rule_engine" | "unknown";
   provider: string;
   model: string;
   promptVersion: string;

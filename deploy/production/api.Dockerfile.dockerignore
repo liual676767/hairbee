@@ -1,0 +1,9 @@
+**
+!services/api/requirements.txt
+!services/api/app/**
+!services/api/migrations/**
+!services/api/alembic.ini
+!services/api/scripts/reco_migrate.py
+!data/knowledge/**
+**/__pycache__
+**/.env*

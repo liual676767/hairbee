@@ -29,8 +29,8 @@ const tools = [
 
 const rows = [
   { key: "member", label: "会员权益", desc: "价格与支付由后台配置", icon: Crown, tone: "honey" },
-  { key: "privacy", label: "隐私与授权", desc: "可随时查看并撤回授权", icon: ShieldCheck, tone: "sage" },
-  { key: "feedback", label: "意见反馈", desc: "报告不准、功能建议都可以说", icon: MessageSquareText, tone: "rose" },
+  { key: "privacy", label: "隐私与授权", desc: "查看存储说明和数据选项", icon: ShieldCheck, tone: "sage" },
+  { key: "feedback", label: "意见反馈", desc: "下载反馈草稿，不会发送", icon: MessageSquareText, tone: "rose" },
   { key: "about", label: "关于发小蜜", desc: "HairBee 2.0 · 品牌与声明", icon: Info, tone: "plain" },
 ] as const;
 

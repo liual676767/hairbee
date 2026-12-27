@@ -103,7 +103,8 @@ const submit = async () => {
     }
     saveSession({ accessToken, refreshToken }, toSessionUser(result.user));
     toast(isRegister.value ? "注册成功，欢迎加入发小蜜" : "登录成功", "success");
-    router.replace(redirect.value);
+    await router.replace(redirect.value);
+    location.reload();
   } catch (err) {
     const text = err instanceof Error ? err.message : "登录失败，请稍后重试";
     errorText.value = text;

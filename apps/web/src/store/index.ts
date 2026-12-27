@@ -1,6 +1,6 @@
 import { reactive } from "vue";
-import { analyzeHair, dateKey } from "@/domain/recommendation";
-import { defaultAnswers } from "@/data/questionnaire";
+import { dateKey } from "@/domain/recommendation";
+import { getStoredUser } from "@/services/session";
 import type {
   AnalysisReport,
   CareTask,
@@ -14,7 +14,9 @@ import type {
   UserProfile,
 } from "@/types";
 
-const STORAGE_KEY = "fxm:frontend:v2";
+const remote = import.meta.env.VITE_API_MODE === "remote";
+export const STORAGE_KEY = "fxm:frontend:v2";
+const storageKey = () => remote ? "fxm:quiz:" + (getStoredUser()?.id || "guest") : STORAGE_KEY;
 const CYCLE_LENGTH = 21;
 
 export const careTasks: CareTask[] = [
@@ -51,17 +53,17 @@ export const computeCheckinStatus = (checkins: string[], now = new Date()): Chec
   }
 
   const cycleDay = streak === 0 ? 0 : ((streak - 1) % CYCLE_LENGTH) + 1;
-  const displayDay = Math.min(todayChecked ? Math.max(cycleDay, 1) : streak + 1, CYCLE_LENGTH);
-  const nextReward = todayChecked ? checkinReward(Math.min(cycleDay + 1, CYCLE_LENGTH)) : checkinReward(displayDay);
+  const displayDay = todayChecked ? cycleDay : (streak % CYCLE_LENGTH) + 1;
+  const nextReward = todayChecked ? checkinReward((cycleDay % CYCLE_LENGTH) + 1) : checkinReward(displayDay);
 
   const milestones: CheckinMilestone[] = [
-    { day: 7, title: "屏障观察建议", desc: "解锁头皮屏障 7 天观察清单", reward: 20 },
-    { day: 14, title: "成分复盘", desc: "解锁一次成分耐受复盘模板", reward: 30 },
-    { day: 21, title: "趋势证书", desc: "生成 21 天发质趋势证书", reward: 100 },
+    { day: 7, title: "屏障观察建议", desc: "记录洗后紧绷、刺痒和出油时间", reward: 20 },
+    { day: 14, title: "成分复盘", desc: "对照使用记录回顾产品与感受", reward: 30 },
+    { day: 21, title: "趋势复盘", desc: "完成复测后，在历史报告对比两次问卷", reward: 100 },
   ].map((item) => ({
     ...item,
-    unlocked: streak >= item.day,
-    isNext: !todayChecked && displayDay === item.day && streak < item.day,
+    unlocked: todayChecked && cycleDay >= item.day || !todayChecked && displayDay > item.day,
+    isNext: !todayChecked && displayDay === item.day,
   }));
 
   const week = Array.from({ length: 7 }, (_, index) => {
@@ -84,7 +86,7 @@ export const computeCheckinStatus = (checkins: string[], now = new Date()): Chec
     displayDay,
     cycleDay,
     cycleLength: CYCLE_LENGTH,
-    progressPercent: Math.round((displayDay / CYCLE_LENGTH) * 100),
+    progressPercent: Math.round(((todayChecked ? cycleDay : displayDay - 1) / CYCLE_LENGTH) * 100),
     nextReward,
     totalCheckins: checkins.length,
     completedCycles: Math.floor(streak / CYCLE_LENGTH),
@@ -123,75 +125,6 @@ const seedCoupons = (): Coupon[] => [
   },
 ];
 
-const seedReports = (): AnalysisReport[] => {
-  const now = new Date();
-  const at = (daysAgo: number) => {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, 10, 30 - (daysAgo % 7), 0);
-    return d;
-  };
-  const seeds: Array<{ daysAgo: number; answers: DiagnosisAnswers; photo: ImageQuality }> = [
-    { daysAgo: 0, answers: { ...defaultAnswers }, photo: "good" },
-    {
-      daysAgo: 21,
-      answers: {
-        scalpOil: "two_days",
-        comfort: "comfortable",
-        dandruff: "occasional",
-        treatment: "once",
-        washFrequency: "alternate",
-        climate: "seasonal",
-        stress: "occasional",
-        budget: "mid",
-      },
-      photo: "good",
-    },
-    {
-      daysAgo: 41,
-      answers: {
-        scalpOil: "one_day",
-        comfort: "greasy",
-        dandruff: "occasional",
-        treatment: "once",
-        washFrequency: "daily",
-        climate: "humid_hot",
-        stress: "occasional",
-        budget: "mid",
-      },
-      photo: "good",
-    },
-    {
-      daysAgo: 66,
-      answers: {
-        scalpOil: "one_day",
-        comfort: "itchy",
-        dandruff: "occasional",
-        treatment: "multiple",
-        washFrequency: "daily",
-        climate: "seasonal",
-        stress: "frequent",
-        budget: "mid",
-      },
-      photo: "questionnaire_only",
-    },
-  ];
-  return seeds
-    .map((seed) => {
-      const created = at(seed.daysAgo);
-      const stamp = dateKey(created).replace(/-/g, "");
-      return analyzeHair(seed.answers, {
-        createdAt: created,
-        id: `FXM-${stamp}-${seed.daysAgo === 0 ? "01" : seed.daysAgo}`,
-        photoQuality: seed.photo,
-      });
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-};
-
-const seedCheckins = (): string[] => {
-  const today = dateKey(new Date());
-  return Array.from({ length: 6 }, (_, i) => shiftDateKey(today, -(6 - i)));
-};
-
 export interface PersistedState {
   user: UserProfile;
   beans: number;
@@ -206,7 +139,7 @@ export interface PersistedState {
 }
 
 const createInitialState = (): PersistedState => {
-  const reports = seedReports();
+
   return {
     user: {
       handle: "小蜜号",
@@ -215,13 +148,13 @@ const createInitialState = (): PersistedState => {
       member: "普通会员",
       joinedAt: dateKey(new Date()),
     },
-    beans: 120,
+    beans: 0,
     coupons: seedCoupons(),
-    favorites: ["prod-002", "prod-004"],
-    checkins: seedCheckins(),
+    favorites: [],
+    checkins: [],
     care: { date: dateKey(new Date()), done: [] },
-    reports,
-    activeReportId: reports[0].id,
+    reports: [],
+    activeReportId: "",
     advisorMessages: [],
     quizDraft: {},
   };
@@ -231,24 +164,36 @@ const loadPersisted = (): PersistedState => {
   const fallback = createInitialState();
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey());
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    if (!parsed || !Array.isArray(parsed.reports) || parsed.reports.length === 0) return fallback;
+    if (remote) return { ...fallback, quizDraft: parsed?.quizDraft ?? {} };
+    if (!parsed || !Array.isArray(parsed.reports)) return fallback;
+    // Legacy demos created four fixed reports plus six dates before signup.
+    const sample = parsed.reports.find(r => /^FXM-\d{8}-01$/.test(r.id));
+    const reports = parsed.reports.filter(r => !/^FXM-\d{8}-(01|21|41|66)$/.test(r.id));
+    for (const r of reports) if (r.source === "mock" && r.aiMetadata) {
+      Object.assign(r.aiMetadata, {isAiGenerated:false, disclosure:"rule_engine_assisted", generationMethod:"rule_engine"});
+      r.disclaimer = "本地问卷规则演示，仅供日常洗护参考。";
+    }
+    const legacyDays = sample ? Array.from({length:6}, (_,i) => shiftDateKey(dateKey(sample.createdAt), -i-1)) : [];
+    const dates = Array.isArray(parsed.checkins) ? [...new Set(parsed.checkins)] : [];
+    const hasSeeds = !!sample && legacyDays.every(day => dates.includes(day));
     const care = parsed.care && parsed.care.date === dateKey(new Date()) ? parsed.care : fallback.care;
     return {
       ...fallback,
       ...parsed,
+      reports,
       user: { ...fallback.user, ...(parsed.user ?? {}) },
       coupons: Array.isArray(parsed.coupons) && parsed.coupons.length > 0 ? parsed.coupons : fallback.coupons,
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : fallback.favorites,
-      checkins: Array.isArray(parsed.checkins) ? parsed.checkins : fallback.checkins,
+      checkins: hasSeeds ? dates.filter(day => !legacyDays.includes(day)) : dates,
       care,
       advisorMessages: Array.isArray(parsed.advisorMessages) ? parsed.advisorMessages : [],
       quizDraft: parsed.quizDraft ?? {},
-      activeReportId: parsed.activeReportId && parsed.reports.some((r) => r.id === parsed.activeReportId)
+      activeReportId: parsed.activeReportId && reports.some((r) => r.id === parsed.activeReportId)
         ? parsed.activeReportId
-        : parsed.reports[0].id,
+        : reports[0]?.id ?? "",
     };
   } catch {
     return fallback;
@@ -283,7 +228,7 @@ export const persist = (): void => {
     quizDraft: store.quizDraft,
   };
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    window.localStorage.setItem(storageKey(), JSON.stringify(remote ? { quizDraft: store.quizDraft } : snapshot));
   } catch {
     // 存储空间不足时保持内存态，不阻断交互
   }
@@ -322,7 +267,7 @@ export const doCheckIn = (): { awarded: boolean; rewardPoints: number; day: numb
   if (status.todayChecked) {
     return { awarded: false, rewardPoints: 0, day: status.cycleDay, status };
   }
-  const day = Math.min(status.streak + 1, CYCLE_LENGTH);
+  const day = status.displayDay;
   const rewardPoints = checkinReward(day);
   store.checkins = [...store.checkins, status.today];
   store.beans += rewardPoints;

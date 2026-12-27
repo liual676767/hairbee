@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { useMotionEnvironment } from "@/composables/motion";
 import { useRoute } from "vue-router";
 import TabBar from "@/components/TabBar.vue";
 import ToastHost from "@/components/ToastHost.vue";
 
 const route = useRoute();
-const showTab = computed(() => Boolean(route.meta.tab));
+useMotionEnvironment();
 </script>
 
 <template>
-  <div class="app-frame">
+  <div
+    class="app-frame"
+    :class="{
+      'bee-tabs':
+        route.meta.tab ||
+        ['checkin', 'detect-photo'].includes(String(route.name)),
+    }"
+  >
+    <TabBar />
     <RouterView v-slot="{ Component, route: current }">
-      <Transition name="page-fade" mode="out-in">
+      <Transition name="bee-page" mode="out-in">
         <component :is="Component" :key="current.fullPath" />
       </Transition>
     </RouterView>
-    <TabBar v-if="showTab" />
     <ToastHost />
   </div>
 </template>

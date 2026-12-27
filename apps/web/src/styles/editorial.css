@@ -11,64 +11,25 @@
 
 /* The old simulation grain and milky glass read as decoration. Keep the
    paper clean; legibility comes from tonal contrast and hairlines. */
-.hero {
+.checkin .hero {
   background: var(--hb-primary-soft) !important;
   border: 1px solid rgba(200, 66, 98, 0.08) !important;
   border-radius: var(--hb-radius-lg) !important;
   box-shadow: var(--hb-shadow-card) !important;
 }
 
-.hero__comb {
+.checkin .hero__comb {
   color: rgba(239, 98, 125, 0.11) !important;
 }
 
-.hero__underline {
-  color: var(--rose) !important;
-  opacity: 1 !important;
-}
-
-.hero__score {
-  background: var(--hb-surface) !important;
-  border: 1px solid rgba(200, 66, 98, 0.1) !important;
-  box-shadow: 0 12px 24px -18px rgba(88, 52, 40, 0.45) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.hero__cta {
-  background: var(--hb-primary) !important;
-  color: var(--hb-surface) !important;
-  box-shadow: var(--hb-shadow-float) !important;
-}
-
-.hero__cta-arrow {
-  background: rgba(255, 249, 245, 0.16) !important;
-  color: var(--hb-surface) !important;
-}
-
-/* Report and membership are the two editorial covers of the product. */
-.report .hero-card,
 .profile .mcard {
   background: var(--hb-primary-dark) !important;
   border-radius: var(--hb-radius-lg) !important;
   box-shadow: var(--hb-shadow-card) !important;
 }
 
-.report .hero-card__comb,
 .profile .mcard__comb {
   color: rgba(255, 249, 245, 0.12) !important;
-}
-
-.hero-card__meta span {
-  border-radius: var(--hb-radius-sm) !important;
-  background: rgba(255, 249, 245, 0.11) !important;
-  border-color: rgba(255, 249, 245, 0.16) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.hero-card__fresh {
-  color: var(--hb-bg) !important;
 }
 
 .mcard__assets {
@@ -86,38 +47,12 @@
 }
 
 /* Quiet action bars: opaque porcelain, not floating glass. */
-.tabbar {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
 .topbar {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-.photo .frame__hint,
-.detail .actionbar,
-.advisor .composer,
-.quiz .footer-bar {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.photo .frame__hint {
-  background: rgba(41, 36, 33, 0.82) !important;
-  border-radius: var(--hb-radius-sm) !important;
-}
-
-/* Use square-ish controls for tags while retaining the single signature
-   action pill where the tab bar already has one. */
-.hero__score,
-.hero-card__meta span,
-.insight,
-.tipbar,
-.tools {
-  outline-color: rgba(239, 98, 125, 0.35);
-}
+.advisor .composer { backdrop-filter: none; }
 
 /* Buttons and links share the same rose state language. */
 .btn:focus-visible,
@@ -143,116 +78,6 @@
     background: var(--hb-neutral-soft);
   }
 
-  .app-frame {
-    display: grid;
-    grid-template-columns: 212px minmax(0, 1fr);
-    align-items: start;
-    max-width: 1200px;
-    min-height: 100vh;
-    padding-left: 0;
-    background: var(--bg);
-    box-shadow: 0 0 0 1px rgba(41, 36, 33, 0.04), 0 30px 90px -58px rgba(68, 46, 42, 0.45);
-  }
-
-  .app-frame > :not(.tabbar) {
-    grid-column: 2;
-    min-width: 0;
-  }
-
-  .tabbar {
-    position: sticky !important;
-    left: auto !important;
-    top: 0 !important;
-    bottom: auto !important;
-    transform: none !important;
-    grid-column: 1;
-    grid-row: 1 / span 100;
-    align-self: start;
-    width: 212px;
-    max-width: none;
-    height: 100vh;
-    min-height: 640px;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 170px 18px 28px;
-    background: var(--hb-text);
-    border-top: 0;
-    border-right: 1px solid rgba(255, 249, 245, 0.08);
-    box-shadow: none;
-    z-index: 60;
-  }
-
-  .tabbar::before {
-    content: "发小蜜\A FA XIAO MI";
-    white-space: pre;
-    position: absolute;
-    left: 26px;
-    top: 46px;
-    font-family: var(--font-serif);
-    font-size: 25px;
-    line-height: 1.55;
-    letter-spacing: 0.035em;
-    color: var(--hb-bg);
-  }
-
-  .tabbar::after {
-    content: "头皮护理 · 从理解开始";
-    position: absolute;
-    left: 26px;
-    bottom: 36px;
-    font-size: var(--hb-font-xs);
-    letter-spacing: 0.18em;
-    color: rgba(255, 249, 245, 0.46);
-  }
-
-  .tab {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 50px;
-    padding: 0 14px;
-    border-radius: var(--hb-radius-md);
-    color: rgba(255, 249, 245, 0.6);
-    font-size: var(--hb-font-base);
-    letter-spacing: 0.06em;
-  }
-
-  .tab__icon {
-    width: 26px;
-    height: 28px;
-    background: transparent;
-  }
-
-  .tab.is-active {
-    color: var(--hb-bg);
-    background: rgba(239, 98, 125, 0.2);
-  }
-
-  .tab.is-active .tab__icon {
-    background: transparent;
-    color: var(--hb-primary);
-  }
-
-  .tab--scan {
-    order: 0;
-  }
-
-  .tab--scan .tab__scan {
-    width: 32px;
-    height: 32px;
-    margin-top: 0;
-    background: var(--rose);
-    box-shadow: none;
-  }
-
-  .tab--scan .tab__label {
-    margin-top: 0;
-    color: var(--hb-bg);
-  }
-
   .page--tab {
     padding-bottom: 56px;
   }
@@ -273,162 +98,13 @@
     padding-right: 36px;
   }
 
-  .home-top {
-    padding: 22px 40px 16px;
-  }
-
-  .home-top .icon-btn {
-    width: 42px;
-    height: 42px;
-  }
-
-  .home .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    grid-template-areas:
-      "copy stage"
-      "actions stage"
-      "trust stage";
-    align-content: start;
-    column-gap: 24px;
-    min-height: 428px;
-    margin: 8px 40px 0;
-    padding: 38px 40px 28px;
-  }
-
-  .hero__copy {
-    grid-area: copy;
-  }
-
-  .hero .hero__title {
-    margin-top: 16px;
-    font-size: clamp(42px, 4.4vw, 56px);
-    line-height: 1.22;
-  }
-
-  .hero .hero__lead {
-    max-width: 450px;
-    margin-top: 18px;
-    font-size: 14px;
-    line-height: 1.8;
-  }
-
-  .hero__stage {
-    grid-area: stage;
-    height: auto;
-    min-height: 300px;
-    margin: 0;
-  }
-
-  .hero__bee {
-    left: 12%;
-    top: 42%;
-    transform: scale(1.18);
-    transform-origin: left center;
-  }
-
-  .hero__bottle--back {
-    left: 34%;
-    top: 83px;
-    width: 112px;
-    height: 166px;
-  }
-
-  .hero__bottle--front {
-    right: 3%;
-    top: 20px;
-    width: 150px;
-    height: 210px;
-  }
-
-  .hero__score {
-    left: 27%;
-    bottom: 6px;
-  }
-
-  .hero__actions {
-    grid-area: actions;
-    margin-top: 24px;
-  }
-
-  .hero__trust {
-    grid-area: trust;
-    margin-top: 14px;
-  }
-
-  .home-tools {
-    padding-top: 24px;
-  }
-
-  .home-tools .tools {
-    max-width: 100%;
-  }
-
-  .home > .section {
-    padding-left: 36px;
-    padding-right: 36px;
-  }
-
-  .home .tipbar {
-    margin-left: 40px;
-    margin-right: 40px;
-  }
-
-  .report .hero-card,
   .profile .mcard {
     padding: 28px 30px 24px !important;
   }
 
-  /* The shelf is a collection, not a receipt: two balanced columns on desktop. */
-  .products .products-list .products-rows {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    align-items: stretch;
-  }
-
-  .products .products-list .products-rows > * {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
 }
 
-/* Compact phones (320px class) — allow useful secondary lines to breathe
-   instead of ellipsizing words that carry the user's report / benefit. */
 @media (max-width: 359px) {
-  .products .products-meta {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    row-gap: 8px;
-  }
-
-  .products .products-meta .products-basis {
-    flex: 1 0 100%;
-    max-width: 100%;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
-
-  .products .products-meta .products-basis span {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
-
-  .products .products-meta .products-sort {
-    margin-left: auto;
-  }
-
-  .page .pcard .pcard__desc {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    text-overflow: clip;
-  }
-
   .advisor .ctx .ctx__text b {
     white-space: normal;
     overflow: visible;

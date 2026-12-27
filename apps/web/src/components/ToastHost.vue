@@ -9,9 +9,22 @@ const { toasts } = useToast();
   <Teleport to="body">
     <div class="toast-host" role="status" aria-live="polite">
       <TransitionGroup name="toast">
-        <div v-for="item in toasts" :key="item.id" class="toast" :class="`toast--${item.tone}`">
-          <Check v-if="item.tone === 'success'" :size="14" :stroke-width="2.6" />
-          <TriangleAlert v-else-if="item.tone === 'warn'" :size="14" :stroke-width="2.4" />
+        <div
+          v-for="item in toasts"
+          :key="item.id"
+          class="toast"
+          :class="`toast--${item.tone}`"
+        >
+          <Check
+            v-if="item.tone === 'success'"
+            :size="14"
+            :stroke-width="2.6"
+          />
+          <TriangleAlert
+            v-else-if="item.tone === 'warn'"
+            :size="14"
+            :stroke-width="2.4"
+          />
           <Info v-else :size="14" :stroke-width="2.4" />
           <span>{{ item.text }}</span>
         </div>
@@ -42,12 +55,13 @@ const { toasts } = useToast();
   gap: 7px;
   max-width: 100%;
   padding: 10px 16px;
-  border-radius: var(--hb-radius-pill);
+  border-radius: 12px;
   background: var(--hb-ink-deep);
   color: var(--hb-bg);
   font-size: var(--hb-font-sm);
   font-weight: 500;
   line-height: 1.4;
+  overflow-wrap: anywhere;
   text-align: center;
   box-shadow: var(--hb-shadow-float);
 }
@@ -57,13 +71,18 @@ const { toasts } = useToast();
   color: var(--hb-accent);
 }
 
+.toast--success svg {
+  color: #bdddc4;
+}
 .toast--warn svg {
   color: var(--hb-secondary);
 }
 
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity var(--hb-motion-base) var(--hb-motion-ease), transform var(--hb-motion-slow) var(--hb-motion-ease);
+  transition:
+    opacity var(--hb-motion-base) var(--hb-motion-ease),
+    transform var(--hb-motion-slow) var(--hb-motion-ease);
 }
 
 .toast-enter-from,

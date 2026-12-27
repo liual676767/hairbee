@@ -9,18 +9,25 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5188",
     "typecheck": "vue-tsc --noEmit",
-    "qa:capture": "node scripts/qa-capture.mjs 390 844 && node scripts/qa-capture.mjs 375 812 && node scripts/qa-capture.mjs 430 932",
-    "qa:e2e": "node scripts/e2e.mjs",
-    "qa:extra": "node scripts/e2e-extra.mjs",
-    "qa:detail": "node scripts/g-detail-check.mjs"
+    "qa:capture": "node scripts/phase2-flow.mjs && node scripts/phase2-gallery.mjs",
+    "qa:e2e": "npm run qa:capture",
+    "qa:extra": "node scripts/phase2-extra.mjs",
+    "qa:detail": "node product-qa/check.cjs",
+    "qa:gate": "node scripts/phase2-gate.mjs 5",
+    "qa:privacy": "node scripts/phase2-privacy.mjs",
+    "qa:contract": "node scripts/phase2-contract.mjs",
+    "preview:phase2": "vite preview --host 127.0.0.1 --port 49362 --strictPort"
   },
   "dependencies": {
+    "gsap": "^3.13.0",
     "lucide-vue-next": "^0.468.0",
+    "three": "^0.180.0",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "playwright-core": "^1.49.1",
     "typescript": "^5.9.3",

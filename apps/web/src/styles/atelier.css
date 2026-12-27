@@ -1,0 +1,53 @@
+:root {
+  --bee-paper: #faf9f6;
+  --bee-sand: #f5ede1;
+  --bee-gold: #c99443;
+  --bee-light: #e2c49a;
+  --bee-ink: #352a24;
+  --bee-sage: #829b89;
+  --bee-muted: #71635a;
+  --bee-bronze: #86591f;
+  --bee-rule: #352a2426;
+  --bee-display:
+    Georgia, "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  --bee-title: clamp(40px, 5vw, 96px);
+  --bee-h2: clamp(30px, 3.2vw, 60px);
+  --bee-body: clamp(15px, 1.08vw, 19px);
+  --bee-small: 13px;
+  --bee-tight: 1.23;
+  --bee-leading: 1.8;
+  --bee-gutter: max(6.4vw, (100vw - 1680px)/2);
+  --bee-space: clamp(68px, 8vw, 160px);
+  --bee-gap: clamp(24px, 5vw, 96px);
+  --bee-radius: 6px;
+  --bee-pill: 99px;
+  --bee-shadow: 0 12px 32px #45270024;
+  --bee-photo: 3/2;
+  --bee-fast: 180ms;
+  --bee-slow: 700ms;
+  --bee-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-frame:has(> .atelier) {
+  display: block;
+  max-width: none;
+  box-shadow: none;
+  background: var(--bee-paper);
+}
+@media (max-width: 740px) {
+  :root {
+    --bee-gutter: 6vw;
+    --bee-title: 10vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atelier,
+  .atelier *,
+  .atelier *::before,
+  .atelier *::after,
+  .page-fade-enter-active,
+  .page-fade-leave-active {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { personal } from "@/components/personal/data";
+import PersonalPanel from "@/components/personal/PersonalPanel.vue";
+import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import {
   ArrowUpRight,
@@ -46,17 +48,19 @@ const relatedProducts = (ids: string[]) =>
 
 const allProductsMap = ref<Record<string, { id: string; name: string; brand: string; visual: { palette: keyof typeof productPalettes } }>>({});
 
-let timer = 0;
+let timer = 0, requestId = 0;
+onBeforeUnmount(()=>{ clearTimeout(timer); requestId++; });
 const load = async () => {
+  const id=++requestId;
   loading.value = true;
   try {
     const result = await api.listIngredients({ q: query.value, verdict: verdict.value });
-    items.value = result.items;
+    if(id===requestId) items.value = result.items;
   } catch {
     // remote 模式下成分检索需要登录态；失败时保留空列表，不用示例数据顶替
-    items.value = [];
+    if(id===requestId) items.value = [];
   } finally {
-    loading.value = false;
+    if(id===requestId) loading.value = false;
   }
 };
 
@@ -74,7 +78,7 @@ onMounted(async () => {
   ]);
   allItems.value = all.items;
   items.value = all.items;
-  report.value = reportRes.report;
+  report.value = "isDemo" in reportRes && reportRes.isDemo ? null : reportRes.report;
   loading.value = false;
   allProductsMap.value = Object.fromEntries(productList.items.map((item) => [item.product.id, item.product]));
 });
@@ -82,7 +86,7 @@ onMounted(async () => {
 const verdictLabel = (value: IngredientFaq["verdict"]) => (value === "good" ? "友好" : "留意");
 
 const fitLine = (item: IngredientFaq) => {
-  const profile = report.value?.profile;
+  const profile = report.value?.source === "cloud" && !report.value.personalizationEnabled ? null : report.value?.profile;
   if (!profile) return "完成发质检测后，可查看针对你的建议。";
   if (item.suit.includes(profile.id)) return `适合你当前的「${profile.shortName}」状态，可以优先考虑。`;
   if (item.verdict === "good") return `对「${profile.shortName}」温和友好，可作为日常备选。`;
@@ -126,7 +130,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
 
     <header class="ing-intro page-pad">
       <h1 class="display">看懂瓶身上的<br />每一个名字。</h1>
-      <p>不制造焦虑，也不神化成分。小蜜把每个名字讲清楚：它做什么、适合谁、怎么用更稳妥。</p>
+      <p>{{ api.mode === "mock" ? "成分资料及关联商品为本地示例，不能用于确认真实配方。" : "成分资料由接口提供，仅作参考。" }}</p>
 
       <label class="field ing-search">
         <Search :size="17" :stroke-width="1.9" />
@@ -135,6 +139,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
       </label>
     </header>
 
+    <details class="page-pad"><summary>我的成分记录与避用偏好</summary><PersonalPanel mode="ingredients" :query="query" /></details>
     <!-- 本期手帖 -->
     <!-- 搜索/筛选/展开条目时隐藏 spotlight，避免与结果区信息竞争 -->
     <section v-if="spotlight && !searching && !expandedId" class="page-pad ing-spot">
@@ -227,6 +232,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
 
           <Transition name="expand">
             <div v-if="expandedId === item.id" class="ing__body">
+              <button class="ing__spotlink" @click="personal.data.favoriteIngredients = personal.data.favoriteIngredients.includes(item.name) ? personal.data.favoriteIngredients.filter(x=>x!==item.name) : [...personal.data.favoriteIngredients,item.name]">{{ personal.data.favoriteIngredients.includes(item.name) ? '取消收藏' : '收藏此成分' }}</button>
               <div class="ing__block">
                 <span>它是什么</span>
                 <p>{{ item.what }}</p>
@@ -239,7 +245,7 @@ const paletteBg = (item: { visual: { palette: keyof typeof productPalettes } }) 
                 <Sparkles :size="13" :stroke-width="2" />
                 <p>{{ fitLine(item) }}</p>
               </div>
-              <div v-if="relatedProducts(item.relatedProductIds).length" class="ing__related">
+              <p v-if="api.mode === 'mock'">以下为演示商品关联，非真实配方信息。</p><div v-if="relatedProducts(item.relatedProductIds).length" class="ing__related">
                 <button
                   v-for="p in relatedProducts(item.relatedProductIds)"
                   :key="p.id"

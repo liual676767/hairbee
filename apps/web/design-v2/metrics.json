@@ -1,0 +1,103 @@
+{
+  "browser": "159.0.4402.78",
+  "results": [
+    {
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.5,
+      "LCP": 788,
+      "CLS": 0,
+      "INP": 40,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.4,
+      "LCP": 232,
+      "CLS": 0,
+      "INP": 48,
+      "errors": []
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.2,
+      "LCP": 216,
+      "CLS": 0,
+      "INP": 48,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.4,
+      "LCP": 184,
+      "CLS": 0,
+      "INP": 48,
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 143.1,
+      "LCP": 252,
+      "CLS": 0,
+      "INP": 64,
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.4,
+      "LCP": 296,
+      "CLS": 0,
+      "INP": 48,
+      "errors": []
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0,
+      "gpu": true,
+      "titleLines": 1,
+      "controls": true,
+      "stale": false,
+      "fps": 144.3,
+      "LCP": 288,
+      "CLS": 0,
+      "INP": 32,
+      "errors": []
+    }
+  ]
+}

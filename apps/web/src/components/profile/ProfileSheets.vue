@@ -47,6 +47,10 @@ const emit = defineEmits<{
 }>();
 
 const reminders = reactive({ retest: true, checkin: true, notes: false });
+const reminderKey = "hairbee:reminders";
+if (!props.isRemote) {
+  try { Object.assign(reminders, JSON.parse(localStorage.getItem(reminderKey) || "{}")); } catch { /* defaults */ }
+}
 const feedbackText = ref("");
 
 const member = computed(() => props.overview?.member ?? null);
@@ -74,8 +78,12 @@ const submitFeedback = () => {
 };
 
 const saveReminders = () => {
+  if (!props.isRemote) {
+    try { localStorage.setItem(reminderKey,JSON.stringify(reminders)); }
+    catch { toast("未能保存提醒偏好","warn"); return; }
+  }
   openReminder.value = false;
-  toast("提醒设置已保存（本机演示）", "success");
+  toast(props.isRemote ? "仅本次页面保留设置，未发送通知" : "提醒设置已保存（本机演示）", "success");
 };
 </script>
 
@@ -109,11 +117,7 @@ const saveReminders = () => {
         <b class="num">{{ beans }}</b>
         <em>积分账户尚未接入后端，以下为演示口径</em>
       </div>
-      <ul class="ledger">
-        <li><span><i class="is-plus">+</i>完成发质检测</span><b class="num">+30</b></li>
-        <li><span><i class="is-plus">+</i>21 天养护打卡</span><b class="num">+{{ Math.min((overview?.checkin.streak ?? 0) * 5, 100) || 20 }}</b></li>
-        <li><span><i class="is-plus">+</i>新手体验奖励</span><b class="num">+95</b></li>
-      </ul>
+      <p>演示规则 · 每次检测 +30，打卡奖励按周期天数计算。</p>
       <p class="beans__note">蜜豆可通过打卡、检测、邀请获得；抵扣与兑换规则需后台配置，当前不可提现。</p>
     </div>
   </SheetModal>
@@ -127,7 +131,7 @@ const saveReminders = () => {
         <span class="fav__main">
           <em>{{ item.product.brand }}</em>
           <b>{{ item.product.name }}</b>
-          <span><i class="num">¥{{ item.product.price }}</i><small>匹配 {{ item.fitScore }}%</small></span>
+          <span><i class="num">{{ item.product.price > 0 ? "¥" + item.product.price : "价格待确认" }}</i><small>{{ item.fitScore > 0 ? (isRemote ? "匿名推荐 " : "匹配 ") + item.fitScore + "%" : "暂无匹配分" }}</small></span>
         </span>
         <ChevronRight :size="16" :stroke-width="2" class="fav__chev" />
       </button>
@@ -184,7 +188,7 @@ const saveReminders = () => {
         <p>每完成 1 次发质检测计 1 次进度。会员价格、权益与有效期需后台配置，支付未接入时不可开通。</p>
       </div>
       <ul class="member__perks">
-        <li><Sparkles :size="15" :stroke-width="1.9" /><span><b>趋势对比报告</b><em>自动叠加历次检测，看到变化曲线（规划中）</em></span></li>
+        <li><Sparkles :size="15" :stroke-width="1.9" /><span><b>趋势对比报告</b><em>可在历史报告中选择两次检测对比</em></span></li>
         <li><Gift :size="15" :stroke-width="1.9" /><span><b>生日月权益</b><em>当月精选货架专属优惠（规划中）</em></span></li>
         <li><BookOpen :size="15" :stroke-width="1.9" /><span><b>成分手帖优先读</b><em>新成分解读提前开放（规划中）</em></span></li>
       </ul>
@@ -224,29 +228,29 @@ const saveReminders = () => {
     <div class="privacy-list">
       <div class="privacy-row">
         <span class="privacy-row__icon"><ShieldCheck :size="17" :stroke-width="1.9" /></span>
-        <div><b>照片使用授权</b><p>当前：仅本次分析使用。原始照片按留存规则删除，报告不保存原图。</p></div>
+        <div><b>照片使用授权</b><p>{{ isRemote ? "确认后会上传照片，服务端保留期限待确认。" : "本机检查画质，离开检测流程后释放原图，不上传。" }}</p></div>
       </div>
       <div class="privacy-row">
         <span class="privacy-row__icon"><BookOpen :size="17" :stroke-width="1.9" /></span>
-        <div><b>个性化推荐</b><p>当前：已开启。仅使用你的问卷与报告结果排序，不影响广告披露。</p></div>
+        <div><b>个性化推荐</b><p>{{ isRemote ? "推荐依据以接口实际返回为准。" : "按问卷规则排序，未检测时使用示例问卷。" }}</p></div>
       </div>
       <div class="privacy-row">
         <span class="privacy-row__icon"><Info :size="17" :stroke-width="1.9" /></span>
-        <div><b>数据留存</b><p>报告与打卡记录保存在本机；登录后同步至云端，仅你本人可见。</p></div>
+        <div><b>数据留存</b><p>{{ isRemote ? "远端数据由服务端管理，暂不支持在线导出或删除。" : "报告、问卷草稿、打卡日期和收藏保存在本机。导出包含养护笔记和当前标签页手记，不含原图或临时对话。" }}</p></div>
       </div>
     </div>
     <template #footer>
-      <div class="privacy-actions">
-        <button type="button" class="btn btn--ghost btn--block" @click="emit('export-data')">导出我的数据（演示）</button>
+      <div v-if="!isRemote" class="privacy-actions">
+        <button type="button" class="btn btn--ghost btn--block" @click="emit('export-data')">导出本机演示数据</button>
         <button type="button" class="btn btn--soft btn--block" @click="emit('delete-data')">
-          <Trash2 :size="15" :stroke-width="2" /> 申请删除全部数据（演示）
+          <Trash2 :size="15" :stroke-width="2" /> 清除本机演示数据
         </button>
       </div>
     </template>
   </SheetModal>
 
   <!-- 意见反馈 -->
-  <SheetModal v-model="openFeedback" title="意见反馈" sub="你的每一条反馈，都会进入小蜜的改进清单">
+  <SheetModal v-model="openFeedback" title="意见反馈" sub="下载反馈草稿，仅保存到本机，不会发送">
     <div class="feedback">
       <div class="feedback__chips">
         <button
@@ -264,7 +268,7 @@ const saveReminders = () => {
       <span class="feedback__count num">{{ feedbackText.length }} / 300</span>
     </div>
     <template #footer>
-      <button type="button" class="btn btn--dark btn--block" @click="submitFeedback">提交反馈</button>
+      <button type="button" class="btn btn--dark btn--block" @click="submitFeedback">下载反馈草稿</button>
     </template>
   </SheetModal>
 
@@ -279,7 +283,7 @@ const saveReminders = () => {
       </p>
       <ul class="about__meta">
         <li><span>产品版本</span><b class="num">HairBee 2.0</b></li>
-        <li><span>当前状态</span><b>{{ isRemote ? "已连接真实服务" : "演示数据模式" }}</b></li>
+        <li><span>当前状态</span><b>{{ isRemote ? "远端接口模式" : "演示数据模式" }}</b></li>
         <li><span>手机号</span><b class="num">{{ overview?.user.phone ? maskPhone(overview.user.phone) : "未绑定" }}</b></li>
         <li><span>定位</span><b>日常护发参考，不构成医疗诊断</b></li>
       </ul>

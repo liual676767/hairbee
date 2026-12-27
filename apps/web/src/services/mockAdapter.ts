@@ -31,7 +31,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const activeReport = (): AnalysisReport => {
   const report = getActiveReport();
   if (report) return report;
-  return analyzeHair(defaultAnswers, { photoQuality: "good" });
+  return analyzeHair(defaultAnswers, { id: "sample", photoQuality: "questionnaire_only" });
 };
 
 const toProductWithFit = (item: Recommendation): ProductWithFit => ({
@@ -46,7 +46,7 @@ const buildIntro = (report: AnalysisReport): ChatMessage => ({
   id: "m-intro",
   role: "assistant",
   createdAt: new Date().toISOString(),
-  text: `嗨，我是小蜜。\n我看过你最新的报告：「${report.title}」，综合状态 ${report.score} 分。今天想从哪聊起？`,
+  text: !getActiveReport() ? "你好，我是小蜜。先完成问卷可查看个人建议。" : `嗨，我是小蜜。\n我看过你最新的报告：「${report.title}」，综合状态 ${report.score} 分。今天想从哪聊起？`,
   productIds: [],
   ingredientIds: [],
   chips: advisorSuggestions,
@@ -159,7 +159,7 @@ export const mockAdapter: ApiClient = {
     }
     const report = getActiveReport();
     if (!report) {
-      return { report: analyzeHair(defaultAnswers, { photoQuality: "good" }), isDemo: true };
+      return { report: analyzeHair(defaultAnswers, { id: "sample", photoQuality: "questionnaire_only" }), isDemo: true };
     }
     return { report, isDemo: false };
   },
@@ -264,7 +264,7 @@ export const mockAdapter: ApiClient = {
     const message: ChatMessage = {
       id: `m-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
       role: "assistant",
-      text: reply.text,
+      text: getActiveReport() ? reply.text : "【示例问卷，未检测你的发质】\n" + reply.text.replaceAll("你的", "示例中的"),
       createdAt: new Date().toISOString(),
       productIds: reply.productIds ?? [],
       ingredientIds: reply.ingredientIds ?? [],

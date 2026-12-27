@@ -1,0 +1,91 @@
+name: hairbee-prod
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+services:
+  db:
+    <<: *common
+    image: pgvector/pgvector:pg16
+    command: ["postgres","-c","shared_buffers=48MB","-c","max_connections=45","-c","work_mem=2MB"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_USER: hairbee
+      POSTGRES_DB: hairbee
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-U","hairbee"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    <<: *common
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes","--maxmemory","48mb","--maxmemory-policy","noeviction"]
+    volumes: ["cache:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    <<: *common
+    image: hairbee-api:${RELEASE:?required}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: ["uploads:/srv/data/uploads"]
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      DEMO_MODE: "false"
+      AUTO_BOOTSTRAP_ADMIN: "false"
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?required}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?required}
+      SECRET_KEY: ${SECRET_KEY:?required}
+      UC_JWT_SECRET: ${UC_JWT_SECRET:?required}
+      UC_ENV: production
+      UC_SEED_DEMO: "false"
+      UC_SMS_PROVIDER: disabled
+      CORS_ORIGINS: https://${DOMAIN:?required}
+      DATABASE_URL: postgresql+asyncpg://hairbee:${POSTGRES_PASSWORD}@db/hairbee
+      HAIRBEE_DATABASE_URL: &sync postgresql+psycopg://hairbee:${POSTGRES_PASSWORD}@db/hairbee
+      RECO_DATABASE_URL: *sync
+      REDIS_URL: redis://redis:6379/0
+      RECO_REDIS_URL: redis://redis:6379/1
+      DATA_DIR: /srv/data
+      UPLOAD_DIR: /srv/data/uploads
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: https://api.deepseek.com
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_MODEL: ${VISION_MODEL:-qwen-vl-max}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      RECO_EMBEDDING_PROVIDER: openai_compatible
+      RECO_EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      RECO_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      RECO_DB_POOL_SIZE: "2"
+      RECO_DB_MAX_OVERFLOW: "1"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5)"]
+      interval: 10s
+      timeout: 7s
+      retries: 8
+  web:
+    <<: *common
+    image: hairbee-web:${RELEASE:?required}
+    environment:
+      DOMAIN: ${DOMAIN:?required}
+      NGINX_ENVSUBST_FILTER: "^DOMAIN"
+    volumes: ["/opt/hairbee/tls:/tls:ro"]
+    ports: ["80:80","443:443"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  pg:
+  cache:
+  uploads:

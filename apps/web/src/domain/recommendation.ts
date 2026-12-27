@@ -281,7 +281,7 @@ export const analyzeHair = (answers: DiagnosisAnswers, options: AnalyzeOptions =
     .join("、")}为核心，先一次只调整一个变量，连续观察 7 至 14 天。`;
 
   return {
-    id: options.id ?? `FXM-${dateKey(createdAt).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`,
+    id: options.id ?? `FXM-${dateKey(createdAt).replace(/-/g, "")}-${crypto.randomUUID?.() ?? (Date.now().toString(36) + Math.random().toString(36).slice(2))}`,
     createdAt: createdAt.toISOString(),
     score,
     confidence: confidenceBase,
@@ -295,13 +295,13 @@ export const analyzeHair = (answers: DiagnosisAnswers, options: AnalyzeOptions =
     recommendations,
     personalizationEnabled: options.personalized ?? true,
     imageQuality: photoQuality,
-    disclaimer: "本报告由 AI 辅助生成，仅供日常护发参考，不构成医疗诊断或治疗建议。",
+    disclaimer: "本报告根据本地问卷规则生成，仅供日常护发参考，不构成医疗诊断或治疗建议。",
     input: { ...answers },
     source: options.source ?? "mock",
     aiMetadata: {
-      isAiGenerated: photoQuality !== "questionnaire_only",
-      disclosure: photoQuality !== "questionnaire_only" ? "ai_assisted" : "rule_engine_assisted",
-      generationMethod: photoQuality !== "questionnaire_only" ? "vision_model" : "rule_engine",
+      isAiGenerated: false,
+      disclosure: "rule_engine_assisted",
+      generationMethod: "rule_engine",
       provider: "local-mock",
       model: "faxiaomi-hair-engine-v2.0",
       promptVersion: "questionnaire-v2.0",
