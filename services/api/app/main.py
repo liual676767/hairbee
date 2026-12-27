@@ -363,7 +363,7 @@ def create_app(
         from app.ops.service import OpsService
 
         _ops_sync_url, _ = resolve_database_urls()
-        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=4, max_overflow=6, future=True)
+        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=2, max_overflow=1, future=True)
         ops_service = OpsService(ops_engine)
         ops_insights = InsightsService(ops_engine)
 

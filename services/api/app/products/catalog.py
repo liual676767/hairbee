@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -120,6 +121,8 @@ def _load_manifest() -> dict[str, Any]:
 @lru_cache(maxsize=4)
 def load_catalog(path: str | None = None) -> Catalog:
     """加载目录并执行确定性合规过滤；结果按路径缓存（目录是只读公共数据）。"""
+    if os.getenv("APP_ENV", "").lower() == "production":
+        return Catalog(version_tag="disabled", data_source="no_demo", is_demo=False)
     file_path = Path(path) if path else DATA_FILE
     manifest = _load_manifest()
     rows: list[dict[str, Any]] = []

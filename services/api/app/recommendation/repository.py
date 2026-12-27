@@ -6,12 +6,17 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from sqlalchemy import text
 
 from .db import RecoDatabase
 from .utils import vector_literal
+
+
+def _production() -> bool:
+    return os.getenv("APP_ENV", "").lower() == "production"
 
 
 def _json(value: Any) -> str:
@@ -137,6 +142,8 @@ class RecoRepository:
         sql = "SELECT * FROM reco_products WHERE dataset_version_id = :v"
         if approved_only:
             sql += " AND review_status = 'approved' AND is_active = TRUE"
+        if _production():
+            sql += " AND NOT is_demo AND review_status = 'approved' AND is_active"
         sql += " ORDER BY product_uid"
         with self.db.engine.connect() as conn:
             rows = [dict(r) for r in conn.execute(text(sql), {"v": version_id}).mappings().all()]
@@ -145,6 +152,8 @@ class RecoRepository:
 
     def get_product(self, product_id: str, *, version_id: int | None = None) -> dict[str, Any] | None:
         sql = "SELECT * FROM reco_products WHERE id::text = :pid"
+        if _production():
+            sql += " AND NOT is_demo AND review_status = 'approved' AND is_active"
         params: dict[str, Any] = {"pid": product_id}
         if version_id is not None:
             sql += " AND dataset_version_id = :v"
@@ -212,6 +221,8 @@ class RecoRepository:
             "qvec": vector_literal(query_vector),
             "k": int(limit),
         }
+        if _production():
+            sql += " AND NOT p.is_demo"
         if allowed_ids is not None:
             if not allowed_ids:
                 return []
@@ -258,6 +269,8 @@ class RecoRepository:
               AND p.review_status = 'approved' AND p.is_active = TRUE
               AND {match_expr}
         """
+        if _production():
+            sql += " AND NOT p.is_demo"
         if allowed_ids is not None:
             if not allowed_ids:
                 return []
