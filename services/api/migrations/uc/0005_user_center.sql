@@ -351,3 +351,11 @@ CREATE INDEX IF NOT EXISTS ix_uc_care_tasks_plan_id ON uc_care_tasks (plan_id);
 CREATE INDEX IF NOT EXISTS ix_uc_checkin_user_date ON uc_checkins (user_id, checkin_date);
 CREATE INDEX IF NOT EXISTS ix_uc_checkins_plan_id ON uc_checkins (plan_id);
 CREATE INDEX IF NOT EXISTS ix_uc_checkins_user_id ON uc_checkins (user_id);
+
+-- Phase 3: one explicitly selected task set per user and local calendar day.
+CREATE TABLE IF NOT EXISTS uc_daily_tasks (
+    user_id VARCHAR(36) NOT NULL REFERENCES uc_users(id) ON DELETE CASCADE,
+    task_date DATE NOT NULL,
+    done JSON NOT NULL,
+    PRIMARY KEY (user_id, task_date)
+);

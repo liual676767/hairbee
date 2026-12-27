@@ -49,7 +49,7 @@ def _foundation_engine() -> Engine:
         from app.integration.env import resolve_database_urls
 
         sync_url, _ = resolve_database_urls()
-        _ENGINE = create_engine(sync_url, pool_pre_ping=True, pool_size=3, max_overflow=5, future=True)
+        _ENGINE = create_engine(sync_url, pool_pre_ping=True, pool_size=2, max_overflow=1, pool_timeout=5, future=True)
     return _ENGINE
 
 
@@ -64,15 +64,25 @@ def resolve_foundation_user(token: str) -> dict[str, Any]:
     payload = decode_token(token, expected_type=ACCESS)
     if payload.get("utype") != "user":
         raise UnauthorizedError("登录凭证类型不正确", code=ERR_TOKEN_INVALID)
+    from app.core.config import settings
+
     user_id = str(payload["sub"])
+    sid = payload.get("sid")
+    if not sid and settings.is_production:
+        raise UnauthorizedError("登录已失效，请重新登录", code=ERR_TOKEN_INVALID)
     with _foundation_engine().connect() as conn:
         row = conn.execute(
-            text("SELECT id, user_no, nickname, status, is_demo FROM users WHERE id = :id"),
-            {"id": user_id},
+            text(
+                "SELECT u.id, u.user_no, u.nickname, u.status, u.is_demo FROM users u "
+                "JOIN refresh_tokens t ON t.user_id = u.id AND t.user_type = 'user' "
+                "WHERE u.id = :id AND t.jti = :sid AND t.revoked_at IS NULL AND t.expires_at > CURRENT_TIMESTAMP"
+                if sid else "SELECT id, user_no, nickname, status, is_demo FROM users WHERE id = :id"
+            ),
+            {"id": user_id, "sid": payload.get("sid")},
         ).fetchone()
     if row is None:
         raise UnauthorizedError("账号不存在或登录已失效")
-    if row.status != "active":
+    if row.status != "active" or (row.is_demo and not settings.DEMO_MODE):
         from app.core.exceptions import ERR_ACCOUNT_DISABLED, ForbiddenError
 
         raise ForbiddenError("账号已被停用或注销", code=ERR_ACCOUNT_DISABLED)
@@ -167,12 +177,12 @@ def _provision_uc_user(session: Session, user_id: str, username: str, nickname: 
         user.id,
         "system",
         "欢迎来到发小蜜",
-        "已开通个人中心并获得 100 蜜豆新友见面礼，一张新客立减券已放入你的卡包。",
+        "个人中心已开通。请在账户中查看实际积分和优惠券记录。",
         link="/points",
         created_at=now,
     )
     session.flush()
-    logger.info("统一账号首次访问个人中心，已开通档案 user_id=%s username=%s", user_id, candidate)
+    logger.info("已开通个人中心档案")
     return user
 
 
@@ -218,7 +228,15 @@ def make_unified_require_auth():
                 raise UCError("ACCOUNT_DISABLED", message, 401) from exc
             raise UCError("TOKEN_INVALID", message, 401) from exc
 
+        # 同一账号首次并发请求只补建一次档案和令牌，锁随本次事务释放。
+        if session.get_bind().dialect.name == "postgresql":
+            session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:uid))"),
+                {"uid": identity["id"]},
+            )
         user = _provision_uc_user(session, identity["id"], identity["user_no"], identity["nickname"])
+        if user.status != "active" or user.password_hash != EXTERNAL_AUTH_MARKER:
+            raise UCError("ACCOUNT_DISABLED", "账号不可用", 401)
         # 第八阶段：基础域资料变更后，个人中心读取前把共享字段同步进 uc_users
         # （否则 PUT /users/me 已落库、个人中心仍显示旧昵称/旧签名）。
         from app.integration.profile_bridge import sync_foundation_to_uc

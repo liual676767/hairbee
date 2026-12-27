@@ -208,7 +208,7 @@ def register_user(session: Session, payload: RegisterIn, user_agent: str = "") -
         user.id,
         "system",
         "欢迎来到发小蜜",
-        "已完成注册并获得 100 蜜豆新友见面礼，一张新客立减券已放入你的卡包。",
+        "注册成功。请在账户中查看实际积分和优惠券记录。",
         link="/points",
         created_at=now,
     )

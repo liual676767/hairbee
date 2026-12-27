@@ -18,7 +18,7 @@ import logging
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, inspect, select, update
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger("hairbee.integration.account_purge")
@@ -43,10 +43,16 @@ def purge_unified_identity(user_id: str) -> dict[str, int]:
     counts: dict[str, int] = {}
     uid = uuid.UUID(str(user_id))
 
+    analysis_ids: list[str] = []
     with link_engine().connect() as conn:
-        analysis_ids = [
-            str(row[0]) for row in conn.execute(select(AnalysisLink.analysis_id).where(AnalysisLink.user_id == user_id))
-        ]
+        # A foundation + user_center installation may never have mounted AI.
+        # When AI is configured, a missing link table must still be reported.
+        if _runtime is not None or inspect(conn).has_table(AnalysisLink.__tablename__):
+            analysis_ids = [
+                str(row[0]) for row in conn.execute(
+                    select(AnalysisLink.analysis_id).where(AnalysisLink.user_id == user_id)
+                )
+            ]
     counts["analyses"] = len(analysis_ids)
 
     files: list[str] = []
@@ -77,7 +83,7 @@ def purge_unified_identity(user_id: str) -> dict[str, int]:
 
     with Session(_foundation_engine()) as session:
         # 审计日志保留（合规），但去除可识别身份的主体 ID
-        session.execute(update(AuditLog).where(AuditLog.actor_id == uid).values(actor_id=None))
+        session.execute(update(AuditLog).where(AuditLog.actor_id == uid, AuditLog.actor_type == 'user').values(actor_id=None, ip=None, resource_id=None))
         refresh_deleted = session.execute(
             delete(RefreshToken).where(RefreshToken.user_id == uid, RefreshToken.user_type == "user")
         ).rowcount
