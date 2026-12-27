@@ -4,7 +4,7 @@ import { api } from "@/services";
 import { clearSession, isAuthenticated } from "@/services/session";
 
 /** remote 模式下未登录会被拦截的个人页面（浏览型页面不拦） */
-const AUTH_REQUIRED = new Set(["profile", "checkin", "history"]);
+const AUTH_REQUIRED = new Set(["profile","checkin","history","detect-photo","detect-quiz","detect-analyzing","report","advisor"]);
 
 const router = createRouter({
   history: createWebHashHistory(),

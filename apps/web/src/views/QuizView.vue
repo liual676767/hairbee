@@ -9,6 +9,7 @@ import Lab from "./detection/Lab.vue";
 import BeeAction from "@/components/atelier/BeeAction.vue";
 import { confirmQuiz } from "./detection/run";
 
+const agreed = ref(false);
 const router = useRouter();
 const questions = ref<DiagnosisQuestion[]>([]);
 const index = ref(0),
@@ -67,6 +68,7 @@ function restart() {
   go(0);
 }
 function analyze() {
+  if(api.mode==="remote" && !agreed.value) return;
   const values: DiagnosisAnswers = {};
   for (const q of questions.value) {
     const opt = answer(q);
@@ -175,12 +177,13 @@ const positions: Record<string, string> = {
               {{
                 api.mode === "mock"
                   ? "本地规则生成演示报告，不进行头皮识别。"
-                  : "确认后将提交答案和已选照片，服务端可能要求补充照片。"
+                  : "本服务仅用于日常洗护参考，不能代替医疗诊断。"
               }}
             </p>
+            <label v-if="api.mode==='remote'"><input type="checkbox" v-model="agreed"/> 同意处理本次问卷，交外部文本模型分析，并在账户保存结果。可在个人中心撤回授权。</label>
             <div class="row">
               <button class="link" @click="go(total - 1)">上一题</button
-              ><BeeAction @click="analyze">确认并开始分析</BeeAction>
+              ><BeeAction :disabled="api.mode==='remote' && !agreed" @click="analyze">确认并开始分析</BeeAction>
             </div>
           </div>
         </Transition>

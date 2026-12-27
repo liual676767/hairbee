@@ -8,6 +8,7 @@ import BeeAction from "@/components/atelier/BeeAction.vue";
 import Lab from "./detection/Lab.vue";
 import MicroScene from "./detection/MicroScene.vue";
 import { submit, takeConfirmation } from "./detection/run";
+import { cancelAnalysis } from "@/services/httpAdapter";
 const router = useRouter();
 const mock = api.mode === "mock";
 const answers = takeConfirmation();
@@ -26,7 +27,7 @@ const steps = mock
     ]
   : [
       ["数据整理", "核对本次提交内容。"],
-      ["等待服务端报告", "接口未提供分步状态。停止等待不会撤销已提交的请求。"],
+      ["等待服务端报告", "接口未提供分步状态。取消须等待服务器确认。"],
       ["已收到报告", "正在打开报告。"],
     ];
 const step = ref(0),
@@ -46,8 +47,12 @@ function stop() {
   clearTimeout(timer);
   clearTimeout(deadline);
 }
-function cancel() {
+async function cancel() {
   stop();
+  if(!mock && posting.value) {
+    try { await cancelAnalysis() }
+    catch { error.value="取消未获确认，请检查网络与历史任务"; posting.value=false; return }
+  }
   router.replace("/detect/quiz");
 }
 function network() {
@@ -174,7 +179,7 @@ onBeforeUnmount(() => {
         <div v-if="!done" class="actions">
           <BeeAction v-if="error" @click="start">重试</BeeAction>
           <button v-if="!mock || !posting" class="link" @click="cancel">
-            {{ error ? "返回问卷" : mock ? "取消分析" : "停止等待并返回问卷" }}
+            {{ error ? "返回问卷" : mock ? "取消分析" : "取消请求并返回问卷" }}
           </button>
           <small v-else>正在保存报告…</small>
         </div>

@@ -250,6 +250,7 @@ export interface HomeOverview {
 }
 
 export interface PhotoMeta {
+  extra?: PhotoMeta[];
   name: string;
   dataUrl: string;
   isSample: boolean;

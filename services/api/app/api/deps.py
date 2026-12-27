@@ -55,12 +55,13 @@ async def get_current_user(
     payload = decode_token(credentials.credentials, expected_type=ACCESS)
     if payload.get("utype") != "user":
         raise UnauthorizedError("登录凭证类型不正确", code=ERR_TOKEN_INVALID)
-    request.state.auth_session_id = await _active_session(db, payload)
+
     user = await db.get(User, payload["sub"])
     if not user:
         raise UnauthorizedError("账号不存在或登录已失效")
     if user.status != "active":
         raise ForbiddenError("账号已被停用或注销", code=ERR_ACCOUNT_DISABLED)
+    request.state.auth_session_id = await _active_session(db, payload)
     if user.is_demo and not settings.DEMO_MODE:
         raise ForbiddenError("演示模式未开启", code=ERR_DEMO_ONLY)
     return user
