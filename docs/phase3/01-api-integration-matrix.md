@@ -1,4 +1,28 @@
-# 统一接口矩阵（基线，集成结果见交付报告）
+# 统一接口矩阵（集成增量与第二阶段基线）
+|页面|业务|前端方法|接口|HTTP|请求字段或模型|响应字段或模型|表域|状态|Mock依赖|缺口|修复|验收|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|注册|注册|request|/api/v1/auth/register|POST|account,password,nickname,consent_privacy|token,user|users,refresh_tokens|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|登录|登录|request|/api/v1/auth/login|POST|account,password|token,user|refresh_tokens|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|资料|资料|save|/api/v1/user-center/profile|PATCH|nickname|user|uc_users|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|隐私|隐私|submitAnalysis|/api/v1/user-center/privacy/consents/{type}|PUT|granted|授权状态|uc_privacy_consents|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|分析|分析|submitAnalysis|/api/v1/user-center/analyses|POST|{}|id,state|analyses,integration_analysis_links|✅ 已完成并验证|无|仅本地|隔离库回归|本地 201|
+|上传|上传|submitAnalysis|/api/v1/user-center/analyses/{id}/photos|POST|file,view_type,X-Photo-Consent|photos,quality_passed|photos|✅ 已完成并验证|无|仅本地|隔离库回归|本地 201|
+|问卷|问卷|submitAnalysis|/api/v1/user-center/analyses/{id}/questionnaire|PUT|Questionnaire|state|analyses|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|分析|分析|submitAnalysis|/api/v1/user-center/analyses/{id}/start|POST|X-Photo-Consent（有图）|state,missing_services|analyses|🟡 部分完成|无|待完整正向联调|隔离库回归|本地 202 blocked_config|
+|取消|取消|cancelAnalysis|/api/v1/user-center/analyses/{id}/cancel|POST|id|state|analyses|🟡 部分完成|无|待完整正向联调|隔离库回归|本地 跨账号404|
+|删除照片|删除照片|remove|/api/v1/user-center/analyses/{id}/photos/{photo_id}|DELETE|id,photo_id|photos|photos|✅ 已完成并验证|无|仅本地|隔离库回归|本地 删除后列表回读|
+|新建养护|新建养护|sync|/api/v1/user-center/plans|POST|title,goal|计划|uc_care_plans|✅ 已完成并验证|无|仅本地|隔离库回归|本地 201|
+|调整养护|调整养护|sync|/api/v1/user-center/plans/{id}|PATCH|status|计划|uc_care_plans|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|任务|任务|toggleCareTask|/api/v1/user-center/checkins/tasks|PUT|done[]|done[]|uc_daily_tasks|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|任务|任务|readCareTasks|/api/v1/user-center/checkins/tasks|GET|无|done[]|uc_daily_tasks|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|打卡|打卡|checkIn|/api/v1/user-center/checkins|POST|note|checkin|uc_checkins|✅ 已完成并验证|无|仅本地|隔离库回归|本地 201 重复409|
+|导出|导出|download|/api/v1/user-center/privacy/export|GET|page|daily_tasks,plans,has_more|uc_*|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|注销|注销|erase|/api/v1/user-center/account/delete|POST|password,confirmation|注销结果|uc_users,users|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
+|顾问|顾问|deleteRemoteChat|/api/v1/advisor/messages|DELETE|会话标识|清除结果|Redis|🟡 部分完成|无|待完整正向联调|隔离库回归|本地 未测|
+|调整记录|调整记录|未接入页面|/api/v1/user-center/checkins/{id}|PATCH|note|记录|uc_checkins|🟡 部分完成|无|待完整正向联调|隔离库回归|本地 未测|
+
+## 原始 135 路径（前端方法按模块列示，逐项结果以上表为准）
+
 |页面|业务|前端方法|接口|HTTP|请求字段或模型|响应字段或模型|表域|状态|Mock依赖|缺口|修复|验收|
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 |其他/后台|获取客户端运行配置|待逐项映射|/api/v1/meta/config|GET| |ApiResponse_MetaConfig_|待核|🟡 部分完成|Pages独立|未逐条实测|校验鉴权与字段|HTTP+数据库回读|

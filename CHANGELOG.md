@@ -1,3 +1,9 @@
+## HairBee v0.3.0-rc.1 · 第三阶段测试候选
+
+🟡 部分完成。Pages 继续使用原演示版本。独立候选包含账户会话校验、照片与问卷授权、模型预算、任务与计划同步、运营指标和部署保护。没有完成真实模型、商品审核或正式上线。详见 [阶段审计](docs/phase3/00-current-state-audit.md)、[接口矩阵](docs/phase3/01-api-integration-matrix.md)、[部署与恢复](docs/phase3/04-production-deployment.md)。
+
+本地使用隔离 PostgreSQL + pgvector 和 Redis，按 services/api/requirements.txt 安装依赖，配置数据库连接后运行 python scripts/integration_init_db.py。apps/web 运行 npm ci，设置 VITE_API_MODE=remote 并 npm run build。返回 services/api 启动 python -m uvicorn app.main:app --host 127.0.0.1。无图问卷需 MIN_PHOTOS=0 且 REQUIRED_PHOTO_VIEWS 为空。禁止使用测试库运行生产或把密钥写入客户端。
+
 ## v0.2.0
 
 - 合并统一动效、照片与问卷、报告可视化、商品对比收藏、顾问与养护历史五个模块。
