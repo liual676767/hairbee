@@ -117,8 +117,18 @@ jobs:
           HAIRBEE_DATABASE_URL: postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_session_test
           REDIS_URL: redis://127.0.0.1:56379/5
           RECO_REDIS_URL: redis://127.0.0.1:56379/5
-          APP_ENV: test
-          DEMO_MODE: "true"
+          # This suite exercises the production account/advisor-history branches,
+          # so it must boot under production-mode hardening with throwaway values.
+          APP_ENV: production
+          UC_ENV: production
+          UC_SEED_DEMO: "false"
+          UC_SMS_PROVIDER: disabled
+          DEBUG: "false"
+          DEMO_MODE: "false"
+          AUTO_BOOTSTRAP_ADMIN: "false"
+          ADMIN_BOOTSTRAP_PASSWORD: ci-only-admin-password-unused-0123456789abcdef
+          DEMO_USER_PASSWORD: ci-only-demo-password-unused-0123456789abcdef
+          CORS_ORIGINS: https://ci.invalid
           SECRET_KEY: ci-only-secret-key-for-session-tests-0123456789abcdef012345
           UC_JWT_SECRET: ci-only-uc-jwt-secret-for-session-tests-0123456789abcdef
           DATA_DIR: /tmp/hairbee-ci-session-data
