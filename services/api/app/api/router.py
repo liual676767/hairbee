@@ -161,6 +161,8 @@ async def upload(
     rt = _rt(request)
     if view_type not in ALLOWED_VIEWS:
         raise ServiceError("PHOTO_VIEW_INVALID", f"不支持的拍摄角度：{view_type}", 422)
+    if rt.settings.app_env.lower() in {"prod", "production"} and request.headers.get("x-photo-consent") != "external-v1":
+        raise ServiceError("PHOTO_CONSENT_REQUIRED", "请先单独确认照片处理授权", 403)
     raw = await file.read(rt.settings.max_photo_bytes + 1)
     if len(raw) > rt.settings.max_photo_bytes:
         raise ServiceError(
@@ -180,7 +182,7 @@ async def upload(
     summary="删除照片（仅分析开始前；状态机会重算照片就绪状态）",
 )
 def remove_photo(analysis_id: str, photo_id: str, request: Request) -> dict[str, Any]:
-    return delete_photo(_rt(request), analysis_id, photo_id)
+    return delete_photo(_rt(request), analysis_id, photo_id, owner_verified=bool(getattr(request.state, "ai_identity", None)))
 
 
 @router.get("/analyses/{analysis_id}/photos/{photo_id}/file", tags=["photos"], summary="读取已重编码的照片文件")
@@ -221,7 +223,7 @@ def put_questionnaire(analysis_id: str, payload: Questionnaire, request: Request
 )
 async def start(analysis_id: str, request: Request) -> dict[str, Any]:
     rt = _rt(request)
-    snapshot = await run_in_threadpool(start_or_retry, rt, analysis_id)
+    snapshot = await run_in_threadpool(start_or_retry, rt, analysis_id, request.headers.get("x-photo-consent") == "external-v1")
     if snapshot["state"] == "queued":
         rt.engine.submit(analysis_id)
     return snapshot
@@ -236,7 +238,7 @@ async def start(analysis_id: str, request: Request) -> dict[str, Any]:
 )
 async def retry(analysis_id: str, request: Request) -> dict[str, Any]:
     rt = _rt(request)
-    snapshot = await run_in_threadpool(start_or_retry, rt, analysis_id)
+    snapshot = await run_in_threadpool(start_or_retry, rt, analysis_id, request.headers.get("x-photo-consent") == "external-v1")
     if snapshot["state"] == "queued":
         rt.engine.submit(analysis_id)
     return snapshot

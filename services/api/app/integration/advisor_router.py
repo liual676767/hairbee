@@ -39,7 +39,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, HTTPException
+from app.ai.production_policy import production
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
@@ -176,6 +177,8 @@ class _RedisBridge:
                 timeout=1.5,
             )
         except Exception as exc:  # noqa: BLE001 - 限流组件不可用时放行
+            if production():
+                raise HTTPException(503, "顾问会话服务不可用") from None
             logger.warning("顾问限流组件不可用，本次请求放行：%s", exc)
             return False, 0
         if current > limit:
@@ -196,6 +199,8 @@ class _RedisBridge:
         try:
             return await asyncio.wait_for(run_in_threadpool(self._get_sync, self._key(relative)), timeout=1.5)
         except Exception as exc:  # noqa: BLE001 - 历史读失败不影响本轮对话
+            if production():
+                raise HTTPException(503, "顾问会话服务不可用") from None
             logger.warning("顾问会话历史读取失败 key=%s err=%s", relative, exc)
             return []
 
@@ -217,6 +222,8 @@ class _RedisBridge:
                 timeout=1.5,
             )
         except Exception as exc:  # noqa: BLE001 - 写失败只丢历史，不影响回复
+            if production():
+                raise HTTPException(503, "顾问会话服务不可用") from None
             logger.warning("顾问会话历史写入失败 key=%s err=%s", relative, exc)
 
     def ttl_sync(self, relative: str) -> int:
@@ -232,6 +239,8 @@ class _RedisBridge:
                 run_in_threadpool(self._count_sync, self._key(relative), ttl), timeout=1.5
             )
         except Exception as exc:  # noqa: BLE001 - 配额组件不可用时按未超限处理
+            if production():
+                raise HTTPException(503, "顾问会话服务不可用") from None
             logger.warning("顾问每日配额计数失败，本次放行：%s", exc)
             return False, 0
         return used > limit, int(used)
@@ -243,6 +252,8 @@ def _bridge(request: Request) -> _RedisBridge | None:
     cache = getattr(runtime, "cache", None) if runtime is not None else None
     client = getattr(cache, "client", None) if cache is not None else None
     if client is None:
+        if production():
+            raise HTTPException(503, "会话服务不可用")
         return None
     prefix = getattr(cache, "prefix", None) or "hairbee"
     return _RedisBridge(client, prefix)
@@ -262,7 +273,7 @@ def _rate_limit_enabled() -> bool:
         return True
 
 
-async def _optional_identity(
+async def _read_identity(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> str | None:
@@ -279,6 +290,12 @@ async def _optional_identity(
         return None
     user_id = str(identity.get("id") or "").strip()
     return user_id or None
+
+
+async def _optional_identity(user_id: str | None = Depends(_read_identity)) -> str | None:
+    if production() and not user_id:
+        raise HTTPException(401, "请先登录")
+    return user_id
 
 
 def _make_message(role: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -305,6 +322,21 @@ def _make_message(role: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- endpoints
+@router.delete("/messages", summary="清除本人当前会话")
+async def delete_messages(request: Request, user_id: str | None = Depends(_optional_identity)):
+    if not user_id:
+        raise HTTPException(401, "请先登录")
+    bridge = _bridge(request)
+    if not bridge:
+        raise HTTPException(503, "会话服务不可用")
+    relative, _ = session_key(user_id, None, "")
+    try:
+        await run_in_threadpool(bridge.client.delete, bridge._key(relative))
+    except Exception:
+        raise HTTPException(503, "会话清除失败") from None
+    return {"deleted": True}
+
+
 @router.get("/messages", summary="读取顾问会话历史与默认追问建议")
 async def list_messages(
     request: Request,
@@ -324,6 +356,9 @@ async def post_message(
     payload: AdvisorMessageIn,
     user_id: str | None = Depends(_optional_identity),
 ) -> Any:
+    if production():
+        from app.integration.ai_access import assert_sensitive_consent
+        await run_in_threadpool(assert_sensitive_consent, user_id)
     text = (payload.text or "").strip()
     if not text:
         return _error_response(
@@ -385,7 +420,7 @@ async def post_message(
         text,
         history[-MAX_HISTORY_MESSAGES:],
         gateway,
-        available_products=payload.available_products,
+        available_products=[] if production() else payload.available_products,
         user_id=user_id,
     )
     assistant_message = _make_message("assistant", reply)
