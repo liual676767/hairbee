@@ -193,6 +193,17 @@ class AIGateway:
             "embedding": self._build_embedding_endpoints(),
         }
 
+        for endpoints in self._all.values():
+            for endpoint in endpoints:
+                self._validate_flash_endpoint(endpoint)
+
+    def _validate_flash_endpoint(self, endpoint: Endpoint) -> None:
+        if not self._production or not endpoint.configured:
+            return
+        if endpoint.model.strip().lower() in {"deepseek-flash", "deepseek-v4-flash"}:
+            if endpoint.base_url.rstrip("/") not in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}:
+                raise ValueError("DeepSeek Flash requires the official production API URL")
+
     # ------------------------------------------------------------------ endpoints
     def _fallback(
         self,
@@ -342,6 +353,7 @@ class AIGateway:
         if not model.strip():
             raise ValueError("模型 ID 不能为空")
         new_primary = replace(primary, model=model.strip())
+        self._validate_flash_endpoint(new_primary)
         self._all[modality] = [new_primary, *[e for e in self._all[modality] if e.is_fallback]]
         return new_primary
 
