@@ -112,6 +112,8 @@ def inspect_and_sanitize(raw: bytes, settings: Settings, declared_content_type: 
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
         raise PhotoDecodeError() from exc
 
+    if settings.app_env.lower() in {"prod", "production"}:
+        img.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
     width, height = img.size
     min_side = min(width, height)
 

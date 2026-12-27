@@ -34,7 +34,7 @@ class PhotoEvidence(StrictModel):
 
 class OrchestratorInput(StrictModel):
     questionnaire: Questionnaire
-    photos: list[PhotoEvidence] = Field(min_length=1, max_length=6)
+    photos: list[PhotoEvidence] = Field(min_length=0, max_length=6)
     requested_outputs: list[str] = Field(
         default_factory=lambda: ["发质档案", "护理建议", "7 日养护内容"]
     )
@@ -102,7 +102,7 @@ class VisionOutput(StrictModel):
 class HairProfileInput(StrictModel):
     questionnaire: Questionnaire
     plan: OrchestratorOutput
-    vision: VisionOutput
+    vision: VisionOutput | None
 
 
 class HairProfileOutput(StrictModel):

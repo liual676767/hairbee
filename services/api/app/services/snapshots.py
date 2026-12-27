@@ -215,6 +215,8 @@ def _build_steps(analysis: Analysis, settings: Settings) -> list[dict[str, Any]]
                 detail = "已入队，等待调度器接单" if state == AnalysisState.QUEUED else STAGE_DETAILS[key]
             else:
                 status, detail = "pending", ""
+        if key == "vision" and not passed_count and not (report and report.content_json.get("vision")):
+            status, detail = "pending", "未分析照片"
         steps.append(_step(key, title, subtitle, status, detail, agent=agent))
 
     # 8. 报告

@@ -136,7 +136,7 @@ def upload_photo(
     photo_id = str(uuid.uuid4())
     relative = f"{analysis_id}/{photo_id}.jpg"
     rt.storage.save_jpeg(analysis_id, photo_id, sanitized.data)
-    safe_original = (original_name or "").replace("\\", "/").split("/")[-1][:180] or "photo.jpg"
+    safe_original = "photo.jpg" if rt.settings.app_env.lower() in {"prod", "production"} else (original_name or "").replace("\\", "/").split("/")[-1][:180] or "photo.jpg"
     now = _now()
     try:
         with rt.db.session() as session:
@@ -196,13 +196,14 @@ def upload_photo(
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
 
-def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str) -> dict[str, Any]:
+def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str, *, owner_verified: bool = False) -> dict[str, Any]:
     now = _now()
     relative: str | None = None
     with rt.db.session() as session:
         analysis = _load_for_update(session, analysis_id)
-        if not can_edit(analysis.state):
-            raise ConflictError("ANALYSIS_NOT_EDITABLE", f"当前状态（{analysis.state}）不可删除照片")
+        from ..domain.state_machine import is_active
+        if is_active(analysis.state) or (not owner_verified and not can_edit(analysis.state)):
+            raise ConflictError("ANALYSIS_NOT_EDITABLE", "请先取消分析再删除照片")
         photo = next((p for p in analysis.photos if p.id == photo_id), None)
         if photo is None:
             raise NotFoundError("照片不存在")
@@ -212,7 +213,9 @@ def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str) -> dict[str, An
         analysis.photos.remove(photo)
         session.flush()
         met, _, passed_count = _requirements_met(list(analysis.photos), rt)
-        if old_state == AnalysisState.READY:
+        if not can_edit(old_state):
+            target = old_state
+        elif old_state == AnalysisState.READY:
             target = AnalysisState.READY if met else AnalysisState.PHOTOS_READY
         elif old_state == AnalysisState.PHOTOS_READY:
             target = AnalysisState.PHOTOS_READY if met else AnalysisState.DRAFT
@@ -296,7 +299,7 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
 
-def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
+def start_or_retry(rt: "Runtime", analysis_id: str, photo_consent: bool = False) -> dict[str, Any]:
     """启动/重试分析。不在此处调用任何模型；仅做状态迁移与配置就绪检查。"""
     now = _now()
     missing_block = rt.gateway.missing_services()
@@ -314,6 +317,14 @@ def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
                 f"当前状态（{state}）不能启动或重试分析",
                 {"state": state},
             )
+        if any(not photo.quality_passed for photo in analysis.photos):
+            raise ConflictError("PHOTO_INVALID", "请删除或重新上传不合格照片")
+        if not analysis.photos and not (rt.settings.min_photos or rt.settings.required_views):
+            missing_block = [m for m in missing_block if m != "vision"]
+            degraded_now = [m for m in degraded_now if m != "vision"]
+        elif analysis.photos and rt.settings.app_env.lower() in {"prod", "production"} and not photo_consent:
+            from ..errors import ServiceError
+            raise ServiceError("PHOTO_CONSENT_REQUIRED", "请单独同意向视觉模型发送照片", 403)
         if missing_block:
             target = AnalysisState.BLOCKED_CONFIG
             detail = "AI 模型服务待接入：" + "、".join(missing_block) + "；未调用任何模型"
@@ -332,6 +343,8 @@ def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
             analysis.completed_at = None
             analysis.started_at = now
             analysis.degraded_services = list(degraded_now)
+        if analysis.photos and photo_consent:
+            detail += "；已确认照片外部处理 external-v1"
         _apply_transition(session, analysis, event, target, detail, now)
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
