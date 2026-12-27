@@ -1,6 +1,10 @@
 # 统一接口矩阵（集成增量与第二阶段基线）
 |页面|业务|前端方法|接口|HTTP|请求字段或模型|响应字段或模型|表域|状态|Mock依赖|缺口|修复|验收|
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+|养护|记录分页|fetchEntries|/api/v1/user-center/care-journal|GET|page|items,today,has_more|uc_care_journals|✅ 已完成并验证|无|真机未验|跨上下文回读|200|
+|养护|修改记录|saveDay|/api/v1/user-center/care-journal|PUT|day,washed,product,oil,experience|day,saved|uc_care_journals|✅ 已完成并验证|无|多时区未验|服务端日期|200/409|
+|养护|删除记录|removeEntry|/api/v1/user-center/care-journal/{day}|DELETE|day|day,saved|uc_care_journals|✅ 已完成并验证|无|真机未验|仅本人|删除后打卡保留|
+|顾问|会话目录|showSaved|/api/v1/advisor/sessions|GET|page|items,more|uc_advisor_sessions|🟡 部分完成|测试消息|无真实模型|按账号隔离|200|
 |注册|注册|request|/api/v1/auth/register|POST|account,password,nickname,consent_privacy|token,user|users,refresh_tokens|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
 |登录|登录|request|/api/v1/auth/login|POST|account,password|token,user|refresh_tokens|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
 |资料|资料|save|/api/v1/user-center/profile|PATCH|nickname|user|uc_users|✅ 已完成并验证|无|仅本地|隔离库回归|本地 200|
