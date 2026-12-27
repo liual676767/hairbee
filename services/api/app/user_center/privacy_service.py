@@ -14,6 +14,7 @@ from .models import (
     UCCareTask,
     UCCheckin,
     UCDataDeletionRequest,
+    UCDailyTasks,
     UCFavorite,
     UCFeedback,
     UCInviteCode,
@@ -193,6 +194,7 @@ def delete_user_data(session: Session, user_id: str, scopes: list[str]) -> dict[
             result = session.execute(delete(UCFeedback).where(UCFeedback.user_id == user_id))
             deleted["feedback"] = int(result.rowcount or 0)
         elif scope == "checkins":
+            session.execute(delete(UCDailyTasks).where(UCDailyTasks.user_id == user_id))
             plan_ids = session.scalars(select(UCCarePlan.id).where(UCCarePlan.user_id == user_id)).all()
             if plan_ids:
                 session.execute(delete(UCCareTask).where(UCCareTask.plan_id.in_(plan_ids)))
@@ -300,3 +302,45 @@ def delete_account(session: Session, user: UCUser, password: str, confirmation: 
         "deleted_counts": counts,
         "completed_at": iso_utc(now),
     }
+
+def export_personal_data(session: Session, user: UCUser, page: int) -> dict[str, Any]:
+    """只选取可展示的业务字段，按集合分页，避免导出令牌、密码和图片路径。"""
+    from .auth_service import user_public
+    from .care_service import checkin_dict
+    from .content_service import favorite_dict, report_detail
+    from .support_service import feedback_dict
+
+    page_size = 50
+    output = {
+        "profile": user_public(user),
+        "consents": consents_payload(session, user.id)["items"],
+        "page": page,
+        "page_size": page_size,
+        "has_more": False,
+        "exported_at": iso_utc(utcnow()),
+    }
+    for key, model, serialize in (
+        ("checkins", UCCheckin, checkin_dict),
+        ("favorites", UCFavorite, favorite_dict),
+        ("reports", UCReport, report_detail),
+        ("feedback", UCFeedback, feedback_dict),
+        ("plans", UCCarePlan, lambda plan: {
+            "id": plan.id, "title": plan.title, "goal": plan.goal, "status": plan.status,
+            "start_date": plan.start_date.isoformat(), "duration_days": plan.duration_days,
+        }),
+    ):
+        rows = session.scalars(
+            select(model).where(model.user_id == user.id)
+            .order_by(model.created_at, model.id)
+            .offset((page - 1) * page_size).limit(page_size + 1)
+        ).all()
+        output[key] = [serialize(row) for row in rows[:page_size]]
+        if len(rows) > page_size:
+            output["has_more"] = True
+    tasks = session.scalars(
+        select(UCDailyTasks).where(UCDailyTasks.user_id == user.id)
+        .order_by(UCDailyTasks.task_date).offset((page - 1) * page_size).limit(page_size + 1)
+    ).all()
+    output["daily_tasks"] = [{"date": item.task_date.isoformat(), "done": item.done} for item in tasks[:page_size]]
+    output["has_more"] = output["has_more"] or len(tasks) > page_size
+    return output

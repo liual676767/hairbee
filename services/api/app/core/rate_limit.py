@@ -1,4 +1,4 @@
-"""基于 Redis 的固定窗口限流（故障时降级放行并记录告警）。"""
+"""基于 Redis 的固定窗口限流（生产环境故障时拒绝请求）。"""
 from __future__ import annotations
 
 import asyncio
@@ -45,7 +45,7 @@ async def enforce_rate_limit(request: Request, scope: str, limit: int | None = N
             ttl = await redis.ttl(key)
             return int(current), int(ttl or 0)
 
-        # 即使驱动未及时抛错，也保证限流检查在 1.5s 内有界返回（降级放行并记日志）
+        # 限制 Redis 故障时的等待时间
         current, ttl = await asyncio.wait_for(_window(), timeout=1.5)
         if current > max_requests:
             retry_after = max(ttl, 1)
@@ -58,4 +58,6 @@ async def enforce_rate_limit(request: Request, scope: str, limit: int | None = N
     except AppError:
         raise
     except Exception as exc:  # noqa: BLE001
-        logger.warning("限流组件不可用，本次请求放行: %s", exc)
+        logger.warning("限流组件不可用 error_type=%s", type(exc).__name__)
+        if settings.is_production:
+            raise AppError(50300, "请求保护服务暂不可用，请稍后重试", 503) from exc

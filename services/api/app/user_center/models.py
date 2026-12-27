@@ -269,6 +269,17 @@ class UCCareTask(Base):
     points: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
 
 
+class UCDailyTasks(Base):
+    """Task completion is independent of the daily points transaction."""
+    __tablename__ = "uc_daily_tasks"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("uc_users.id", ondelete="CASCADE"), primary_key=True
+    )
+    task_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    done: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+
+
 class UCCheckin(Base):
     __tablename__ = "uc_checkins"
     __table_args__ = (

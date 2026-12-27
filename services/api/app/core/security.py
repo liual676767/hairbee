@@ -63,13 +63,15 @@ def create_token(
     return token, jti, expire
 
 
-def create_access_token(*, subject: str, user_type: str, is_demo: bool = False) -> tuple[str, datetime]:
+def create_access_token(*, subject: str, user_type: str, session_id: str | None = None, is_demo: bool = False) -> tuple[str, datetime]:
+    if settings.is_production and not session_id:
+        raise ValueError("生产环境访问令牌必须绑定会话")
     token, _jti, expire = create_token(
         subject=subject,
         token_type=ACCESS,
         user_type=user_type,
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-        extra={"is_demo": is_demo},
+        extra={"is_demo": is_demo, "sid": session_id},
     )
     return token, expire
 
