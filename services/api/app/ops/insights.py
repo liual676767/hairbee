@@ -158,14 +158,17 @@ class InsightsService:
         now_utc = datetime.now(timezone.utc)
         with self.engine.connect() as conn:
             metrics = {
-                "users_total": _scalar(conn, "SELECT COUNT(*) FROM uc_users"),
-                "users_today": _scalar(conn, "SELECT COUNT(*) FROM uc_users WHERE created_at >= :s AND created_at < :e", {"s": day_start, "e": day_end}),
+                "users_total": _scalar(conn, "SELECT COUNT(*) FROM users WHERE NOT is_demo AND status <> 'deleted'"),
+                "users_today": _scalar(conn, "SELECT COUNT(*) FROM users WHERE NOT is_demo AND status <> 'deleted' AND created_at >= :s AND created_at < :e", {"s": day_start, "e": day_end}),
                 "analyses_total": _scalar(conn, "SELECT COUNT(*) FROM analyses"),
                 "analyses_today": _scalar(conn, "SELECT COUNT(*) FROM analyses WHERE created_at >= :s AND created_at < :e", {"s": day_start, "e": day_end}),
-                "analyses_done": _scalar(conn, "SELECT COUNT(*) FROM analyses WHERE state = 'done'"),
+                "analyses_done": _scalar(conn, "SELECT COUNT(*) FROM analyses WHERE state IN ('completed','completed_degraded')"),
+                "product_favorites": _scalar(conn, "SELECT COUNT(*) FROM uc_favorites WHERE item_type='product'"),
+                "care_plans": _scalar(conn, "SELECT COUNT(*) FROM uc_care_plans"),
+                "checkins": _scalar(conn, "SELECT COUNT(*) FROM uc_checkins"),
                 "reports_total": _scalar(conn, "SELECT COUNT(*) FROM reports"),
                 "products_total": _scalar(conn, "SELECT COUNT(*) FROM reco_products"),
-                "products_active": _scalar(conn, "SELECT COUNT(*) FROM reco_products WHERE is_active = TRUE AND review_status = 'approved'"),
+                "products_active": _scalar(conn, "SELECT COUNT(*) FROM reco_products WHERE is_active AND NOT is_demo AND review_status = 'approved' AND dataset_version_id IN (SELECT id FROM reco_dataset_versions WHERE is_current AND status='published')"),
                 "knowledge_total": _scalar(conn, "SELECT COUNT(*) FROM reco_kb_documents"),
                 "knowledge_approved": _scalar(conn, "SELECT COUNT(*) FROM reco_kb_documents WHERE review_status = 'approved'"),
                 "knowledge_pending": _scalar(conn, "SELECT COUNT(*) FROM reco_kb_documents WHERE review_status = 'pending'"),
@@ -181,7 +184,7 @@ class InsightsService:
             first = _day_bounds(dates[0])[0]
             # 使用 UTC 加固定 +08:00 偏移，兼容未安装完整 IANA 时区库的精简 PostgreSQL 发行版。
             shanghai = "((created_at AT TIME ZONE 'UTC') + INTERVAL '8 hours')"
-            users_daily = {str(r["day"]): r["n"] for r in _rows(conn, f"SELECT ({shanghai})::date AS day, COUNT(*) AS n FROM uc_users WHERE created_at >= :s GROUP BY 1", {"s": first})}
+            users_daily = {str(r["day"]): r["n"] for r in _rows(conn, f"SELECT ({shanghai})::date AS day, COUNT(*) AS n FROM users WHERE NOT is_demo AND status <> 'deleted' AND created_at >= :s GROUP BY 1", {"s": first})}
             analyses_daily = {str(r["day"]): r["n"] for r in _rows(conn, f"SELECT ({shanghai})::date AS day, COUNT(*) AS n FROM analyses WHERE created_at >= :s GROUP BY 1", {"s": first})}
             reports_daily = {str(r["day"]): r["n"] for r in _rows(conn, f"SELECT ({shanghai})::date AS day, COUNT(*) AS n FROM reports WHERE created_at >= :s GROUP BY 1", {"s": first})}
             cost_daily = {str(r["day"]): round(_money(r["cost"]), 6) for r in _rows(conn, f"SELECT ({shanghai})::date AS day, COALESCE(SUM(cost_cny),0) AS cost FROM ai_calls WHERE created_at >= :s GROUP BY 1", {"s": first})}
@@ -607,7 +610,7 @@ class InsightsService:
         row = _rows(
             conn,
             "SELECT "
-            "(SELECT COUNT(*) FROM uc_users WHERE created_at >= :s AND created_at < :e) AS new_users, "
+            "(SELECT COUNT(*) FROM users WHERE NOT is_demo AND status <> 'deleted' AND created_at >= :s AND created_at < :e) AS new_users, "
             "(SELECT COUNT(*) FROM analyses WHERE created_at >= :s AND created_at < :e) AS analyses, "
             "(SELECT COUNT(*) FROM analyses WHERE created_at >= :s AND created_at < :e AND state='done') AS analyses_done, "
             "(SELECT COUNT(*) FROM reports WHERE created_at >= :s AND created_at < :e) AS reports, "
