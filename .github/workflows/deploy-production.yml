@@ -1,0 +1,56 @@
+name: HairBee production
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Type DEPLOY-COMPATIBLE after verifying backward-compatible migrations and backups
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: hairbee-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.approval == 'DEPLOY-COMPATIBLE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build remote-only client and API
+        run: |
+          set -euo pipefail
+          for part in web api; do
+            docker build -f "deploy/production/$part.Dockerfile" -t "hairbee-$part:$GITHUB_SHA" .
+          done
+          docker run --rm -e DOMAIN=test.invalid --entrypoint sh "hairbee-web:$GITHUB_SHA" -ec '
+            mkdir -p /tls
+            openssl version >/dev/null 2>&1 || apk add --no-cache openssl
+            openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=test.invalid -keyout /tls/privkey.pem -out /tls/fullchain.pem
+            NGINX_ENVSUBST_FILTER="^DOMAIN" /docker-entrypoint.sh nginx -t'
+          docker save "hairbee-api:$GITHUB_SHA" "hairbee-web:$GITHUB_SHA" | gzip > images.tar.gz
+          tar czf bundle.tgz docker-compose.prod.yml deploy/production deploy/postgres/init
+      - name: Transfer, back up, migrate and verify
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          PORT: ${{ secrets.SSH_PORT }}
+          USERNAME: ${{ secrets.SSH_USER }}
+          KEY: ${{ secrets.SSH_KEY }}
+          HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$PORT" =~ ^[0-9]+$ && "$USERNAME" =~ ^[a-z_][a-z0-9_-]*$ && "$HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$HOSTS" > "$RUNNER_TEMP/hosts"
+          trap 'rm -f "$RUNNER_TEMP/key" "$RUNNER_TEMP/hosts"' EXIT
+          opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -i "$RUNNER_TEMP/key")
+          dest="$USERNAME@$HOST"
+          path="/opt/hairbee/releases/$GITHUB_SHA"
+          ssh -p "$PORT" "${opts[@]}" "$dest" "mkdir -m 700 '$path'"
+          scp -P "$PORT" "${opts[@]}" images.tar.gz bundle.tgz "$dest:$path/"
+          ssh -p "$PORT" "${opts[@]}" "$dest" "cd '$path' && tar xzf bundle.tgz && bash deploy/production/release.sh '$GITHUB_SHA' compatible"
