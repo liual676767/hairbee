@@ -1,0 +1,162 @@
+name: HairBee phase3 CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [integration/hairbee-v3-phase3]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hairbee-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Typecheck and build remote client
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          VITE_USE_MOCK=false VITE_API_MODE=remote VITE_API_BASE_URL=/api/v1 npm run build
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: hairbee
+          POSTGRES_PASSWORD: hairbee_dev
+          POSTGRES_DB: postgres
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hairbee"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/api/requirements*.txt
+      - name: Install API test dependencies
+        working-directory: services/api
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Create throwaway test databases
+        run: |
+          set -euo pipefail
+          export PGPASSWORD=hairbee_dev
+          for db in hairbee_test hairbee_foundation_test hairbee_int_round2_test; do
+            if ! psql -h 127.0.0.1 -p 55432 -U hairbee -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1; then
+              createdb -h 127.0.0.1 -p 55432 -U hairbee "$db"
+            fi
+          done
+      - name: AI suite
+        working-directory: services/api
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_test
+          TEST_REDIS_URL: redis://127.0.0.1:56379/15
+          DEEPSEEK_API_KEY: ""
+          VISION_API_KEY: ""
+          EMBEDDING_API_KEY: ""
+        run: python -m pytest tests/ai -q
+      - name: Round2 suite
+        working-directory: services/api
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_int_round2_test
+          TEST_REDIS_URL: redis://127.0.0.1:56379/2
+        run: python -m pytest tests/round2 -q
+      - name: Round2 contract suite
+        working-directory: services/api
+        env:
+          DEEPSEEK_API_KEY: ""
+          VISION_API_KEY: ""
+          EMBEDDING_API_KEY: ""
+        run: python -m pytest tests/round2_contract -q
+      - name: User center and linked account tests
+        working-directory: services/api
+        env:
+          HAIRBEE_DATABASE_URL: postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_test
+          REDIS_URL: redis://127.0.0.1:56379/3
+          RECO_REDIS_URL: redis://127.0.0.1:56379/3
+          APP_ENV: test
+          DEMO_MODE: "true"
+          SECRET_KEY: ci-only-secret-key-for-user-center-tests-0123456789abcdef
+          AUTO_BOOTSTRAP_ADMIN: "false"
+        run: python -m pytest tests/test_user_center.py tests/test_phase3_user_center.py -q
+      - name: Unified account sessions on isolated database
+        working-directory: services/api
+        env:
+          HAIRBEE_DATABASE_URL: postgresql+psycopg://hairbee:hairbee_dev@127.0.0.1:55432/hairbee_session_test
+          REDIS_URL: redis://127.0.0.1:56379/5
+          RECO_REDIS_URL: redis://127.0.0.1:56379/5
+          APP_ENV: test
+          DEMO_MODE: "true"
+          SECRET_KEY: ci-only-secret-key-for-session-tests-0123456789abcdef012345
+          UC_JWT_SECRET: ci-only-uc-jwt-secret-for-session-tests-0123456789abcdef
+          DATA_DIR: /tmp/hairbee-ci-session-data
+          HB3_SESSION_TEST: isolated
+        run: |
+          set -euo pipefail
+          python scripts/integration_init_db.py --create-db
+          python -m pytest tests/test_phase3_sessions.py -q
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build images and run container smoke and restore checks
+        run: |
+          set -euo pipefail
+          for part in web api; do
+            docker build -f "deploy/production/$part.Dockerfile" -t "hairbee-$part:$GITHUB_SHA" .
+          done
+          docker run --rm -e DOMAIN=test.invalid --entrypoint sh "hairbee-web:$GITHUB_SHA" -ec '
+            mkdir -p /tls
+            openssl version >/dev/null 2>&1 || apk add --no-cache openssl
+            openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=test.invalid -keyout /tls/privkey.pem -out /tls/fullchain.pem
+            NGINX_ENVSUBST_FILTER="^DOMAIN" /docker-entrypoint.sh nginx -t'
+          bash deploy/production/smoke.sh
+          docker pull pgvector/pgvector:pg16
+          docker pull redis:7-alpine
+          docker save "hairbee-api:$GITHUB_SHA" "hairbee-web:$GITHUB_SHA" pgvector/pgvector:pg16 redis:7-alpine | gzip > images.tar.gz
+          tar czf bundle.tgz docker-compose.prod.yml deploy/production deploy/postgres/init
+          sha256sum images.tar.gz bundle.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hairbee-candidate-${{ github.sha }}
+          path: |
+            images.tar.gz
+            bundle.tgz
+            SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
