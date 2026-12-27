@@ -220,3 +220,11 @@ class KnowledgeChunk(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
+
+
+class PhotoExpiry(Base):
+    """Keep a retry ticket even after a photo/account is removed."""
+    __tablename__ = "photo_expiries"
+    photo_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    analysis_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)

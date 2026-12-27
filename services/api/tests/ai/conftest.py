@@ -1,4 +1,4 @@
-﻿"""Pytest 公共夹具：真实 PostgreSQL（测试库）+ 真实 Redis（测试 DB）+ 可编程模型桩。"""
+"""Pytest 公共夹具：真实 PostgreSQL（测试库）+ 真实 Redis（测试 DB）+ 可编程模型桩。"""
 from __future__ import annotations
 
 import io
@@ -32,6 +32,8 @@ def _assert_safe_test_db(url: str) -> None:
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
+    # Register the shared UC metadata before create_all, not halfway through the suite.
+    import app.user_center.models  # noqa: F401
     _assert_safe_test_db(TEST_DATABASE_URL)
     settings = Settings(
         _env_file=None,

@@ -59,3 +59,29 @@ def test_single_photo_and_delete(settings_factory, stub, questionnaire_payload, 
         from app.services.analysis_service import delete_photo
         snapshot = delete_photo(client.app.state.runtime, path.split("/")[-1], photo["id"], owner_verified=True)
         assert snapshot["photos"] == []
+
+def test_photo_retention_retry(settings_factory, stub, photo_bytes, monkeypatch):
+    from datetime import timedelta
+    from app.models.ai_models import PhotoExpiry, Photo
+    from app.services.photo_retention import sweep
+    with make_client(settings_factory(min_photos=0, required_photo_views=""), stub) as client:
+        rt = client.app.state.runtime
+        aid = client.post("/api/v1/analyses", json={}).json()["id"]
+        path = "/api/v1/analyses/" + aid
+        resp = client.post(path + "/photos?view_type=top",
+                           files={"file": ("photo.jpg", photo_bytes(seed=3), "image/jpeg")})
+        pid = resp.json()["photos"][0]["id"]
+        name = f"{aid}/{pid}.jpg"
+        with rt.db.session() as session:
+            due = session.get(PhotoExpiry, pid).due_at
+            assert due - session.get(Photo, pid).created_at == timedelta(hours=24)
+        assert sweep(rt, due - timedelta(seconds=1)) == 0
+        assert rt.storage.exists(name)
+        with monkeypatch.context() as patch:
+            patch.setattr(rt.storage, "delete", lambda _: None)
+            assert sweep(rt, due) == 1
+        assert rt.storage.exists(name)
+        assert client.get(path).json()["photos"] == []
+        assert sweep(rt, due + timedelta(minutes=6)) == 1
+        assert not rt.storage.exists(name)
+        assert sweep(rt, due + timedelta(minutes=7)) == 0

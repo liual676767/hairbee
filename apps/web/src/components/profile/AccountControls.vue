@@ -63,7 +63,7 @@ async function download(){
  <button v-for="(p,i) in t.photos" :key="p.id" @click="remove(t,p.id)">删除照片 {{i+1}}</button></div>
  </details>
  <details><summary>管理授权与账户数据</summary>
- <p>照片保存至主动删除。导出包含个人资料、授权、养护和报告等记录，请妥善保管。</p>
+ <p>新照片上传 24 小时后开始清理，运行中的任务结束后重试。导出包含个人资料、授权、养护和报告等记录，请妥善保管。</p>
  <button @click="revoke">撤回分析授权</button><button @click="run(download,'已生成导出文件')">导出账户记录</button>
  <input type="password" placeholder="注销时输入当前密码" v-model="password"/>
  <button :disabled="!password||busy" @click="erase">注销账户</button>

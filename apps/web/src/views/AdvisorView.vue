@@ -7,6 +7,7 @@ import BeeAvatar from "@/components/BeeAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import ProductVisual from "@/components/ProductVisual.vue";
 import { getStoredUser } from "@/services/session";
+import { request } from "@/services/http";
 import { api } from "@/services";
 import { getActiveReport } from "@/store";
 import { toast } from "@/composables/useToast";
@@ -32,6 +33,26 @@ onBeforeUnmount(()=>{active=false;stop();});
 const localMessages = ref<ChatMessage[]>([]);
 const sessions = ref<ChatMessage[][]>([]);
 const historyOpen = ref(false);
+const saved = ref<{id:string;updated_at:string;count:number}[]>([]);
+const savedPage = ref(1);
+const hasMore = ref(false);
+const sessionStorageKey = () => "fxm:advisor:session:"+(getStoredUser()?.id || "guest");
+async function showSaved(page=1){
+  if(typing.value||loading.value)return;
+  loading.value=true;
+  try{
+    const result=await request<{items:typeof saved.value;more:boolean}>("GET","/advisor/sessions",{query:{page}});
+    saved.value=result.items;hasMore.value=result.more;savedPage.value=page;
+    historyOpen.value=true;
+  }catch{toast("读取会话失败，请重试","warn")}
+  finally{loading.value=false}
+}
+async function selectSaved(id:string){
+  if(typing.value||loading.value)return;
+  sessionStorage.setItem(sessionStorageKey(),id);
+  localMessages.value=[];lastQuestion.value="";draft.value="";historyOpen.value=false;
+  await loadMessages();
+}
 const messages = computed(() => localMessages.value);
 const typing = ref(false);
 const report = computed(() => getActiveReport());
@@ -131,17 +152,20 @@ const send = async (preset?: string) => {
 
 import {deleteRemoteChat} from "@/services/httpAdapter";
 async function removeConversation(){
-  if(typing.value || !confirm("删除当前服务端会话及本页消息？"))return;
+  if(typing.value || loading.value || !confirm("删除当前服务端会话及本页消息？"))return;
   try {
     await deleteRemoteChat();
+    sessionStorage.removeItem(sessionStorageKey());
+    historyOpen.value=false;saved.value=[];
     localMessages.value=[];
     lastQuestion.value="";
     toast("当前会话已删除","success");
   } catch { toast("删除未确认，请稍后重试","warn"); }
 }
 const clearChat = async () => {
-  if (typing.value) return;
-  if (localMessages.value.length) sessions.value.unshift(localMessages.value.map(m=>({...m})));
+  if (typing.value||loading.value) return;
+  historyOpen.value=false;draft.value="";
+  if (api.mode==="mock" && localMessages.value.length) sessions.value.unshift(localMessages.value.map(m=>({...m})));
   if(api.mode==="remote") sessionStorage.removeItem("fxm:advisor:session:"+(getStoredUser()?.id || "guest"));
   localMessages.value = [];
   lastQuestion.value=""; phase.value="waiting";
@@ -166,8 +190,16 @@ const goReport = () => router.push("/report");
     </PageHeader>
 
     <section class="bee-assistant" :class="`state-${phase}`" aria-live="polite"><BeeMark /><div><small>HAIR CONCIERGE</small><h1>你好，我是小蜜</h1><p>当前状态：{{ label }}</p></div></section>
-    <div class="advisor-tools"><button v-if="api.mode==='remote'" @click="removeConversation">删除当前对话</button><button @click="historyOpen=!historyOpen">本次会话历史 ({{ sessions.length }})</button><button v-if="typing" @click="stop">停止展示</button><button v-if="lastQuestion && !typing" @click="send(lastQuestion)">重新生成 / 重试</button></div>
-    <div v-if="historyOpen" class="advisor-tools"><button v-for="(session,i) in sessions" :key="i"  :disabled="typing" @click="localMessages=session.map(m=>({...m})); lastQuestion=''; historyOpen=false">会话 {{ i+1 }} · {{ session.length }} 条</button><span v-if="!sessions.length">暂无历史会话</span></div>
+    <div class="advisor-tools"><button v-if="api.mode==='remote'" @click="removeConversation">删除当前对话</button><button v-if="api.mode==='remote'" :disabled="typing||loading" @click="historyOpen ? historyOpen=false : showSaved()">历史会话</button><button v-else @click="historyOpen=!historyOpen">本次会话历史 ({{ sessions.length }})</button><button v-if="typing" @click="stop">停止展示</button><button v-if="lastQuestion && !typing" @click="send(lastQuestion)">重新生成 / 重试</button></div>
+    <div v-if="historyOpen && api.mode==='remote'" class="advisor-tools">
+      <span v-if="!saved.length">暂无已保存的会话</span>
+      <button v-for="(item,i) in saved" :key="item.id" :disabled="typing||loading" @click="selectSaved(item.id)">
+        会话 {{(savedPage-1)*20+i+1}} · {{new Date(item.updated_at).toLocaleString()}} · {{item.count}} 条
+      </button>
+      <button v-if="savedPage>1" @click="showSaved(savedPage-1)">上一页</button>
+      <button v-if="hasMore" @click="showSaved(savedPage+1)">下一页</button>
+    </div>
+    <div v-else-if="historyOpen" class="advisor-tools"><button v-for="(session,i) in sessions" :key="i"  :disabled="typing" @click="localMessages=session.map(m=>({...m})); lastQuestion=''; historyOpen=false">会话 {{ i+1 }} · {{ session.length }} 条</button><span v-if="!sessions.length">暂无历史会话</span></div>
     <!-- 显式声明：AGENTS.md 硬要求，必须文字说明当前为规则回复 -->
     <section class="advisor-disclosure page-pad" aria-label="服务状态说明">
       <div class="advisor-disclosure__inner">
@@ -175,7 +207,7 @@ const goReport = () => router.push("/report");
         <div>
           <b>{{ api.mode === "mock" ? "当前为规则回复（演示），未接入大模型" : "远端接口模式" }}</b>
           <p>
-            {{ api.mode === "mock" ? "小蜜按关键词规则与本地演示数据组织回答，不是大模型生成。" : "回复来自远端接口，以服务端实际能力为准。" }} 接口返回完整回复后逐字展示，并非网络流式传输。停止仅中止展示，不能取消服务端请求。
+            {{ api.mode === "mock" ? "小蜜按关键词规则与本地演示数据组织回答，不是大模型生成。" : "服务端按会话保存最近 20 条成功对话消息，可在历史会话中切换并删除。" }} 接口返回完整回复后逐字展示，并非网络流式传输。停止仅中止展示，不能取消服务端请求。
           </p>
         </div>
       </div>

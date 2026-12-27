@@ -341,6 +341,15 @@ def export_personal_data(session: Session, user: UCUser, page: int) -> dict[str,
         select(UCDailyTasks).where(UCDailyTasks.user_id == user.id)
         .order_by(UCDailyTasks.task_date).offset((page - 1) * page_size).limit(page_size + 1)
     ).all()
+    from .models import UCAdvisorSession
+    threads = session.scalars(select(UCAdvisorSession).where(UCAdvisorSession.user_id == user.id)
+        .order_by(UCAdvisorSession.session_id).offset((page - 1) * page_size).limit(page_size + 1)).all()
+    output["advisor_sessions"] = [{"id": t.session_id, "messages": t.messages} for t in threads[:page_size]]
+    output["has_more"] = output["has_more"] or len(threads) > page_size
+    from .care_service import journal_page
+    journals = journal_page(session, user.id, page, page_size)
+    output["care_journal"] = journals["items"]
+    output["has_more"] = output["has_more"] or journals["has_more"]
     output["daily_tasks"] = [{"date": item.task_date.isoformat(), "done": item.done} for item in tasks[:page_size]]
     output["has_more"] = output["has_more"] or len(tasks) > page_size
     return output

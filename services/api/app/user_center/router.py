@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
@@ -30,6 +31,7 @@ from .schemas import (
     CheckinCreateIn,
     ConsentUpdateIn,
     DailyTasksIn,
+    JournalIn,
     DataDeletionIn,
     FavoriteCreateIn,
     FeedbackCreateIn,
@@ -491,3 +493,20 @@ def get_integrations(ctx: AuthContext = Depends(require_auth)) -> dict[str, Any]
 def bind_wechat(ctx: AuthContext = Depends(require_auth)) -> dict[str, Any]:
     raise_unconfigured("wechat")
     raise AssertionError("unreachable")  # pragma: no cover
+
+
+@uc_router.get("/care-journal", summary="本人的洗护记录")
+def journal_list(page: int = Query(1, ge=1, le=10000), ctx: AuthContext = Depends(require_auth),
+                 session: Session = Depends(get_session)):
+    return care_service.journal_page(session, ctx.user_id, page)
+
+
+@uc_router.put("/care-journal", summary="保存今天的洗护记录，不改变打卡奖励")
+def journal_save(payload: JournalIn, ctx: AuthContext = Depends(require_auth),
+                 session: Session = Depends(get_session)):
+    return care_service.update_journal(session, ctx.user_id, payload.day, payload)
+
+
+@uc_router.delete("/care-journal/{day}", summary="仅删除本人指定日期的洗护笔记")
+def journal_delete(day: date, ctx: AuthContext = Depends(require_auth), session: Session = Depends(get_session)):
+    return care_service.update_journal(session, ctx.user_id, day, None)

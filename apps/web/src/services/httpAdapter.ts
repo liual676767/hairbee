@@ -941,7 +941,7 @@ function mapChatMessage(raw: Dict): ChatMessage {
     id: text(raw.id) || `m-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
     role: text(raw.role) === "user" ? "user" : "assistant",
     text: text(raw.text),
-    createdAt: toIso(raw.created_at),
+    createdAt: toIso(raw.created_at ?? raw.createdAt),
     productIds: list<string>(raw.productIds),
     ingredientIds: list<string>(raw.ingredientIds),
     chips: list<string>(raw.suggestions),

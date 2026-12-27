@@ -41,7 +41,7 @@ class PhotoStorage:
         try:
             self._safe_path(relative).unlink(missing_ok=True)
         except (ValueError, OSError):
-            logger.warning("删除照片文件失败：%s", relative)
+            logger.warning("删除照片文件失败，等待清理重试")
 
     def data_url(self, relative: str) -> str:
         encoded = base64.b64encode(self.read(relative)).decode("ascii")

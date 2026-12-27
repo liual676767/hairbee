@@ -359,3 +359,18 @@ CREATE TABLE IF NOT EXISTS uc_daily_tasks (
     done JSON NOT NULL,
     PRIMARY KEY (user_id, task_date)
 );
+
+
+CREATE TABLE IF NOT EXISTS uc_care_journals (
+    checkin_id VARCHAR(36) PRIMARY KEY REFERENCES uc_checkins(id) ON DELETE CASCADE,
+    details JSON NOT NULL
+);
+
+
+CREATE TABLE IF NOT EXISTS uc_advisor_sessions (
+    user_id VARCHAR(36) NOT NULL REFERENCES uc_users(id) ON DELETE CASCADE,
+    session_id VARCHAR(64) NOT NULL,
+    messages JSON NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    PRIMARY KEY (user_id, session_id)
+);

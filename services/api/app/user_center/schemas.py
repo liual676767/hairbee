@@ -241,3 +241,12 @@ class AccountDeleteIn(BaseModel):
 
     password: str = Field(min_length=1, max_length=64)
     confirmation: str = Field(min_length=1, max_length=20)
+
+
+class JournalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    day: date
+    product: str = Field(default="", max_length=100)
+    experience: str = Field(default="", max_length=300)
+    oil: Literal["", "半天以内", "约一天", "约两天", "三天或更久"] = ""
+    washed: bool | None = None

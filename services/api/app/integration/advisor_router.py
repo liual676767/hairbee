@@ -322,10 +322,32 @@ def _make_message(role: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- endpoints
+def _thread(request):
+    sid = _session_id(request)
+    if not sid and request.headers.get("x-advisor-session"):
+        raise HTTPException(422, "会话编号不合法")
+    return sid or "default0"
+
+
+@router.get("/sessions", summary="查看本人已保存的顾问会话")
+async def sessions(request: Request, page: int = 1, user_id: str | None = Depends(_optional_identity)):
+    from app.user_center import advisor_history
+    if not user_id:
+        raise HTTPException(401, "请先登录")
+    if not 1 <= page <= 10000:
+        raise HTTPException(422, "页码无效")
+    if not production():
+        return {"items": [], "more": False}
+    return await run_in_threadpool(advisor_history.page, request.app.state.db, user_id, page)
+
+
 @router.delete("/messages", summary="清除本人当前会话")
 async def delete_messages(request: Request, user_id: str | None = Depends(_optional_identity)):
     if not user_id:
         raise HTTPException(401, "请先登录")
+    if production():
+        from app.user_center import advisor_history
+        return await run_in_threadpool(advisor_history.remove, request.app.state.db, user_id, _thread(request))
     bridge = _bridge(request)
     if not bridge:
         raise HTTPException(503, "会话服务不可用")
@@ -345,7 +367,10 @@ async def list_messages(
     relative, _ttl = session_key(user_id, _session_id(request), _client_ip(request))
     bridge = _bridge(request)
     history: list[dict[str, Any]] = []
-    if bridge is not None:
+    if production():
+        from app.user_center import advisor_history
+        history = await run_in_threadpool(advisor_history.read, request.app.state.db, user_id, _thread(request))
+    elif bridge is not None:
         history = (await bridge.get_history(relative))[-MAX_HISTORY_MESSAGES:]
     return {"messages": history, "suggestions": list(ADVISOR_SUGGESTIONS)}
 
@@ -396,7 +421,11 @@ async def post_message(
                 headers={"Retry-After": str(retry_after)},
             )
 
-    history = (await bridge.get_history(relative)) if bridge is not None else []
+    if production():
+        from app.user_center import advisor_history
+        history = await run_in_threadpool(advisor_history.read, request.app.state.db, user_id, _thread(request))
+    else:
+        history = (await bridge.get_history(relative)) if bridge is not None else []
 
     # 真实模型调用的每日配额（按会话维度）：超限即降级规则回复，不伪造、不返回 5xx。
     gateway = _gateway(request)
@@ -425,7 +454,11 @@ async def post_message(
     )
     assistant_message = _make_message("assistant", reply)
 
-    if bridge is not None:
+    if production():
+        await run_in_threadpool(assert_sensitive_consent, user_id)
+        await run_in_threadpool(advisor_history.append, request.app.state.db, user_id, _thread(request),
+                                history, [_make_message("user", {"text": text}), assistant_message])
+    elif bridge is not None:
         await bridge.append_history(
             relative,
             [_make_message("user", {"text": text}), assistant_message],

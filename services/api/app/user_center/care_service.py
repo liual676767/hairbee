@@ -14,6 +14,7 @@ from .models import (
     UCCarePlan,
     UCCareTask,
     UCCheckin,
+    UCCareJournal,
     UCDailyTasks,
     UCPointAccount,
     UCStreakRewardClaim,
@@ -21,7 +22,7 @@ from .models import (
 )
 from .notify import push_notification
 from .points_service import award_points, ensure_point_account
-from .schemas import CheckinCreateIn, PlanCreateIn
+from .schemas import JournalIn, CheckinCreateIn, PlanCreateIn
 from .timeutil import iso_date, iso_utc, local_today, utcnow
 
 
@@ -669,3 +670,36 @@ def claim_streak_reward(session: Session, user_id: str, milestone: int, today: d
         "points_balance": account.balance,
         "rewards": rewards_payload(session, user_id, day),
     }
+
+
+def journal_page(session: Session, user_id: str, page: int, size: int = 21) -> dict:
+    rows = session.execute(
+        select(UCCheckin.checkin_date, UCCareJournal.details)
+        .join(UCCareJournal, UCCareJournal.checkin_id == UCCheckin.id)
+        .where(UCCheckin.user_id == user_id)
+        .order_by(UCCheckin.checkin_date.desc()).offset((page - 1) * size).limit(size + 1)
+    ).all()
+    return {"today": local_today().isoformat(), "has_more": len(rows) > size,
+            "items": [{"day": day.isoformat(), **details} for day, details in rows[:size]]}
+
+
+def update_journal(session: Session, user_id: str, day: date, payload: JournalIn | None) -> dict:
+    if payload is not None and day != local_today():
+        raise UCError("DAY_CHANGED", "服务端日期已变化，请刷新后重新填写", 409)
+    checkin = session.scalar(select(UCCheckin).where(
+        UCCheckin.user_id == user_id, UCCheckin.checkin_date == day
+    ).with_for_update())
+    if not checkin:
+        raise UCError("NO_CHECKIN", "未找到本人的当日打卡", 404)
+    row = session.get(UCCareJournal, checkin.id)
+    if payload is None:
+        if row:
+            session.delete(row)
+    else:
+        details = payload.model_dump(exclude={"day"})
+        if row:
+            row.details = details
+        else:
+            session.add(UCCareJournal(checkin_id=checkin.id, details=details))
+    session.commit()
+    return {"day": day.isoformat(), "saved": payload is not None}

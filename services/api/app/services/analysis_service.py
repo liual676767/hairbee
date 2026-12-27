@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import selectinload
 
 from ..domain.quality import inspect_and_sanitize
@@ -92,11 +93,13 @@ def create_analysis(rt: "Runtime", nickname: str = "") -> dict[str, Any]:
                         text(
                             "INSERT INTO ops_analysis_questionnaire_links "
                             "(analysis_id, template_id, version_tag, submitted_payload, created_at) "
-                            "VALUES (:aid, :tid, :tag, NULL, now()) ON CONFLICT (analysis_id) DO NOTHING"
+                            "VALUES (:aid, :tid, :tag, DEFAULT, now()) ON CONFLICT (analysis_id) DO NOTHING"
                         ),
                         {"aid": analysis_id, "tid": version["id"], "tag": version["version_tag"]},
                     )
-        except Exception:
+        except ProgrammingError as exc:
+            if getattr(exc.orig, "sqlstate", "") != "42P01":
+                raise
             # Legacy deployments may not have initialised the phase-7 ops
             # tables yet; core detection creation must keep working.
             pass
@@ -164,6 +167,8 @@ def upload_photo(
                 quality_json=sanitized.quality,
                 created_at=now,
             )
+            from .photo_retention import schedule
+            schedule(session, photo, now)
             session.add(photo)
             analysis.photos.append(photo)
             session.flush()
@@ -208,6 +213,10 @@ def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str, *, owner_verifi
         if photo is None:
             raise NotFoundError("照片不存在")
         relative = photo.filename
+        from ..models.ai_models import PhotoExpiry
+        ticket = session.get(PhotoExpiry, photo.id)
+        if ticket:
+            ticket.due_at = now
         old_state = analysis.state
         session.delete(photo)
         analysis.photos.remove(photo)
@@ -230,7 +239,11 @@ def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str, *, owner_verifi
             now,
         )
     if relative:
-        rt.storage.delete(relative)
+        if ticket:
+            from .photo_retention import finish
+            finish(rt, analysis_id, photo_id)
+        else:
+            rt.storage.delete(relative)
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
@@ -280,7 +293,7 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
                     session.execute(
                         text(
                             "INSERT INTO ops_analysis_questionnaire_links "
-                            "(analysis_id, template_id, version_tag, submitted_payload) "
+                            "(analysis_id, template_id, version_tag, submitted_payload, created_at) "
                             "VALUES (:aid, :tid, :tag, CAST(:payload AS jsonb), now()) "
                             "ON CONFLICT (analysis_id) DO UPDATE SET "
                             "submitted_payload = EXCLUDED.submitted_payload, created_at = now()"
@@ -289,10 +302,15 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
                             "aid": analysis_id,
                             "tid": version["id"],
                             "tag": version["version_tag"],
-                            "payload": json.dumps(data, ensure_ascii=False),
+                            "payload": json.dumps({key: data[key] for key in (
+                                "care_goals", "wash_frequency", "routine_preference",
+                                "fragrance_preference", "budget_min_cny", "budget_max_cny"
+                            ) if key in data}, ensure_ascii=False),
                         },
                     )
-        except Exception:
+        except ProgrammingError as exc:
+            if getattr(exc.orig, "sqlstate", "") != "42P01":
+                raise
             # ops 表由第七阶段运维初始化；缺表时旧版本检测流程保持可用。
             pass
     rt.store.invalidate(analysis_id)

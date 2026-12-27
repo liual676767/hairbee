@@ -422,3 +422,22 @@ class UCInviteRecord(Base):
     reward_status: Mapped[str] = mapped_column(String(16), default="unconfigured", nullable=False)
     reward_points: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), default=utcnow, nullable=False)
+
+
+class UCCareJournal(Base):
+    """One optional journal per actual check-in, with the same deletion boundary."""
+    __tablename__ = "uc_care_journals"
+    checkin_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("uc_checkins.id", ondelete="CASCADE"), primary_key=True
+    )
+    details: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class UCAdvisorSession(Base):
+    __tablename__ = "uc_advisor_sessions"
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("uc_users.id", ondelete="CASCADE"), primary_key=True
+    )
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)

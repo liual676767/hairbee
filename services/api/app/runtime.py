@@ -76,6 +76,8 @@ class Runtime:
                 requeued = self.engine.resubmit_orphaned_queued(90.0)
                 if stale or requeued:
                     logger.warning("孤儿任务清理：标记失败 %s 个，重新调度 %s 个", stale, requeued)
+                from .services.photo_retention import sweep
+                await asyncio.to_thread(sweep, self)
                 synced = self.registry.sync_defaults()
                 if synced:
                     logger.info("模型默认版本同步：%s", ", ".join(synced))

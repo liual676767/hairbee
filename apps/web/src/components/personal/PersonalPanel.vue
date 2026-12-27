@@ -1,17 +1,71 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { request } from '@/services/http';
+import { computed, ref, watch, onMounted } from 'vue';
 import { personal, todayKey, clearPersonal, storageState } from './data';
 import { useRouter } from 'vue-router';
 const props = defineProps<{mode:'care'|'profile'|'ingredients'; saveCheckin?:()=>Promise<boolean>; checked?:boolean; tasks?:string[]; query?:string}>();
 const router=useRouter();
+const remote=import.meta.env.VITE_API_MODE==='remote' && props.mode==='care';
 const today=todayKey();
-const draft=ref(personal.data.days[today] ? {...personal.data.days[today]} : {date:today,tasks:[] as string[],product:'',experience:'',oil:'',done:false});
+type Entry={day:string;product:string;experience:string;oil:string;washed:boolean|null};
+const path='/user-center/care-journal';
+const entries=ref<Entry[]>([]);
+const loaded=ref(false),more=ref(false),page=ref(1),serverDay=ref('');
+const washed=ref<boolean|null>(null);
+async function fetchEntries(index=1){
+  const data=await request<{today:string;items:Entry[];has_more:boolean}>("GET",path,{query:{page:index}});
+  if(index===1){
+    const current=data.items.find(item=>item.day===data.today);
+    draft.value={date:data.today,tasks:[],done:!!current,product:current?.product??'',experience:current?.experience??'',oil:current?.oil??''};
+    washed.value=current?.washed??null;
+    serverDay.value=data.today;
+  }
+  entries.value=index===1?data.items:[...entries.value,...data.items];
+  more.value=data.has_more;page.value=index;loaded.value=true;
+}
+async function readEntries(index=1){
+  saving.value=true;
+  try{await fetchEntries(index);feedback.value=''}
+  catch{feedback.value='记录加载失败，请重试。'}
+  finally{saving.value=false}
+}
+async function removeEntry(day:string){
+  if(!confirm('删除 '+day+' 的洗护笔记？保留打卡和奖励。'))return;
+  saving.value=true;
+  try{
+    await request("DELETE",path+'/'+day);
+    await fetchEntries();
+    feedback.value='已删除该日笔记，打卡保留。';
+  }catch{feedback.value='删除或刷新未确认，请重新读取。'}
+  finally{saving.value=false}
+}
+onMounted(()=>{if(remote)void readEntries()});
+const draft=ref(!remote && personal.data.days[today] ? {...personal.data.days[today]} : {date:today,tasks:[] as string[],product:'',experience:'',oil:'',done:false});
 const feedback=ref('');
 const completed=computed(()=>Object.values(personal.data.days).filter(d=>d.done).sort((a,b)=>a.date.localeCompare(b.date)));
 const week=computed(()=>completed.value.slice(-7));
 const saving=ref(false);
 async function saveDay() {
   if (saving.value || !props.saveCheckin) return;
+  if(remote){
+    if(!loaded.value)return;
+    saving.value=true;
+    let checked=!!props.checked;
+    try{
+      const data=await request<{today:string}>("GET",path);
+      if(data.today!==serverDay.value){feedback.value="日期已变化，请刷新页面后再记录。";return}
+      checked=await props.saveCheckin();
+      if(!checked){feedback.value='打卡未确认，请刷新核对。';return}
+      const {product,experience,oil}=draft.value;
+      if(washed.value!==null||product.trim()||experience.trim()||oil||entries.value.some(e=>e.day===serverDay.value)){
+        await request("PUT",path,{body:{day:serverDay.value,washed:washed.value,product,experience,oil}});
+        await fetchEntries();
+        feedback.value='养护笔记已同步至账户。';
+      }else feedback.value='已打卡，未填写笔记。';
+    }catch{feedback.value=checked?'打卡已记录，笔记同步未确认，请重试。':'无法确认服务端状态，请刷新后重试。'}
+    finally{saving.value=false}
+    return;
+  }
   if (todayKey()!==today) { feedback.value='日期已变化，请刷新后填写今天的记录。';return; }
   saving.value=true;
   try {
@@ -29,12 +83,28 @@ watch(()=>props.mode,()=>{feedback.value='';});
 <section class="personal" :aria-label="mode === 'care' ? '个人养护日历' : mode === 'profile' ? '个人数字档案' : '个人成分记录'">
   <template v-if="mode === 'care'">
     <span class="eyebrow">YOUR RITUAL · 21 DAYS</span><h2>今天的养护记录</h2>
-    <p>打卡日期和任务用于计算进度。产品与自评可选，{{ personal.consent ? '已授权保存在此浏览器。' : '仅在当前会话保留，可在个人中心授权保存。' }}</p>
-    <label>使用的洗护产品<input v-model="draft.product" maxlength="100" placeholder="自行填写产品名称"></label>
+    <template v-if="remote">
+      <p>产品和自评选填，保存到本人账户，可单独删除。以北京时间为准。自评仅记录个人感受。</p>
+      <button v-if="!loaded && !saving" class="quiet" @click="readEntries()">重试读取笔记</button>
+      <label>今天洗发了吗<select v-model="washed"><option :value="null">暂不填写</option><option :value="true">已洗发</option><option :value="false">未洗发</option></select></label>
+    </template>
+    <p v-else>打卡日期和任务用于计算进度。产品与自评可选，{{ personal.consent ? '已授权保存在此浏览器。' : '仅在当前会话保留，可在个人中心授权保存。' }}</p>
+    <fieldset :disabled="remote && (!loaded || saving)"><label>使用的洗护产品<input v-model="draft.product" maxlength="100" placeholder="自行填写产品名称"></label>
     <label>洗后体验<textarea v-model="draft.experience" maxlength="300" placeholder="例如清爽、干涩或其他感受"></textarea></label>
     <label>自评出油时间<select v-model="draft.oil"><option value="">暂不填写</option><option>半天以内</option><option>约一天</option><option>约两天</option><option>三天或更久</option></select></label>
     <button class="action" :disabled="saving" @click="saveDay">{{ saving ? "记录中…" : checked ? '更新今天的记录' : '完成并记录今天' }}</button>
-    <h3>最近自评与复测</h3><p v-if="week.length">最近 {{ week.length }} 次记录：{{ week.map(d=>d.date).join('、') }}。</p><p v-else>填写后可以在这里查看最近的自评日期。</p><p>建议在完成 21 天后考虑复测；此处为页面提醒，不会发送通知。</p><button class="quiet" @click="router.push('/detect/photo')">前往检测 →</button>
+    </fieldset>
+    <h3>最近自评与复测</h3>
+    <div v-if="remote" style="overflow-wrap:anywhere">
+      <p v-if="loaded&&!entries.length">还没有养护笔记</p>
+      <details v-for="e in entries" :key="e.day">
+        <summary>{{e.day}} · {{e.washed===null?'未填写':e.washed?'已洗发':'未洗发'}}</summary>
+        <p>产品 · {{e.product||'未填写'}}<br>体验 · {{e.experience||'未填写'}}<br>出油时间 · {{e.oil||'未填写'}}</p>
+        <button class="quiet" :disabled="saving" @click="removeEntry(e.day)">删除本条笔记</button>
+      </details>
+      <button v-if="more" class="quiet" :disabled="saving" @click="readEntries(page+1)">更早的记录</button>
+    </div>
+    <p v-else-if="week.length">最近 {{ week.length }} 次记录：{{ week.map(d=>d.date).join('、') }}。</p><p v-else>填写后可以在这里查看最近的自评日期。</p><p>建议在完成 21 天后考虑复测；此处为页面提醒，不会发送通知。</p><button class="quiet" @click="router.push('/detect/photo')">前往检测 →</button>
   </template>
   <template v-else-if="mode === 'profile'">
     <span class="eyebrow">YOUR PERSONAL SPACE</span><h2>你的发质数字档案</h2><p>自评和偏好默认只在当前会话保留。报告、商品收藏和打卡进度请在隐私与授权中管理。</p>
