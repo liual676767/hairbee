@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import selectinload
 
 from ..domain.quality import inspect_and_sanitize
@@ -92,11 +93,13 @@ def create_analysis(rt: "Runtime", nickname: str = "") -> dict[str, Any]:
                         text(
                             "INSERT INTO ops_analysis_questionnaire_links "
                             "(analysis_id, template_id, version_tag, submitted_payload, created_at) "
-                            "VALUES (:aid, :tid, :tag, NULL, now()) ON CONFLICT (analysis_id) DO NOTHING"
+                            "VALUES (:aid, :tid, :tag, DEFAULT, now()) ON CONFLICT (analysis_id) DO NOTHING"
                         ),
                         {"aid": analysis_id, "tid": version["id"], "tag": version["version_tag"]},
                     )
-        except Exception:
+        except ProgrammingError as exc:
+            if getattr(exc.orig, "sqlstate", "") != "42P01":
+                raise
             # Legacy deployments may not have initialised the phase-7 ops
             # tables yet; core detection creation must keep working.
             pass
@@ -136,7 +139,7 @@ def upload_photo(
     photo_id = str(uuid.uuid4())
     relative = f"{analysis_id}/{photo_id}.jpg"
     rt.storage.save_jpeg(analysis_id, photo_id, sanitized.data)
-    safe_original = (original_name or "").replace("\\", "/").split("/")[-1][:180] or "photo.jpg"
+    safe_original = "photo.jpg" if rt.settings.app_env.lower() in {"prod", "production"} else (original_name or "").replace("\\", "/").split("/")[-1][:180] or "photo.jpg"
     now = _now()
     try:
         with rt.db.session() as session:
@@ -164,6 +167,8 @@ def upload_photo(
                 quality_json=sanitized.quality,
                 created_at=now,
             )
+            from .photo_retention import schedule
+            schedule(session, photo, now)
             session.add(photo)
             analysis.photos.append(photo)
             session.flush()
@@ -196,23 +201,30 @@ def upload_photo(
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
 
-def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str) -> dict[str, Any]:
+def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str, *, owner_verified: bool = False) -> dict[str, Any]:
     now = _now()
     relative: str | None = None
     with rt.db.session() as session:
         analysis = _load_for_update(session, analysis_id)
-        if not can_edit(analysis.state):
-            raise ConflictError("ANALYSIS_NOT_EDITABLE", f"当前状态（{analysis.state}）不可删除照片")
+        from ..domain.state_machine import is_active
+        if is_active(analysis.state) or (not owner_verified and not can_edit(analysis.state)):
+            raise ConflictError("ANALYSIS_NOT_EDITABLE", "请先取消分析再删除照片")
         photo = next((p for p in analysis.photos if p.id == photo_id), None)
         if photo is None:
             raise NotFoundError("照片不存在")
         relative = photo.filename
+        from ..models.ai_models import PhotoExpiry
+        ticket = session.get(PhotoExpiry, photo.id)
+        if ticket:
+            ticket.due_at = now
         old_state = analysis.state
         session.delete(photo)
         analysis.photos.remove(photo)
         session.flush()
         met, _, passed_count = _requirements_met(list(analysis.photos), rt)
-        if old_state == AnalysisState.READY:
+        if not can_edit(old_state):
+            target = old_state
+        elif old_state == AnalysisState.READY:
             target = AnalysisState.READY if met else AnalysisState.PHOTOS_READY
         elif old_state == AnalysisState.PHOTOS_READY:
             target = AnalysisState.PHOTOS_READY if met else AnalysisState.DRAFT
@@ -227,7 +239,11 @@ def delete_photo(rt: "Runtime", analysis_id: str, photo_id: str) -> dict[str, An
             now,
         )
     if relative:
-        rt.storage.delete(relative)
+        if ticket:
+            from .photo_retention import finish
+            finish(rt, analysis_id, photo_id)
+        else:
+            rt.storage.delete(relative)
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
@@ -277,7 +293,7 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
                     session.execute(
                         text(
                             "INSERT INTO ops_analysis_questionnaire_links "
-                            "(analysis_id, template_id, version_tag, submitted_payload) "
+                            "(analysis_id, template_id, version_tag, submitted_payload, created_at) "
                             "VALUES (:aid, :tid, :tag, CAST(:payload AS jsonb), now()) "
                             "ON CONFLICT (analysis_id) DO UPDATE SET "
                             "submitted_payload = EXCLUDED.submitted_payload, created_at = now()"
@@ -286,17 +302,22 @@ def submit_questionnaire(rt: "Runtime", analysis_id: str, payload: Questionnaire
                             "aid": analysis_id,
                             "tid": version["id"],
                             "tag": version["version_tag"],
-                            "payload": json.dumps(data, ensure_ascii=False),
+                            "payload": json.dumps({key: data[key] for key in (
+                                "care_goals", "wash_frequency", "routine_preference",
+                                "fragrance_preference", "budget_min_cny", "budget_max_cny"
+                            ) if key in data}, ensure_ascii=False),
                         },
                     )
-        except Exception:
+        except ProgrammingError as exc:
+            if getattr(exc.orig, "sqlstate", "") != "42P01":
+                raise
             # ops 表由第七阶段运维初始化；缺表时旧版本检测流程保持可用。
             pass
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)
 
 
-def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
+def start_or_retry(rt: "Runtime", analysis_id: str, photo_consent: bool = False) -> dict[str, Any]:
     """启动/重试分析。不在此处调用任何模型；仅做状态迁移与配置就绪检查。"""
     now = _now()
     missing_block = rt.gateway.missing_services()
@@ -314,6 +335,14 @@ def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
                 f"当前状态（{state}）不能启动或重试分析",
                 {"state": state},
             )
+        if any(not photo.quality_passed for photo in analysis.photos):
+            raise ConflictError("PHOTO_INVALID", "请删除或重新上传不合格照片")
+        if not analysis.photos and not (rt.settings.min_photos or rt.settings.required_views):
+            missing_block = [m for m in missing_block if m != "vision"]
+            degraded_now = [m for m in degraded_now if m != "vision"]
+        elif analysis.photos and rt.settings.app_env.lower() in {"prod", "production"} and not photo_consent:
+            from ..errors import ServiceError
+            raise ServiceError("PHOTO_CONSENT_REQUIRED", "请单独同意向视觉模型发送照片", 403)
         if missing_block:
             target = AnalysisState.BLOCKED_CONFIG
             detail = "AI 模型服务待接入：" + "、".join(missing_block) + "；未调用任何模型"
@@ -332,6 +361,8 @@ def start_or_retry(rt: "Runtime", analysis_id: str) -> dict[str, Any]:
             analysis.completed_at = None
             analysis.started_at = now
             analysis.degraded_services = list(degraded_now)
+        if analysis.photos and photo_consent:
+            detail += "；已确认照片外部处理 external-v1"
         _apply_transition(session, analysis, event, target, detail, now)
     rt.store.invalidate(analysis_id)
     return get_snapshot(rt.db, rt.cache, rt.settings, analysis_id)

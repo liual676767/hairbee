@@ -78,8 +78,10 @@ def _token_pair(access: str, refresh: str) -> TokenPair:
 async def issue_token_pair(
     db: AsyncSession, *, subject, user_type: str, is_demo: bool = False
 ) -> tuple[TokenPair, str]:
-    access, _ = create_access_token(subject=str(subject), user_type=user_type, is_demo=is_demo)
     refresh, jti, expire = create_refresh_token(subject=str(subject), user_type=user_type, is_demo=is_demo)
+    access, _ = create_access_token(
+        subject=str(subject), user_type=user_type, is_demo=is_demo, session_id=jti
+    )
     db.add(
         RefreshToken(
             user_id=subject,
@@ -146,7 +148,11 @@ async def register_user(db: AsyncSession, payload: RegisterRequest, request: Req
         membership_level="normal",
     )
     db.add(user)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise ConflictError("该手机号或邮箱已注册，请直接登录") from exc
 
     db.add(UserProfile(user_id=user.id))
     db.add(UserPreference(user_id=user.id))
@@ -312,7 +318,10 @@ async def refresh_tokens(db: AsyncSession, refresh_token: str) -> AuthResult:
         raise UnauthorizedError("刷新凭证类型不正确", 40102)
     jti = payload["jti"]
     record = await db.scalar(select(RefreshToken).where(RefreshToken.jti == jti).with_for_update())
-    if not record or record.revoked_at is not None or record.token_hash != hash_token(refresh_token):
+    if (
+        not record or record.user_type != payload["utype"] or str(record.user_id) != payload["sub"]
+        or record.revoked_at is not None or record.token_hash != hash_token(refresh_token)
+    ):
         raise UnauthorizedError("刷新凭证无效或已失效，请重新登录", 40102)
     if record.expires_at <= now_utc():
         raise UnauthorizedError("登录已过期，请重新登录", 40101)
@@ -337,7 +346,10 @@ async def refresh_admin_tokens(db: AsyncSession, refresh_token: str) -> TokenPai
         raise UnauthorizedError("刷新凭证类型不正确", 40102)
     jti = payload["jti"]
     record = await db.scalar(select(RefreshToken).where(RefreshToken.jti == jti).with_for_update())
-    if not record or record.revoked_at is not None or record.token_hash != hash_token(refresh_token):
+    if (
+        not record or record.user_type != payload["utype"] or str(record.user_id) != payload["sub"]
+        or record.revoked_at is not None or record.token_hash != hash_token(refresh_token)
+    ):
         raise UnauthorizedError("刷新凭证无效或已失效，请重新登录", 40102)
     if record.expires_at <= now_utc():
         raise UnauthorizedError("登录已过期，请重新登录", 40101)
@@ -353,27 +365,28 @@ async def refresh_admin_tokens(db: AsyncSession, refresh_token: str) -> TokenPai
     return new_pair
 
 
-async def logout_user(db: AsyncSession, user: User, payload: LogoutRequest) -> int:
+async def logout_user(db: AsyncSession, user: User, payload: LogoutRequest, session_id: str) -> int:
     now = now_utc()
     if payload.all_devices:
         result = await db.execute(
             update(RefreshToken)
-            .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+            .where(RefreshToken.user_id == user.id, RefreshToken.user_type == "user", RefreshToken.revoked_at.is_(None))
             .values(revoked_at=now)
         )
         await db.commit()
         return result.rowcount or 0
 
-    if payload.refresh_token:
-        try:
-            decoded = decode_token(payload.refresh_token, expected_type=REFRESH)
-        except AppError:
-            decoded = None
-        if decoded and decoded.get("sub") == str(user.id):
-            record = await db.scalar(select(RefreshToken).where(RefreshToken.jti == decoded["jti"]))
-            if record and record.revoked_at is None:
-                record.revoked_at = now
-                await db.commit()
-                return 1
+    # Only the authenticated session can be revoked, even if the browser
+    # lost its refresh token or sent an outdated one after rotation.
+    result = await db.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user.id,
+            RefreshToken.user_type == "user",
+            RefreshToken.jti == session_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
     await db.commit()
-    return 0
+    return result.rowcount or 0

@@ -18,7 +18,7 @@ import logging
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, inspect, select, update
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger("hairbee.integration.account_purge")
@@ -43,17 +43,30 @@ def purge_unified_identity(user_id: str) -> dict[str, int]:
     counts: dict[str, int] = {}
     uid = uuid.UUID(str(user_id))
 
+    analysis_ids: list[str] = []
     with link_engine().connect() as conn:
-        analysis_ids = [
-            str(row[0]) for row in conn.execute(select(AnalysisLink.analysis_id).where(AnalysisLink.user_id == user_id))
-        ]
+        # A foundation + user_center installation may never have mounted AI.
+        # When AI is configured, a missing link table must still be reported.
+        if _runtime is not None or inspect(conn).has_table(AnalysisLink.__tablename__):
+            analysis_ids = [
+                str(row[0]) for row in conn.execute(
+                    select(AnalysisLink.analysis_id).where(AnalysisLink.user_id == user_id)
+                )
+            ]
     counts["analyses"] = len(analysis_ids)
 
     files: list[str] = []
     if analysis_ids:
         with Session(link_engine()) as session:
+            from app.services.photo_retention import mark_due
+            from datetime import datetime, timezone
+            mark_due(session, analysis_ids, datetime.now(timezone.utc))
             files = list(session.scalars(select(Photo.filename).where(Photo.analysis_id.in_(analysis_ids))))
             # 上报审计/费用日志脱钩后保留（AICall.analysis_id FK ON DELETE SET NULL）
+            if inspect(session.connection()).has_table("ops_analysis_questionnaire_links"):
+                from sqlalchemy import text
+                session.execute(text("DELETE FROM ops_analysis_questionnaire_links WHERE analysis_id = ANY(:ids)"),
+                                {"ids": analysis_ids})
             session.execute(delete(Analysis).where(Analysis.id.in_(analysis_ids)))
             session.execute(delete(AnalysisLink).where(AnalysisLink.user_id == user_id))
             session.commit()
@@ -64,9 +77,10 @@ def purge_unified_identity(user_id: str) -> dict[str, int]:
             try:
                 if _runtime.storage.exists(filename):
                     _runtime.storage.delete(filename)
-                    removed_files += 1
+                    if not _runtime.storage.exists(filename):
+                        removed_files += 1
             except Exception as exc:  # noqa: BLE001 - 单个文件失败不阻断其余清理
-                logger.warning("注销清理照片文件失败 filename=%s err=%s", filename, exc)
+                logger.warning("注销清理照片文件失败 %s", type(exc).__name__)
     for analysis_id in analysis_ids:
         if _runtime is not None:
             try:
@@ -77,7 +91,7 @@ def purge_unified_identity(user_id: str) -> dict[str, int]:
 
     with Session(_foundation_engine()) as session:
         # 审计日志保留（合规），但去除可识别身份的主体 ID
-        session.execute(update(AuditLog).where(AuditLog.actor_id == uid).values(actor_id=None))
+        session.execute(update(AuditLog).where(AuditLog.actor_id == uid, AuditLog.actor_type == 'user').values(actor_id=None, ip=None, resource_id=None))
         refresh_deleted = session.execute(
             delete(RefreshToken).where(RefreshToken.user_id == uid, RefreshToken.user_type == "user")
         ).rowcount

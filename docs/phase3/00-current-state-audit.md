@@ -1,0 +1,3 @@
+# 阶段零审计
+远程 main、v0.2.0 与线上 version.txt 一致 e1bb957ba33c386d7ddb13a0f461718de47c32d6。Release 819ef24 与合并树无文件差异，8 个旧工作树无改动。Pages 入口 index-HXlHRIcE.js，保留独立工作流。七个客户端和管理端共享 services/api，生产只交付 web，admin 独立受限。客户端 VITE_API_MODE=remote 经 httpAdapter 调用统一入口，其他值曾回落演示。八题旧版推测年龄睡眠等，任务只写浏览器，问卷取消只停止等待，商品库允许演示条目，会员权益与照片告知需检查。
+统一 JWT 桥接 uc_users，分析关联表按用户绑定。Alembic 只覆盖基础表，另需 integration_init_db 初始化 AI、UC、reco。生产配置导出 135 路径。隔离 PG17.12 + vector 0.8.6 已升级，Redis 本机 PONG。旧 Compose 镜像与 nginx、工作流、回滚需联测。无可用 Docker、SSH 身份、模型凭据。

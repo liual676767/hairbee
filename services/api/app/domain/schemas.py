@@ -5,30 +5,30 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-AgeRange = Literal["under_18", "18_24", "25_34", "35_44", "45_plus"]
-Gender = Literal["female", "male", "other", "prefer_not_to_say"]
-HairType = Literal["straight_fine", "straight_medium", "straight_coarse", "wavy", "curly", "coily"]
-ScalpOiliness = Literal["very_oily", "oily", "normal", "dry", "unsure"]
-WashFrequency = Literal["daily", "every_other_day", "twice_weekly", "weekly_or_less"]
-DandruffLevel = Literal["none", "mild", "moderate", "severe"]
-ItchingLevel = Literal["none", "occasional", "frequent"]
-SensitivityLevel = Literal["none", "mild", "high"]
-HairLossAmount = Literal["none", "under_50", "50_to_100", "over_100", "unsure"]
-HairLossDuration = Literal["none", "under_3_months", "3_to_12_months", "over_1_year"]
-ThinningArea = Literal["none", "hairline", "temples", "crown", "parting", "diffuse"]
-ChemicalTreatment = Literal["none", "dye", "perm", "bleach", "relaxer"]
-WarningSign = Literal[
+AgeRange = Literal["unknown", "under_18", "18_24", "25_34", "35_44", "45_plus"]
+Gender = Literal["unknown", "female", "male", "other", "prefer_not_to_say"]
+HairType = Literal["unknown", "straight_fine", "straight_medium", "straight_coarse", "wavy", "curly", "coily"]
+ScalpOiliness = Literal["unknown", "very_oily", "oily", "normal", "dry", "unsure"]
+WashFrequency = Literal["unknown", "daily", "every_other_day", "twice_weekly", "weekly_or_less"]
+DandruffLevel = Literal["unknown", "none", "mild", "moderate", "severe"]
+ItchingLevel = Literal["unknown", "none", "occasional", "frequent"]
+SensitivityLevel = Literal["unknown", "none", "mild", "high"]
+HairLossAmount = Literal["unknown", "none", "under_50", "50_to_100", "over_100", "unsure"]
+HairLossDuration = Literal["unknown", "none", "under_3_months", "3_to_12_months", "over_1_year"]
+ThinningArea = Literal["unknown", "none", "hairline", "temples", "crown", "parting", "diffuse"]
+ChemicalTreatment = Literal["unknown", "none", "dye", "perm", "bleach", "relaxer"]
+WarningSign = Literal["unknown",
     "none", "sudden_patchy_loss", "severe_itching", "pain_or_pus", "open_wounds"
 ]
-SleepHours = Literal["under_6", "6_to_7", "7_to_8", "over_8"]
-StressLevel = Literal["low", "moderate", "high"]
-DietPattern = Literal["balanced", "high_sugar_oily", "vegetarian", "irregular", "weight_loss"]
-CareGoal = Literal[
+SleepHours = Literal["unknown", "under_6", "6_to_7", "7_to_8", "over_8"]
+StressLevel = Literal["unknown", "low", "moderate", "high"]
+DietPattern = Literal["unknown", "balanced", "high_sugar_oily", "vegetarian", "irregular", "weight_loss"]
+CareGoal = Literal["unknown",
     "oil_control", "anti_dandruff", "hair_loss_care", "hairline", "volume", "repair_damage", "scalp_soothing"
 ]
-RoutinePreference = Literal["simple", "moderate", "detailed"]
-FragrancePreference = Literal["prefer_fragrance", "fragrance_free", "no_preference"]
-SpecialCondition = Literal["none", "pregnancy", "breastfeeding", "known_allergy", "recent_scalp_injury"]
+RoutinePreference = Literal["unknown", "simple", "moderate", "detailed"]
+FragrancePreference = Literal["unknown", "prefer_fragrance", "fragrance_free", "no_preference"]
+SpecialCondition = Literal["unknown", "none", "pregnancy", "breastfeeding", "known_allergy", "recent_scalp_injury"]
 PhotoView = Literal["top", "hairline", "side", "other"]
 
 
@@ -66,7 +66,7 @@ class Questionnaire(BaseModel):
     @field_validator("care_goals")
     @classmethod
     def _unique_goals(cls, value: list[str]) -> list[str]:
-        if len(set(value)) != len(value):
+        if len(set(value)) != len(value) or ("unknown" in value and len(value) > 1):
             raise ValueError("care_goals 不能包含重复项")
         return value
 
@@ -93,9 +93,9 @@ class Questionnaire(BaseModel):
             values = getattr(self, field_name)
             if len(set(values)) != len(values):
                 raise ValueError(f"{field_name} 不能包含重复项")
-            if "none" in values and len(values) > 1:
-                raise ValueError(f"{field_name} 选择 none 时不能同时选择其他项")
-        if self.hair_loss == "none" and self.hair_loss_duration != "none":
+            if ("none" in values or "unknown" in values) and len(values) > 1:
+                raise ValueError(f"{field_name} 选择 none 或 unknown 时不能同时选择其他项")
+        if self.hair_loss == "none" and self.hair_loss_duration not in ("none", "unknown"):
             raise ValueError("hair_loss 为 none 时 hair_loss_duration 必须为 none")
         if (
             self.budget_min_cny is not None

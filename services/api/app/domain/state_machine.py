@@ -31,6 +31,7 @@ class StateEvent(StrEnum):
     RETRY = "retry"
     STAGE_PLAN = "stage_plan"
     STAGE_VISION = "stage_vision"
+    SKIP_VISION = "skip_vision"
     STAGE_PROFILE = "stage_profile"
     STAGE_RECOMMEND = "stage_recommend"
     STAGE_CONTENT = "stage_content"
@@ -68,6 +69,7 @@ TRANSITIONS: dict[tuple[str, str], set[str]] = {
     (AnalysisState.DRAFT, StateEvent.PHOTO_REMOVED): {AnalysisState.DRAFT},
     (AnalysisState.PHOTOS_READY, StateEvent.PHOTO_REMOVED): {AnalysisState.DRAFT, AnalysisState.PHOTOS_READY},
     (AnalysisState.READY, StateEvent.PHOTO_REMOVED): {AnalysisState.PHOTOS_READY, AnalysisState.READY},
+    **{(s, StateEvent.PHOTO_REMOVED): {s} for s in (*TERMINAL_STATES, AnalysisState.BLOCKED_CONFIG)},
     # 问卷
     (AnalysisState.DRAFT, StateEvent.QUESTIONNAIRE_SUBMITTED): {AnalysisState.DRAFT, AnalysisState.READY},
     (AnalysisState.PHOTOS_READY, StateEvent.QUESTIONNAIRE_SUBMITTED): {AnalysisState.READY},
@@ -78,6 +80,7 @@ TRANSITIONS: dict[tuple[str, str], set[str]] = {
     (AnalysisState.FAILED, StateEvent.RETRY): {AnalysisState.QUEUED, AnalysisState.BLOCKED_CONFIG},
     # 调度执行链
     (AnalysisState.QUEUED, StateEvent.STAGE_PLAN): {AnalysisState.PLANNING},
+    (AnalysisState.PLANNING, StateEvent.SKIP_VISION): {AnalysisState.PROFILE_BUILDING},
     (AnalysisState.PLANNING, StateEvent.STAGE_VISION): {AnalysisState.VISION_ANALYSIS},
     (AnalysisState.VISION_ANALYSIS, StateEvent.STAGE_PROFILE): {AnalysisState.PROFILE_BUILDING},
     (AnalysisState.PROFILE_BUILDING, StateEvent.STAGE_RECOMMEND): {AnalysisState.RECOMMENDING},

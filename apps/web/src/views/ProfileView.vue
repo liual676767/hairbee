@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AccountControls from "@/components/profile/AccountControls.vue";
 import PersonalPanel from "@/components/personal/PersonalPanel.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
@@ -333,8 +334,9 @@ const goProducts = () => router.push("/products");
       </section>
 
       <!-- 优惠券/会员入口 + 邀请 + 工具 + 会员与安全 -->
-      <PersonalPanel mode="profile" />
-      <section class="page-pad profile-sec profile-sec--tight">
+      <AccountControls v-if="isRemote" @saved="load" @logout="logout" />
+      <PersonalPanel v-else mode="profile" />
+      <section v-if="!isRemote" class="page-pad profile-sec profile-sec--tight">
         <ProfileToolGrid
           :coupon-count="couponCount"
           :member-level="member.level"

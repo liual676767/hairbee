@@ -80,12 +80,15 @@ async function openCamera(switching = false) {
       "也可从相册上传或跳过照片。";
   }
 }
-async function load(file: File) {
+async function load(file: File, others: File[] = []) {
   reset();
   const id = ticket;
   busy.value = true;
   try {
     const photo = await inspect(file);
+    if (others.length > 2) throw Error("一次最多选择三张照片");
+    photo.extra = [];
+    for (const other of others) photo.extra.push(await inspect(other));
     if (ticket === id) preview.value = photo;
   } catch (e) {
     if (ticket === id)
@@ -96,9 +99,9 @@ async function load(file: File) {
 }
 function choose(e: Event) {
   const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
+  const [file,...others] = Array.from(input.files ?? []);
   input.value = "";
-  if (file) void load(file);
+  if (file) void load(file,others);
 }
 function capture() {
   const el = video.value;
@@ -180,8 +183,8 @@ onBeforeUnmount(() => {
           <button class="link" @click="reset">关闭相机</button>　
         </template>
         <template v-else-if="preview">
-          <h1>确认这张照片</h1>
-          <p>{{ preview.qualityLabel }}</p>
+          <h1>确认照片</h1>
+          <div v-if="preview.extra?.length"><img v-for="(p,i) in preview.extra" :key="i" :src="p.dataUrl" width="72" alt="附加照片"/></div><p>{{ preview.qualityLabel }}</p>
           <p class="note">
             亮度和清晰度由本机估算，仅供拍摄参考。{{
               preview.quality === "fair" ? "建议在自然光下对焦后重拍。" : ""
@@ -192,7 +195,7 @@ onBeforeUnmount(() => {
             {{
               api.mode === "mock"
                 ? "同意在本次演示中使用照片质量信息，原图仅留在本页会话内存。"
-                : "同意在问卷确认后将照片与答案发送至服务端处理。"
+                : "同意上传所选照片并交外部视觉模型分析可见外观。新照片上传 24 小时后自动清理，可提前删除。可跳过。"
             }}</label
           >
           <div class="actions">
@@ -227,7 +230,7 @@ onBeforeUnmount(() => {
             {{
               api.mode === "mock"
                 ? "照片仅在本机内存中处理，刷新即清除。演示仅结合问卷和画质，不识别头皮健康。"
-                : "本地先检查画质，完成问卷并确认后才会上传照片。请勿拍入个人身份信息。"
+                : "相册可选 1–3 张，首张为头顶。先在本机检查画质，完成问卷并确认后才会上传照片。请勿拍入个人身份信息。"
             }}
           </p>
         </template>
@@ -258,7 +261,7 @@ onBeforeUnmount(() => {
           <input
             ref="gallery"
             hidden
-            type="file"
+            type="file" :multiple="api.mode === 'remote'"
             accept="image/jpeg,image/png,image/webp"
             @change="choose"
           />

@@ -14,13 +14,15 @@ from .models import (
     UCCarePlan,
     UCCareTask,
     UCCheckin,
+    UCCareJournal,
+    UCDailyTasks,
     UCPointAccount,
     UCStreakRewardClaim,
     new_id,
 )
 from .notify import push_notification
 from .points_service import award_points, ensure_point_account
-from .schemas import CheckinCreateIn, PlanCreateIn
+from .schemas import JournalIn, CheckinCreateIn, PlanCreateIn
 from .timeutil import iso_date, iso_utc, local_today, utcnow
 
 
@@ -171,7 +173,7 @@ def plan_detail(
             }
 
     today_checkin = checkin_map.get(current_day) if plan.status == "active" else None
-    status_labels = {"active": "进行中", "completed": "已完成", "ended": "已结束"}
+    status_labels = {"active": "进行中", "completed": "已完成", "ended": "已结束", "paused": "暂停中"}
     return {
         "id": plan.id,
         "title": plan.title,
@@ -261,7 +263,11 @@ def create_plan(session: Session, user_id: str, payload: PlanCreateIn, today: da
         updated_at=now,
     )
     session.add(plan)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        raise UCError("ACTIVE_PLAN_EXISTS", "已有进行中的养护计划", 409) from exc
     for index, (category, title, description) in enumerate(PLAN_TASK_TEMPLATE[:PLAN_DAYS], start=1):
         session.add(
             UCCareTask(
@@ -309,6 +315,56 @@ def get_plan(session: Session, user_id: str, plan_id: str, today: date | None = 
     if plan is None:
         raise UCError("PLAN_NOT_FOUND", "养护计划不存在或无权访问", 404)
     return {"plan": plan_detail(session, plan, day)}
+
+
+def set_plan_status(session: Session, user_id: str, plan_id: str, status: str) -> dict[str, Any]:
+    """暂停保留原起止日，恢复不会为漏掉的任务补打卡。"""
+    today = local_today()
+    plan = session.scalar(
+        select(UCCarePlan).where(UCCarePlan.id == plan_id, UCCarePlan.user_id == user_id).with_for_update()
+    )
+    if plan is None:
+        raise UCError("PLAN_NOT_FOUND", "养护计划不存在或无权访问", 404)
+    if plan.status not in {"active", "paused"} or today >= plan.start_date + timedelta(days=plan.duration_days):
+        raise UCError("PLAN_ENDED", "此计划已结束，请开启新计划", 409)
+    if plan.status != status:
+        plan.status = status
+        plan.updated_at = utcnow()
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            raise UCError("ACTIVE_PLAN_EXISTS", "请先暂停当前计划", 409) from exc
+    return {"plan": plan_detail(session, plan, today)}
+
+
+def daily_tasks(session: Session, user_id: str, done: list[str] | None = None) -> dict[str, Any]:
+    today = local_today()
+    if done is not None:
+        if session.get_bind().dialect.name == "sqlite":
+            from sqlalchemy.dialects.sqlite import insert
+        else:
+            from sqlalchemy.dialects.postgresql import insert
+        stmt = insert(UCDailyTasks).values(user_id=user_id, task_date=today, done=done)
+        session.execute(stmt.on_conflict_do_update(
+            index_elements=[UCDailyTasks.user_id, UCDailyTasks.task_date],
+            set_={"done": stmt.excluded.done},
+        ))
+        session.commit()
+        return {"done": done}
+    row = session.get(UCDailyTasks, (user_id, today))
+    return {"done": row.done if row else []}
+
+
+def edit_checkin(session: Session, user_id: str, checkin_id: str, note: str) -> dict[str, Any]:
+    row = session.scalar(
+        select(UCCheckin).where(UCCheckin.id == checkin_id, UCCheckin.user_id == user_id).with_for_update()
+    )
+    if row is None:
+        raise UCError("CHECKIN_NOT_FOUND", "打卡记录不存在", 404)
+    row.note = note
+    session.commit()
+    return {"checkin": checkin_dict(row, local_today())}
 
 
 # ----------------------------- 打卡 -----------------------------
@@ -413,7 +469,11 @@ def create_checkin(
 
     plan_after = None
     if plan is not None:
-        if day_number == plan.duration_days and plan.status == "active":
+        if (
+            day_number == plan.duration_days
+            and plan.status == "active"
+            and len(_plan_checkin_map(session, plan.id)) == plan.duration_days
+        ):
             plan.status = "completed"
             plan.completed_at = now
             plan.updated_at = now
@@ -610,3 +670,36 @@ def claim_streak_reward(session: Session, user_id: str, milestone: int, today: d
         "points_balance": account.balance,
         "rewards": rewards_payload(session, user_id, day),
     }
+
+
+def journal_page(session: Session, user_id: str, page: int, size: int = 21) -> dict:
+    rows = session.execute(
+        select(UCCheckin.checkin_date, UCCareJournal.details)
+        .join(UCCareJournal, UCCareJournal.checkin_id == UCCheckin.id)
+        .where(UCCheckin.user_id == user_id)
+        .order_by(UCCheckin.checkin_date.desc()).offset((page - 1) * size).limit(size + 1)
+    ).all()
+    return {"today": local_today().isoformat(), "has_more": len(rows) > size,
+            "items": [{"day": day.isoformat(), **details} for day, details in rows[:size]]}
+
+
+def update_journal(session: Session, user_id: str, day: date, payload: JournalIn | None) -> dict:
+    if payload is not None and day != local_today():
+        raise UCError("DAY_CHANGED", "服务端日期已变化，请刷新后重新填写", 409)
+    checkin = session.scalar(select(UCCheckin).where(
+        UCCheckin.user_id == user_id, UCCheckin.checkin_date == day
+    ).with_for_update())
+    if not checkin:
+        raise UCError("NO_CHECKIN", "未找到本人的当日打卡", 404)
+    row = session.get(UCCareJournal, checkin.id)
+    if payload is None:
+        if row:
+            session.delete(row)
+    else:
+        details = payload.model_dump(exclude={"day"})
+        if row:
+            row.details = details
+        else:
+            session.add(UCCareJournal(checkin_id=checkin.id, details=details))
+    session.commit()
+    return {"day": day.isoformat(), "saved": payload is not None}

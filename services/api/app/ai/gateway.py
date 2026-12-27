@@ -13,6 +13,8 @@ import asyncio
 import json
 import logging
 import math
+import os
+from .production_policy import reserve, validate_claims
 import time
 import uuid
 from dataclasses import dataclass, field, replace
@@ -72,6 +74,7 @@ class CallContext:
     analysis_id: str | None = None
     agent: str | None = None
     step: str | None = None
+    user_id: str | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -170,6 +173,12 @@ class AIGateway:
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.settings = settings
+        self._production = settings.app_env.lower() in {"production", "prod"}
+        self._quota_client = None
+        self._slots = asyncio.Semaphore(max(1, min(4, int(os.getenv("AI_MAX_CONCURRENCY", "1")))))
+        if self._production:
+            import redis
+            self._quota_client = redis.Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
         self._recorder = recorder
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -183,6 +192,17 @@ class AIGateway:
             "vision": self._build_vision_endpoints(),
             "embedding": self._build_embedding_endpoints(),
         }
+
+        for endpoints in self._all.values():
+            for endpoint in endpoints:
+                self._validate_flash_endpoint(endpoint)
+
+    def _validate_flash_endpoint(self, endpoint: Endpoint) -> None:
+        if not self._production or not endpoint.configured:
+            return
+        if endpoint.model.strip().lower() in {"deepseek-flash", "deepseek-v4-flash"}:
+            if endpoint.base_url.rstrip("/") not in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}:
+                raise ValueError("DeepSeek Flash requires the official production API URL")
 
     # ------------------------------------------------------------------ endpoints
     def _fallback(
@@ -333,6 +353,7 @@ class AIGateway:
         if not model.strip():
             raise ValueError("模型 ID 不能为空")
         new_primary = replace(primary, model=model.strip())
+        self._validate_flash_endpoint(new_primary)
         self._all[modality] = [new_primary, *[e for e in self._all[modality] if e.is_fallback]]
         return new_primary
 
@@ -392,6 +413,8 @@ class AIGateway:
 
     # ------------------------------------------------------------------ lifecycle
     async def aclose(self) -> None:
+        if self._quota_client is not None:
+            self._quota_client.close()
         if self._client is not None:
             await self._client.aclose()
             self._client = None
@@ -425,6 +448,8 @@ class AIGateway:
         return round(cost, 8), True
 
     def _emit(self, record: dict[str, Any]) -> None:
+        if self._production and record.get("error_message"):
+            record["error_message"] = record.get("error_code") or "AI_ERROR"
         analysis_id = record.get("analysis_id")
         status = record.get("status")
         attempt = int(record.get("attempt") or 0)
@@ -559,16 +584,19 @@ class AIGateway:
             self._assert_budget(ctx, modality, request_id)
             started = time.perf_counter()
             try:
-                client = await self._get_http()
-                response = await client.post(
-                    endpoint.url(path),
-                    headers={
-                        "Authorization": f"Bearer {endpoint.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                    timeout=timeout,
-                )
+                async with self._slots:
+                    if self._production:
+                        await asyncio.to_thread(reserve, self.settings, self._quota_client, ctx, endpoint)
+                    client = await self._get_http()
+                    response = await client.post(
+                        endpoint.url(path),
+                        headers={
+                            "Authorization": f"Bearer {endpoint.api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json=payload,
+                        timeout=timeout,
+                    )
             except httpx.TimeoutException as exc:
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 message = f"请求 {endpoint.model} 超时（>{endpoint.timeout_seconds:g}s）"
@@ -620,7 +648,7 @@ class AIGateway:
 
             latency_ms = int((time.perf_counter() - started) * 1000)
             if response.status_code >= 400:
-                body = self._short(response.text, 300) or ""
+                body = "上游响应已隐藏"
                 status = response.status_code
                 if status in (401, 403):
                     err: AIError = AIAuthError(
@@ -801,9 +829,11 @@ class AIGateway:
 
             try:
                 parsed_json = parse_json_text(content)
+                if self._production:
+                    validate_claims(parsed_json)
                 parsed = validator(parsed_json)
             except Exception as exc:  # 结构/字段/业务约束失败 -> 进入修复重试
-                issues = _format_validation_error(exc)
+                issues = ["输出违反格式或安全要求，请重新生成"] if self._production else _format_validation_error(exc)
                 detail = "；".join(issues[:6])
                 self._emit(
                     {

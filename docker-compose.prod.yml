@@ -7,15 +7,19 @@ x-common: &common
 services:
   db:
     <<: *common
+    mem_limit: 220m
+    networks: [data]
     image: pgvector/pgvector:pg16
-    command: ["postgres","-c","shared_buffers=48MB","-c","max_connections=45","-c","work_mem=2MB"]
+    command: ["postgres","-c","shared_buffers=48MB","-c","max_connections=32","-c","work_mem=2MB"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      HAIRBEE_APP_PASSWORD: ${HAIRBEE_APP_PASSWORD:?required}
       POSTGRES_USER: hairbee
       POSTGRES_DB: hairbee
     volumes:
       - pg:/var/lib/postgresql/data
-      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./deploy/postgres/init/01-init-vector.sql:/docker-entrypoint-initdb.d/01-init-vector.sql:ro
+      - ./deploy/production/02-app.sql:/docker-entrypoint-initdb.d/02-app.sql:ro
     healthcheck:
       test: ["CMD","pg_isready","-U","hairbee"]
       interval: 5s
@@ -23,8 +27,10 @@ services:
       retries: 20
   redis:
     <<: *common
+    mem_limit: 100m
+    networks: [data]
     image: redis:7-alpine
-    command: ["redis-server","--appendonly","yes","--maxmemory","48mb","--maxmemory-policy","noeviction"]
+    command: ["redis-server","--appendonly","yes","--maxmemory","32mb","--maxmemory-policy","noeviction"]
     volumes: ["cache:/data"]
     healthcheck:
       test: ["CMD","redis-cli","ping"]
@@ -33,12 +39,34 @@ services:
       retries: 15
   api:
     <<: *common
+    networks: [data, default]
+    mem_limit: 360m
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     image: hairbee-api:${RELEASE:?required}
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     volumes: ["uploads:/srv/data/uploads"]
     environment:
+      APP_VERSION: ${RELEASE:?required}
+      TRUSTED_PROXY_HOPS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+      MAX_PHOTO_PIXELS: "8000000"
+      MAX_PHOTOS: "3"
+      MIN_PHOTOS: "0"
+      REQUIRED_PHOTO_VIEWS: ""
+      AI_PRICING_JSON: ${AI_PRICING_JSON:-}
+      AI_DAILY_BUDGET_CNY: ${AI_DAILY_BUDGET_CNY:-0}
+      AI_MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-1}
+      AI_DAILY_USER_CALLS: ${AI_DAILY_USER_CALLS:-25}
+      AI_BUDGET_PER_ANALYSIS_CNY: ${AI_BUDGET_PER_ANALYSIS_CNY:-0.50}
+      AI_BUDGET_PER_CALL_CNY: ${AI_BUDGET_PER_CALL_CNY:-0.30}
+      DEEPSEEK_MAX_RETRIES: "1"
       APP_ENV: production
       DEBUG: "false"
       DEMO_MODE: "false"
@@ -51,8 +79,8 @@ services:
       UC_SEED_DEMO: "false"
       UC_SMS_PROVIDER: disabled
       CORS_ORIGINS: https://${DOMAIN:?required}
-      DATABASE_URL: postgresql+asyncpg://hairbee:${POSTGRES_PASSWORD}@db/hairbee
-      HAIRBEE_DATABASE_URL: &sync postgresql+psycopg://hairbee:${POSTGRES_PASSWORD}@db/hairbee
+      DATABASE_URL: postgresql+asyncpg://hairbee_app:${HAIRBEE_APP_PASSWORD}@db/hairbee
+      HAIRBEE_DATABASE_URL: &sync postgresql+psycopg://hairbee_app:${HAIRBEE_APP_PASSWORD}@db/hairbee
       RECO_DATABASE_URL: *sync
       REDIS_URL: redis://redis:6379/0
       RECO_REDIS_URL: redis://redis:6379/1
@@ -62,29 +90,43 @@ services:
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       DEEPSEEK_BASE_URL: https://api.deepseek.com
       VISION_API_KEY: ${VISION_API_KEY:-}
-      VISION_MODEL: ${VISION_MODEL:-qwen-vl-max}
+      VISION_MODEL: ${VISION_MODEL:-}
+      VISION_BASE_URL: ${VISION_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      VISION_DISABLE_THINKING: "${VISION_DISABLE_THINKING:-false}"
+      EMBEDDING_BASE_URL: &embed ${EMBEDDING_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      RECO_EMBEDDING_BASE_URL: *embed
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       RECO_EMBEDDING_PROVIDER: openai_compatible
       RECO_EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-      RECO_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      RECO_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       RECO_DB_POOL_SIZE: "2"
       RECO_DB_MAX_OVERFLOW: "1"
     healthcheck:
-      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5)"]
+      test: ["CMD","python","/srv/ready.py"]
       interval: 10s
-      timeout: 7s
+      timeout: 18s
       retries: 8
   web:
     <<: *common
+    mem_limit: 56m
     image: hairbee-web:${RELEASE:?required}
     environment:
+      NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE: "1"
       DOMAIN: ${DOMAIN:?required}
       NGINX_ENVSUBST_FILTER: "^DOMAIN"
     volumes: ["/opt/hairbee/tls:/tls:ro"]
-    ports: ["80:80","443:443"]
+    healthcheck:
+      test: ["CMD","nginx","-t"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+    ports: ["${BIND_ADDR:-127.0.0.1}:80:80","${BIND_ADDR:-127.0.0.1}:443:443"]
     depends_on:
       api: {condition: service_healthy}
+networks:
+  data:
+    internal: true
 volumes:
   pg:
   cache:

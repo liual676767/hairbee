@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import logging
+from app.ai.production_policy import production
 from typing import Any
 
 from fastapi import Depends, Request
@@ -65,7 +66,7 @@ def sensitive_consent_revoked(user_id: str) -> bool:
     """用户是否明确撤回了「敏感个人信息处理授权」。
 
     第十一阶段：撤回后不再处理其照片（拦截上传/发起分析）。对从未显式开通过该
-    可选授权的历史账号返回 False，保持既有契约；表不可用时放行并记录日志。
+    可选授权的历史账号仅开发环境兼容，生产必须明确授权且可核验。
     """
     from sqlalchemy import text
 
@@ -75,22 +76,25 @@ def sensitive_consent_revoked(user_id: str) -> bool:
         with _engine().connect() as conn:
             row = conn.execute(
                 text(
-                    "SELECT granted FROM uc_privacy_consents "
+                    "SELECT granted, version FROM uc_privacy_consents "
                     "WHERE user_id = :u AND consent_type = 'sensitive_personal_info'"
                 ),
                 {"u": user_id},
             ).fetchone()
     except Exception as exc:  # noqa: BLE001
-        logger.warning("敏感授权状态查询失败，按历史契约放行 user_id=%s err=%s", user_id, exc)
-        return False
-    return row is not None and not bool(row[0])
+        logger.warning("敏感授权状态查询失败 %s", type(exc).__name__)
+        return production()
+    from app.user_center.privacy_service import CONSENT_MAP
+    if row is None:
+        return production()
+    return not bool(row[0]) or (production() and row[1] != CONSENT_MAP["sensitive_personal_info"]["version"])
 
 
 def assert_sensitive_consent(user_id: str) -> None:
     if sensitive_consent_revoked(user_id):
         raise ServiceError(
             "SENSITIVE_CONSENT_REVOKED",
-            "你已撤回「敏感个人信息处理授权」，请先在个人中心-隐私设置中重新授权后再上传照片或发起分析",
+            "请先在个人中心确认敏感个人信息处理授权",
             403,
         )
 
@@ -146,7 +150,7 @@ async def unified_ai_guard(
     request.state.ai_identity = identity
 
     # 第十一阶段：撤回敏感个人信息授权后停止处理其照片（写操作一律拒绝；读取既有结果不受影响）
-    if request.method not in ("GET", "HEAD", "OPTIONS") and path.startswith("/api/v1/analyses"):
+    if request.method in ("POST", "PUT", "PATCH") and path.startswith("/api/v1/analyses"):
         await run_in_threadpool(assert_sensitive_consent, user_id)
 
     # 归属校验
@@ -160,6 +164,8 @@ async def unified_ai_guard(
             raise NotFoundError("报告不存在或无权访问")
     if not analysis_id and path in _PROTECTED_EXACT:
         analysis_id = request.query_params.get("analysis_id")
+        if not analysis_id:
+            raise ServiceError("ANALYSIS_REQUIRED", "请指定本人分析任务", 403)
     if analysis_id:
         await run_in_threadpool(_owned_or_404, str(analysis_id), user_id)
 

@@ -2,6 +2,10 @@ name: HairBee production
 on:
   workflow_dispatch:
     inputs:
+      revision:
+        description: Reviewed main SHA (40 lowercase hex characters)
+        required: true
+        type: string
       approval:
         description: Type DEPLOY-COMPATIBLE after verifying backward-compatible migrations and backups
         required: true
@@ -13,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && inputs.approval == 'DEPLOY-COMPATIBLE'
+    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha && inputs.approval == 'DEPLOY-COMPATIBLE'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -32,10 +36,13 @@ jobs:
             openssl version >/dev/null 2>&1 || apk add --no-cache openssl
             openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=test.invalid -keyout /tls/privkey.pem -out /tls/fullchain.pem
             NGINX_ENVSUBST_FILTER="^DOMAIN" /docker-entrypoint.sh nginx -t'
+          bash deploy/production/smoke.sh
           docker save "hairbee-api:$GITHUB_SHA" "hairbee-web:$GITHUB_SHA" | gzip > images.tar.gz
           tar czf bundle.tgz docker-compose.prod.yml deploy/production deploy/postgres/init
+          sha256sum images.tar.gz bundle.tgz > SHA256SUMS
       - name: Transfer, back up, migrate and verify
         env:
+          GH_TOKEN: ${{ github.token }}
           HOST: ${{ secrets.SSH_HOST }}
           PORT: ${{ secrets.SSH_PORT }}
           USERNAME: ${{ secrets.SSH_USER }}
@@ -49,8 +56,9 @@ jobs:
           printf '%s\n' "$HOSTS" > "$RUNNER_TEMP/hosts"
           trap 'rm -f "$RUNNER_TEMP/key" "$RUNNER_TEMP/hosts"' EXIT
           opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -i "$RUNNER_TEMP/key")
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
           dest="$USERNAME@$HOST"
           path="/opt/hairbee/releases/$GITHUB_SHA"
-          ssh -p "$PORT" "${opts[@]}" "$dest" "mkdir -m 700 '$path'"
-          scp -P "$PORT" "${opts[@]}" images.tar.gz bundle.tgz "$dest:$path/"
-          ssh -p "$PORT" "${opts[@]}" "$dest" "cd '$path' && tar xzf bundle.tgz && bash deploy/production/release.sh '$GITHUB_SHA' compatible"
+          ssh -p "$PORT" "${opts[@]}" "$dest" "test \$(df -Pk /opt/hairbee | awk 'END {print \$4}') -ge 4194304 && mkdir -m 700 '$path'"
+          scp -P "$PORT" "${opts[@]}" images.tar.gz bundle.tgz SHA256SUMS "$dest:$path/"
+          ssh -p "$PORT" "${opts[@]}" "$dest" "cd '$path' && sha256sum -c SHA256SUMS && tar xzf bundle.tgz && bash deploy/production/release.sh '$GITHUB_SHA' compatible"

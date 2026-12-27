@@ -30,7 +30,7 @@ from .ai.gateway import CallContext, CompletionMeta
 from .ai.cross_validation import cross_validate
 from .domain.schemas import Questionnaire
 from .domain.state_machine import AnalysisState, StateEvent, is_active
-from .models import Analysis, ProductFeedback, utcnow
+from .models import Analysis, utcnow
 from .products.catalog import load_catalog
 from .products.ranker import recommend_products
 from .services.reports import create_report
@@ -87,6 +87,7 @@ def trace_entry(agent: str, meta: CompletionMeta, status: str = "success") -> di
 class AnalysisEngine:
     def __init__(self, rt: "Runtime"):
         self.rt = rt
+        self._slots = asyncio.Semaphore(1)
         self._tasks: dict[str, asyncio.Task] = {}
 
     # ------------------------------------------------------------------ scheduling
@@ -156,7 +157,8 @@ class AnalysisEngine:
             self._heartbeat(lock_name, token), name=f"hairbee-analysis-heartbeat-{analysis_id}"
         )
         try:
-            await self._run_pipeline(analysis_id)
+            async with self._slots:
+                await self._run_pipeline(analysis_id)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # 兜底：内部异常也必须让任务落到 failed 而不是永远挂起
@@ -214,7 +216,7 @@ class AnalysisEngine:
             photos = sorted(
                 [p for p in analysis.photos if p.quality_passed], key=lambda p: p.created_at
             )
-            if not photos:
+            if not photos and (analysis.photos or self.rt.settings.min_photos or self.rt.settings.required_views):
                 raise ValueError("没有通过质检的照片")
             photo_records = [
                 {
@@ -273,57 +275,60 @@ class AnalysisEngine:
             plan = plan_out.model_dump(mode="json")
 
             # ---------------- 2. VisionAgent ----------------
-            self._transition(
-                analysis_id,
-                StateEvent.STAGE_VISION,
-                AnalysisState.VISION_ANALYSIS,
-                "OrchestratorAgent 完成，VisionAgent 开始观察照片",
-            )
-            current_state = AnalysisState.VISION_ANALYSIS
-            image_urls = {p["id"]: rt.storage.data_url(p["filename"]) for p in photo_records}
-            vision_guidance = next(s for s in plan_out.stage_guidance if s.key == "vision")
-            vision_input = VisionInput(
-                plan_focus=[plan_out.case_summary, *vision_guidance.focus],
-                photos=[
-                    VisionPhotoInput(
-                        photo_id=p["id"],
-                        view_type=p["view_type"],
-                        width=p["width"],
-                        height=p["height"],
-                        local_quality_status=p["quality_status"],
-                        local_quality_issues=[
-                            str(issue.get("message", issue.get("code", "issue")))
-                            for issue in (p["quality_json"].get("issues") or [])
-                            if isinstance(issue, dict)
-                        ],
-                    )
-                    for p in photo_records
-                ],
-            )
-            vision_out, vision_meta = await rt.vision.run(analysis_id, vision_input, image_urls)
-            trace.append(trace_entry("VisionAgent", vision_meta))
-            vision = vision_out.model_dump(mode="json")
+            vision_out = None
+            vision = {}
+            if photo_records:
+                self._transition(
+                    analysis_id,
+                    StateEvent.STAGE_VISION,
+                    AnalysisState.VISION_ANALYSIS,
+                    "OrchestratorAgent 完成，VisionAgent 开始观察照片",
+                )
+                current_state = AnalysisState.VISION_ANALYSIS
+                image_urls = {p["id"]: rt.storage.data_url(p["filename"]) for p in photo_records}
+                vision_guidance = next(s for s in plan_out.stage_guidance if s.key == "vision")
+                vision_input = VisionInput(
+                    plan_focus=[plan_out.case_summary, *vision_guidance.focus],
+                    photos=[
+                        VisionPhotoInput(
+                            photo_id=p["id"],
+                            view_type=p["view_type"],
+                            width=p["width"],
+                            height=p["height"],
+                            local_quality_status=p["quality_status"],
+                            local_quality_issues=[
+                                str(issue.get("message", issue.get("code", "issue")))
+                                for issue in (p["quality_json"].get("issues") or [])
+                                if isinstance(issue, dict)
+                            ],
+                        )
+                        for p in photo_records
+                    ],
+                )
+                vision_out, vision_meta = await rt.vision.run(analysis_id, vision_input, image_urls)
+                trace.append(trace_entry("VisionAgent", vision_meta))
+                vision = vision_out.model_dump(mode="json")
 
-            # 双模态交叉验证：确定性规则比较问卷自述与照片可见表现，不调用模型
-            cross_validation = cross_validate(questionnaire, vision_out)
+                # 双模态交叉验证：确定性规则比较问卷自述与照片可见表现，不调用模型
+                cross_validation = cross_validate(questionnaire, vision_out)
 
             # ---------------- 3. HairProfileAgent ----------------
             self._transition(
                 analysis_id,
-                StateEvent.STAGE_PROFILE,
+                StateEvent.STAGE_PROFILE if vision else StateEvent.SKIP_VISION,
                 AnalysisState.PROFILE_BUILDING,
-                "VisionAgent 完成，HairProfileAgent 开始生成发质档案",
+                "VisionAgent 完成，HairProfileAgent 开始生成发质档案" if vision else "仅根据问卷生成档案，未进行照片分析",
             )
             current_state = AnalysisState.PROFILE_BUILDING
             profile_input = HairProfileInput(questionnaire=questionnaire, plan=plan_out, vision=vision_out)
             profile_out, profile_meta = await rt.hair_profile.run(analysis_id, profile_input)
             # 强制置信度上限：存在矛盾 / 证据不足时，任何下游结论不得超过交叉验证给出的上限
-            cap = cross_validation.get("confidence_cap")
+            cap = (cross_validation or {}).get("confidence_cap")
             updates: dict[str, Any] = {}
             if isinstance(cap, (int, float)) and profile_out.confidence > cap:
                 updates["confidence"] = float(cap)
-            if cross_validation.get("requires_follow_up") and len(profile_out.information_gaps) < 4:
-                labels = "、".join(c["label"] for c in cross_validation.get("conflicts") or []) or "照片可见信息不足"
+            if (cross_validation or {}).get("requires_follow_up") and len(profile_out.information_gaps) < 4:
+                labels = "、".join(c["label"] for c in (cross_validation or {}).get("conflicts") or []) or "照片可见信息不足"
                 updates["information_gaps"] = [
                     *profile_out.information_gaps,
                     f"问卷与照片存在需要补充确认的信息（{labels}），请回答补充问题或重新拍摄清晰照片。",
@@ -349,42 +354,24 @@ class AnalysisEngine:
                     f"头皮类型 {profile['scalp_type']}，头屑 {profile['dandruff_level']}，掉发风险 {profile['hair_loss_risk']}",
                 ]
             )
-            # 知识检索（网络/向量）与候选商品过滤排序（确定性规则）互不依赖，并行执行
-            retrieval_task = asyncio.create_task(
-                rt.knowledge.retrieve(
-                    query,
-                    CallContext(analysis_id=analysis_id, agent="RecommendationAgent", step="recommending"),
-                )
+            # 生产库不允许访问演示商品和全站用户反馈。检索随父任务一起取消。
+            retrieval = await rt.knowledge.retrieve(
+                query, CallContext(analysis_id=analysis_id, agent="RecommendationAgent", step="recommending")
             )
-            try:
-                with rt.db.session() as session:
-                    feedback_rows = list(
-                        session.scalars(
-                            select(ProductFeedback).order_by(ProductFeedback.created_at.desc()).limit(100)
-                        ).all()
-                    )
-                feedback_history = [
-                    {"product_uid": f.product_uid, "action": f.action, "rating": f.rating, "comment": f.comment}
-                    for f in feedback_rows
-                ]
-                product_recommendations = await asyncio.to_thread(
-                    recommend_products,
-                    questionnaire=questionnaire.model_dump(mode="json"),
-                    profile=profile,
-                    feedback_history=feedback_history,
-                    limit=3,
-                    catalog=load_catalog(),
-                )
-            except Exception as exc:  # 商品候选失败不应阻断核心报告；如实标记并返回空候选
-                logger.warning("商品候选过滤失败：%s", exc)
+            if rt.settings.app_env.lower() in {"prod", "production"}:
                 product_recommendations = {
-                    "catalog": {"version_tag": "unavailable", "is_demo": True},
-                    "selected": [],
-                    "filters": {"total_products": 0},
-                    "notices": ["商品候选过滤服务出现内部错误，本次未返回任何商品推荐（未编造商品）。"],
-                    "error": str(exc)[:200],
+                    "selected": [], "notices": ["报告未绑定已审核商品，请另行查询正式商品库。"]
                 }
-            retrieval = await retrieval_task
+            else:
+                try:
+                    product_recommendations = await asyncio.to_thread(
+                        recommend_products,
+                        questionnaire=questionnaire.model_dump(mode="json"),
+                        profile=profile, feedback_history=[], limit=3, catalog=load_catalog(),
+                    )
+                except Exception as exc:
+                    logger.warning("商品候选过滤失败：%s", type(exc).__name__)
+                    product_recommendations = {"selected": [], "notices": ["商品服务不可用"]}
             if retrieval.degraded:
                 rt.store.add_degraded_service(analysis_id, "embedding")
                 degradation_notes.append(
@@ -405,7 +392,7 @@ class AnalysisEngine:
                 "scalp_notes": vision["scalp_notes"],
                 "hair_shaft_notes": vision["hair_shaft_notes"],
                 "limitations": vision["limitations"],
-            }
+            } if vision else {"available": False}
             rec_input = RecommendationInput(
                 profile=profile_out,
                 plan=plan_out,
@@ -464,6 +451,13 @@ class AnalysisEngine:
                 logger.warning("ContentAgent 降级：%s (%s)", analysis_id, exc.code)
 
             # ---------------- 6. 保存报告 & 完成 ----------------
+            if not vision:
+                from .ai.production_policy import validate_claims
+                from .ai.errors import AIInvalidOutputError
+                try:
+                    validate_claims([plan, profile, recommendations, content], text_only=True)
+                except ValueError as exc:
+                    raise AIInvalidOutputError(str(exc)) from exc
             report_id = create_report(
                 rt.db,
                 analysis_id=analysis_id,

@@ -23,8 +23,8 @@ class Database:
         self.engine: Engine = create_engine(
             url,
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
+            pool_size=2,
+            max_overflow=1,
             pool_recycle=1800,
             future=True,
             # 第十一阶段：连接/语句超时，数据库半死时健康检查与请求不会无限挂起

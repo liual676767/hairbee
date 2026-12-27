@@ -1,5 +1,7 @@
 **
 !services/api/requirements.txt
+!services/api/requirements.lock.txt
+!deploy/production/ready.py
 !services/api/app/**
 !services/api/migrations/**
 !services/api/alembic.ini
@@ -7,3 +9,7 @@
 !data/knowledge/**
 **/__pycache__
 **/.env*
+**/*.pem
+**/*.key
+**/*.log
+**/*.pyc

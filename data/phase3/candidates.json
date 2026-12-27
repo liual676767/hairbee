@@ -1,0 +1,527 @@
+[
+  {
+    "name": "Nº.4FINE BOND MAINTENANCE™ VOLUMIZING SHAMPOO FULL SIZE",
+    "variant": "Full Size (250ml)",
+    "source": "https://olaplex.com/products/olaplex-n4-fine-bond-maintenance-volumizing-shampoo-250ml",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Nº.4CURL BOND SHAPER™ HYDRATING CURL SHAMPOO FULL SIZE",
+    "variant": "Full Size (250ml)",
+    "source": "https://olaplex.com/products/olaplex-n-4curl-bond-shaper-hydrating-curl-shampoo-250ml",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Nº.4C BOND MAINTENANCE™ CLARIFYING SHAMPOO FULL SIZE",
+    "variant": "Full Size (250ml)",
+    "source": "https://olaplex.com/products/olaplex-n4c-bond-maintenance-clarifying-shampoo-250ml",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Nº.4P BLONDE ENHANCER™ PURPLE TONING SHAMPOO FULL SIZE",
+    "variant": "Full Size  (250ml)",
+    "source": "https://olaplex.com/products/olaplex-n4p-blonde-enhancer-purple-toning-shampoo-250ml",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Nº.4 BOND MAINTENANCE™ STRENGTHENING SHAMPOO FULL SIZE",
+    "variant": "Full Size (250ml)",
+    "source": "https://olaplex.com/products/olaplex-n4-bond-maintenance-strengthening-shampoo-250ml",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Detox Clarifying Hair Shampoo",
+    "variant": "Full Size (10 fl oz) / Travel Size (3 fl oz)",
+    "source": "https://theouai.com/products/detox-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "SOLU Shampoo",
+    "variant": "250 ml / 75 ml",
+    "source": "https://us.davines.com/products/solu-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "MINU Shampoo",
+    "variant": "250 ml / 75 ml / 500 ml",
+    "source": "https://us.davines.com/products/minu-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "MOMO Shampoo",
+    "variant": "250 ml / 75 ml / 500 ml",
+    "source": "https://us.davines.com/products/momo-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "MELU Shampoo",
+    "variant": "250 ml / 75 ml",
+    "source": "https://us.davines.com/products/melu-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "LOVE CURL Shampoo",
+    "variant": "250 ml / 75 ml / 500 ml",
+    "source": "https://us.davines.com/products/love-curl-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "NOUNOU Shampoo",
+    "variant": "250 ml / 75 ml / 500 ml",
+    "source": "https://us.davines.com/products/nounou-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "LOVE SMOOTHING Shampoo",
+    "variant": "250 ml / 75 ml / 500 ml",
+    "source": "https://us.davines.com/products/love-smoothing-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "VOLU Shampoo",
+    "variant": "250 ml / 75 ml",
+    "source": "https://us.davines.com/products/volu-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "DEDE Shampoo",
+    "variant": "250 ml / 75 ml",
+    "source": "https://us.davines.com/products/dede-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "HEART OF GLASS Silkening Chelating Shampoo",
+    "variant": "250 ml / 90 ml",
+    "source": "https://us.davines.com/products/silkening-chelating-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Fragrance-Free Shampoo",
+    "variant": "Full 12 oz",
+    "source": "https://www.curlsmith.com/products/fragrance-free-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Full Body Weightless Shampoo",
+    "variant": "Full 12 oz",
+    "source": "https://www.curlsmith.com/products/full-body-weightless-cleanser",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Frizz Control Shampoo",
+    "variant": "Full 12 oz / Jumbo 32 oz",
+    "source": "https://www.curlsmith.com/products/frizz-control-cleanser",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Essential Moisture Shampoo",
+    "variant": "Full 12 oz / Mini 3 oz",
+    "source": "https://www.curlsmith.com/products/essential-moisture-cleanser",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Core Strength Shampoo",
+    "variant": "Full 12 oz / Jumbo 32 oz",
+    "source": "https://www.curlsmith.com/products/core-strength-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "SmartCurl Boost & Define Shampoo",
+    "variant": "8.5 oz",
+    "source": "https://www.evolvh.com/products/smartcurl-boost-define-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "UltraShine Hydrating Shampoo",
+    "variant": "8.5 oz",
+    "source": "https://www.evolvh.com/products/ultrashine-ultra-hydrating-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Growth Support Shampoo",
+    "variant": "8.5 oz",
+    "source": "https://www.evolvh.com/products/better-roots-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Coily Hair Shampoo",
+    "variant": "11 oz",
+    "source": "https://www.functionofbeauty.com/products/coily-hair-gentle-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Curly Hair Shampoo",
+    "variant": "11 oz",
+    "source": "https://www.functionofbeauty.com/products/curly-hair-gentle-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Wavy Hair Shampoo",
+    "variant": "11 oz",
+    "source": "https://www.functionofbeauty.com/products/wavy-hair-gentle-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Straight Hair Shampoo",
+    "variant": "11 oz",
+    "source": "https://www.functionofbeauty.com/products/straight-gentle-hair-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Custom Purple Shampoo",
+    "variant": "11 oz / Dark Purple / 8 oz / Dark Purple / 16 oz / Dark Purple",
+    "source": "https://www.functionofbeauty.com/products/purple-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Custom Shampoo",
+    "variant": "11 oz / Dye Free / 11 oz / Purple / 11 oz / Blue / 11 oz / Red / 11 oz / Green / 11 oz / Ocean / 11 oz / Magenta / 11 oz / Flamingo / 11 oz / Function Green / 11 oz / Orange / 11 oz / Black / 11 oz / Sunkissed / 11 oz / Pink / 8 oz / Dye Free / 8 oz / Purple / 8 oz / Blue / 8 oz / Red / 8 oz / Green / 8 oz / Ocean / 8 oz / Magenta / 8 oz / Flamingo / 8 oz / Function Green / 8 oz / Orange / 8 oz / Black / 8 oz / Sunkissed / 8 oz / Pink / 16 oz / Dye Free / 16 oz / Purple / 16 oz / Blue / 16 oz / Red / 16 oz / Green / 16 oz / Ocean / 16 oz / Magenta / 16 oz / Flamingo / 16 oz / Function Green / 16 oz / Orange / 16 oz / Black / 16 oz / Sunkissed / 16 oz / Pink",
+    "source": "https://www.functionofbeauty.com/products/shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "DAMAGE SHIELD protective shampoo 8.5oz",
+    "variant": "8.5oz",
+    "source": "https://www.k18hair.com/products/damage-shield-protective-shampoo-8-5oz",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "PEPTIDE PREP™ detox shampoo 8.5oz",
+    "variant": "8.5oz",
+    "source": "https://www.k18hair.com/products/peptide-prep-detox-shampoo-8-5oz",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "No Frizz Shampoo",
+    "variant": "Travel 2 oz / Full 8 oz / Jumbo 24 oz",
+    "source": "https://www.livingproof.com/products/no-frizz-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Curl Shampoo",
+    "variant": "Travel 2 oz / Full 8 oz / Jumbo 24 oz",
+    "source": "https://www.livingproof.com/products/curl-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Perfect hair Day™ Shampoo",
+    "variant": "Travel 2 oz / Full 8 oz / Jumbo 24 oz / Refill 33.8 oz",
+    "source": "https://www.livingproof.com/products/perfect-hair-day-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Restore Shampoo",
+    "variant": "Travel 2 oz / Full 8 oz / Jumbo 24 oz",
+    "source": "https://www.livingproof.com/products/restore-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Full Shampoo",
+    "variant": "Travel 2 oz / Full 8 oz / Jumbo 24 oz / Refill 33.8 oz",
+    "source": "https://www.livingproof.com/products/full-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Clarifying Detox Shampoo",
+    "variant": "Full 8 oz / Travel 2 oz / Jumbo 24 oz",
+    "source": "https://www.livingproof.com/products/clarifying-detox-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Color Care Shampoo",
+    "variant": "Full - 8.5 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/color-care-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Scalp Balancing Shampoo",
+    "variant": "Full - 8.5 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/scalp-balancing-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Frizz Control Shampoo",
+    "variant": "Full - 8.5 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/frizz-control-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Curl Enhancing Shampoo",
+    "variant": "Full - 8.5 fl oz / Liter - 33.8 fl oz",
+    "source": "https://www.moroccanoil.com/products/curl-enhancing-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Hydrating Shampoo",
+    "variant": "Full - 8.5 fl oz / Half-Liter - 16.9 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/hydrating-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Extra Volume Shampoo",
+    "variant": "Full - 8.5 fl oz / Half-Liter - 16.9 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/extra-volume-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Clarifying Shampoo",
+    "variant": "Full - 8.5 fl oz / Liter - 33.8 fl oz",
+    "source": "https://www.moroccanoil.com/products/clarifying-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Blonde Perfecting Purple Shampoo",
+    "variant": "Full - 6.7 fl oz / Liter - 33.8 fl oz / Travel - 2.4 fl oz",
+    "source": "https://www.moroccanoil.com/products/purple-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Hydration Shampoo",
+    "variant": "9.3 oz / 18 oz / 3.3 oz / 0.74 oz",
+    "source": "https://www.rahua.com/products/hydration-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Aloe Vera Shampoo",
+    "variant": "9.3 oz / 3.3 oz / 18 oz",
+    "source": "https://www.rahua.com/products/aloe-vera-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Scalp Exfoliating Shampoo 9.3 oz",
+    "variant": "9.3 oz",
+    "source": "https://www.rahua.com/products/scalp-exfoliating-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Enchanted Island™ Shampoo",
+    "variant": "9.3 oz / 18 oz / 3.3 oz / 0.74 oz",
+    "source": "https://www.rahua.com/products/enchanted-island-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Color Full™ Shampoo",
+    "variant": "9.3 oz / 0.74 oz",
+    "source": "https://www.rahua.com/products/color-full-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Voluminous Shampoo",
+    "variant": "9.3 oz / 18 oz / 3.3 oz / 0.74 oz",
+    "source": "https://www.rahua.com/products/voluminous-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Classic Shampoo",
+    "variant": "9.3 oz / 18 oz / 3.3 oz / 0.74 oz",
+    "source": "https://www.rahua.com/products/classic-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "PRIMARY COLOR SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/primary-color-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "BLONDED BRIGHTENING SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/blonded-brightening-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "SOFT BOUNCE NATURAL TEXTURE & CURL SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/soft-bounce-curl-defining-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "ESSENTIAL SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/essential-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "GEMSTONE Color Shampoo",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/gemstone-color-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "DE LUXE REPARATIVE SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/de-luxe-reparative-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "INGENIOUS THICKENING SHAMPOO",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/ingenious-thickening-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "BEL AIR Smoothing Shampoo + Anti-Oxidant Complex",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/bel-air-smoothing-shampoo-anti-oxidant-complex",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "ATLANTIS Moisturizing B5 Shampoo",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/atlantis-moisturizing-b5-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "DALLAS Biotin Thickening Shampoo",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/dallas-biotin-thickening-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "TELEVISION Perfect Hair Shampoo",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/television-perfect-hair-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "SUPER GARDEN Shampoo",
+    "variant": "6 OZ",
+    "source": "https://www.randco.com/products/super-garden-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "CASSETTE Curl Defining Shampoo + Superseed Oil Complex",
+    "variant": "8.5 OZ",
+    "source": "https://www.randco.com/products/cassette-curl-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Density Peptide Shampoo",
+    "variant": "12 fl oz",
+    "source": "https://www.verbproducts.com/products/density-peptide-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Dandruff Shampoo",
+    "variant": "8 fl oz / 16 fl oz / buy 2, get 1 free",
+    "source": "https://www.verbproducts.com/products/dandruff-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Hydrate Shampoo",
+    "variant": "12 fl oz / 32 fl oz",
+    "source": "https://www.verbproducts.com/products/hydrate-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Curl Shampoo",
+    "variant": "12 fl oz / 32 fl oz",
+    "source": "https://www.verbproducts.com/products/curl-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Glossy Shampoo",
+    "variant": "12 fl oz / 32 fl oz",
+    "source": "https://www.verbproducts.com/products/glossy-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Bonding Shampoo",
+    "variant": "12 fl oz",
+    "source": "https://www.verbproducts.com/products/bonding-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Purple Shampoo",
+    "variant": "12 fl oz / 32 fl oz",
+    "source": "https://www.verbproducts.com/products/purple-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Volume Shampoo",
+    "variant": "12 fl oz / 32 fl oz",
+    "source": "https://www.verbproducts.com/products/volume-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  },
+  {
+    "name": "Ghost™ Shampoo",
+    "variant": "12 fl oz / 32 fl oz / 2.3 fl oz",
+    "source": "https://www.verbproducts.com/products/ghost-shampoo",
+    "checked": "2026-12-27",
+    "status": "draft"
+  }
+]

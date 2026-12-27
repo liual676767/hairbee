@@ -269,7 +269,7 @@ async def build_reply(
 
     if _gateway_ready(gateway):
         messages = build_model_messages(text, history, available_products)
-        ctx = CallContext(agent=ADVISOR_AGENT_NAME, step=ADVISOR_STEP)
+        ctx = CallContext(agent=ADVISOR_AGENT_NAME, step=ADVISOR_STEP, user_id=user_id)
         try:
             parsed, meta = await gateway.complete_text_json(messages, AdvisorOutput.model_validate, ctx)
             reply = finalise_model_output(parsed, available_products)

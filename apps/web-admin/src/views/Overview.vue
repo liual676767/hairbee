@@ -18,7 +18,11 @@
       <el-button size="small" @click="load">重试</el-button>
     </div>
 
-    <section class="kpi-grid">
+    <section v-if="data" class="card card-pad">
+      商品收藏 {{ num(m.product_favorites) }} 次　养护计划 {{ num(m.care_plans) }} 份　打卡 {{ num(m.checkins) }} 次　
+      检测完成率 {{ m.analyses_total ? (100*m.analyses_done/m.analyses_total).toFixed(1)+'%' : '暂无检测' }}
+    </section>
+    <section v-if="data" class="kpi-grid">
       <article v-for="k in kpiCards" :key="k.label" class="card kpi-card" :class="k.tone">
         <div class="kpi-head">
           <span>{{ k.label }}</span>
@@ -168,7 +172,7 @@ const totalAlerts = computed(() => {
   return Object.values(a).reduce((sum: number, item: any) => sum + Number(item?.count || 0), 0)
 })
 const kpiCards = computed(() => [
-  { label: '累计注册用户', value: num(m.value.users_total), unit: '人', icon: User, tone: 'green', delta: `今日 +${m.value.users_today || 0}`, deltaTone: 'good', hint: '真实用户主数据' },
+  { label: '在册用户', value: num(m.value.users_total), unit: '人', icon: User, tone: 'green', delta: `今日 +${m.value.users_today || 0}`, deltaTone: 'good', hint: '真实用户主数据' },
   { label: '发质检测任务', value: num(m.value.analyses_total), unit: '次', icon: Camera, tone: 'honey', delta: `今日 +${m.value.analyses_today || 0}`, deltaTone: 'good', hint: `已完成 ${m.value.analyses_done || 0} 次` },
   { label: '今日 AI 调用', value: num(m.value.ai_calls_today), unit: '次', icon: Monitor, tone: 'slate', delta: `${compact(numRaw(m.value.ai_tokens_today))} Tokens`, deltaTone: 'normal', hint: '跨五个专业智能体' },
   { label: '本月 AI 费用（估算）', value: money(m.value.ai_cost_cny_month), unit: '', icon: Coin, tone: 'rust', delta: `今日 ${money(m.value.ai_cost_cny_today)}`, deltaTone: 'normal', hint: '未获取账单时按配置单价估算' }

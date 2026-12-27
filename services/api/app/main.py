@@ -79,7 +79,7 @@ def _mount_spa(app: FastAPI, dist: Path, *, prefix: str = "", name: str = "web")
 
     @app.get(f"{prefix}/{{full_path:path}}", include_in_schema=False)
     def serve_spa(full_path: str) -> FileResponse:
-        if full_path.startswith("api/") or full_path == "api":
+        if full_path.split("/", 1)[0].lower() in {"api", "admin", "docs", "openapi.json", "redoc", "uploads", "ops"}:
             # 未知 API 路径必须走统一错误信封，不能回落到 index.html
             raise StarletteHTTPException(status_code=404, detail="接口不存在")
         if full_path:
@@ -363,7 +363,7 @@ def create_app(
         from app.ops.service import OpsService
 
         _ops_sync_url, _ = resolve_database_urls()
-        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=4, max_overflow=6, future=True)
+        ops_engine = create_engine(_ops_sync_url, pool_pre_ping=True, pool_size=2, max_overflow=1, future=True)
         ops_service = OpsService(ops_engine)
         ops_insights = InsightsService(ops_engine)
 
@@ -417,7 +417,8 @@ def create_app(
     _mount_spa(app, uc_dist, prefix="/user-center", name="uc-web")
 
     ops_dist = Path(os.getenv("HAIRBEE_OPS_WEB_DIST", str(PROJECT_ROOT / "apps" / "web-admin" / "dist")))
-    _mount_spa(app, ops_dist, prefix="/admin", name="ops-web")
+    if _docs_enabled:
+        _mount_spa(app, ops_dist, prefix="/admin", name="ops-web")
 
     # Round 2：AI 顾问对话端点（Agent B，冻结契约 §2.2-1）。
     # 必须在 SPA catch-all 之前挂载，否则 `/api/v1/advisor/messages` 会被静态站点兜住返回 index.html。

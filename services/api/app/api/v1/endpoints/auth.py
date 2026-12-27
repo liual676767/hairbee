@@ -44,7 +44,7 @@ async def refresh(payload: RefreshRequest, db: DbSession) -> dict:
 
 @router.post("/logout", response_model=ApiResponse[LogoutResult], summary="退出登录")
 async def logout(payload: LogoutRequest, request: Request, db: DbSession, user: CurrentUser) -> dict:
-    revoked = await auth_service.logout_user(db, user, payload)
+    revoked = await auth_service.logout_user(db, user, payload, request.state.auth_session_id)
     return ok(LogoutResult(revoked=revoked, all_devices=payload.all_devices), "已退出登录")
 
 

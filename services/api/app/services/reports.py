@@ -68,7 +68,13 @@ def compose_report_content(
         "degraded": bool(degradation_notes),
         "degradation_notes": degradation_notes,
         "plan": plan,
-        "vision": vision,
+        "vision": vision or None,
+        "sources": {
+            "vision": "照片可见特征" if vision else None,
+            "hair_profile": ["用户问卷自述", "AI综合建议"] + (["照片可见特征"] if vision else []),
+            "cross_validation": "确定性规则计算" if cross_validation else None,
+            "recommendations": "AI综合建议",
+        },
         "cross_validation": cross_validation,
         "hair_profile": profile,
         "recommendations": recommendations,
@@ -77,7 +83,7 @@ def compose_report_content(
         "retrieval": retrieval,
         "ai_trace": {"agents": agent_trace},
         "cost": cost,
-        "disclaimer": DISCLAIMER,
+        "disclaimer": DISCLAIMER if vision else "仅依据问卷自述生成，未分析照片。仅供日常护理参考，不能用于诊断。持续不适请就医。",
     }
 
 
@@ -131,62 +137,65 @@ def render_markdown(report: dict[str, Any]) -> str:
         add("### 信息缺口与局限")
         bullets(profile.get("information_gaps") or [])
     add()
-    add("## 三、问卷 × 照片双模态交叉验证")
-    if cross:
-        add(cross.get("summary", ""))
-        add(f"- 一致性结论：{cross.get('overall', '')}")
-        cap = cross.get("confidence_cap")
-        add(f"- 结论置信度上限：{cap if cap is not None else '未设定（不限制）'}")
+    if vision:
+        add("## 三、问卷 × 照片双模态交叉验证")
+        if cross:
+            add(cross.get("summary", ""))
+            add(f"- 一致性结论：{cross.get('overall', '')}")
+            cap = cross.get("confidence_cap")
+            add(f"- 结论置信度上限：{cap if cap is not None else '未设定（不限制）'}")
+            add()
+            conflicts = cross.get("conflicts") or []
+            if conflicts:
+                add("### 需要补充确认的不一致点")
+                for item in conflicts:
+                    add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
+                add()
+            consistent = cross.get("consistent_evidence") or []
+            if consistent:
+                add("### 一致证据")
+                for item in consistent:
+                    add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
+                add()
+            insufficient = cross.get("insufficient_evidence") or []
+            if insufficient:
+                add("### 证据不足（不判定为矛盾，仅降低确定性）")
+                for item in insufficient:
+                    add(f"- **{item.get('label')}**：{item.get('note')}")
+                add()
+            follow_ups = cross.get("follow_up_questions") or []
+            if follow_ups:
+                add("### 建议补充的问题")
+                for item in follow_ups:
+                    add(f"- {item.get('question')}（{item.get('label')}）")
+                add()
+            advice = cross.get("photo_advice") or []
+            if advice:
+                add("### 重新拍摄提示")
+                bullets(advice)
+                add()
+            if cross.get("disclaimer"):
+                add(f"> {cross.get('disclaimer')}")
+        else:
+            add("本次报告未包含交叉验证结果。")
         add()
-        conflicts = cross.get("conflicts") or []
-        if conflicts:
-            add("### 需要补充确认的不一致点")
-            for item in conflicts:
-                add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
-            add()
-        consistent = cross.get("consistent_evidence") or []
-        if consistent:
-            add("### 一致证据")
-            for item in consistent:
-                add(f"- **{item.get('label')}**：{item.get('questionnaire')}；{item.get('photo')}。{item.get('note')}")
-            add()
-        insufficient = cross.get("insufficient_evidence") or []
-        if insufficient:
-            add("### 证据不足（不判定为矛盾，仅降低确定性）")
-            for item in insufficient:
-                add(f"- **{item.get('label')}**：{item.get('note')}")
-            add()
-        follow_ups = cross.get("follow_up_questions") or []
-        if follow_ups:
-            add("### 建议补充的问题")
-            for item in follow_ups:
-                add(f"- {item.get('question')}（{item.get('label')}）")
-            add()
-        advice = cross.get("photo_advice") or []
-        if advice:
-            add("### 重新拍摄提示")
-            bullets(advice)
-            add()
-        if cross.get("disclaimer"):
-            add(f"> {cross.get('disclaimer')}")
+        add("## 四、拍照观察（非诊断）")
+        add(f"- 头皮可见度：{vision.get('scalp_visibility', '')}")
+        add(f"- 发量观感：{vision.get('hair_density_appearance', '')}")
+        add(f"- 发际线观感：{vision.get('hairline_appearance', '')}")
+        add(f"- 视觉置信度：{vision.get('confidence', '')}")
+        add()
+        add("### 头皮观察")
+        bullets(vision.get("scalp_notes") or [])
+        add()
+        add("### 发丝观察")
+        bullets(vision.get("hair_shaft_notes") or [])
+        add()
+        add("### 视觉局限")
+        bullets(vision.get("limitations") or [])
+        add()
     else:
-        add("本次报告未包含交叉验证结果。")
-    add()
-    add("## 四、拍照观察（非诊断）")
-    add(f"- 头皮可见度：{vision.get('scalp_visibility', '')}")
-    add(f"- 发量观感：{vision.get('hair_density_appearance', '')}")
-    add(f"- 发际线观感：{vision.get('hairline_appearance', '')}")
-    add(f"- 视觉置信度：{vision.get('confidence', '')}")
-    add()
-    add("### 头皮观察")
-    bullets(vision.get("scalp_notes") or [])
-    add()
-    add("### 发丝观察")
-    bullets(vision.get("hair_shaft_notes") or [])
-    add()
-    add("### 视觉局限")
-    bullets(vision.get("limitations") or [])
-    add()
+        add("本次仅分析问卷，未进行照片识别或交叉验证。")
     add("## 五、护理建议")
     add(recs.get("strategy_summary", ""))
     add()

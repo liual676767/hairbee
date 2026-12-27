@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -145,6 +145,25 @@ class PlanCreateIn(BaseModel):
         return cleaned
 
 
+class DailyTasksIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    done: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(max_length=21)
+
+    @field_validator("done")
+    @classmethod
+    def normalize_tasks(cls, values: list[str]) -> list[str]:
+        if any(not item.strip() or any(ord(ch) < 32 for ch in item) for item in values):
+            raise ValueError("任务标识不合法")
+        return list(dict.fromkeys(item.strip() for item in values))
+
+
+class PlanStatusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["paused", "active"]
+
+
 class CheckinCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -222,3 +241,12 @@ class AccountDeleteIn(BaseModel):
 
     password: str = Field(min_length=1, max_length=64)
     confirmation: str = Field(min_length=1, max_length=20)
+
+
+class JournalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    day: date
+    product: str = Field(default="", max_length=100)
+    experience: str = Field(default="", max_length=300)
+    oil: Literal["", "半天以内", "约一天", "约两天", "三天或更久"] = ""
+    washed: bool | None = None

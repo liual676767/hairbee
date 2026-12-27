@@ -24,14 +24,15 @@ import { request } from "./http";
 import { clearRemoteReportId, getRefreshToken, getRemoteReportId, setRemoteReportId, getStoredUser } from "./session";
 import { hairProfiles } from "@/data/questionnaire";
 import { store, careTasks } from "@/store";
-const careKey = () => "fxm:remote:careTasks:" + (getStoredUser()?.id || "guest");
-function readCareTasks():string[] {
-  try {
-    const saved=JSON.parse(localStorage.getItem(careKey()) || "null");
-    if(saved?.day===dateKey(new Date().toISOString()) && Array.isArray(saved.done)) return saved.done;
-  } catch { /* start empty */ }
-  return [];
+const taskPath = "/user-center/checkins/tasks";
+const readCareTasks = async () => (await request<{done:string[]}>("GET",taskPath)).done;
+let active = "";
+let cancelled = false;
+export async function cancelAnalysis(){
+  cancelled=true;
+  if(active) await request("POST",active+"/cancel");
 }
+function checkActive(){ if(cancelled) throw Error("已取消分析"); }
 import type {
   AnalysisReport,
   ChatMessage,
@@ -396,8 +397,8 @@ const toQuestionnaire = (answers: DiagnosisAnswers): Dict => {
   const stressMap: Record<string, string> = { low: "low", occasional: "moderate", frequent: "high", severe: "high" };
   const budgetMap: Record<string, [number | null, number | null]> = {
     value: [null, 80],
-    mid: [70, 129],
-    premium: [100, 200],
+    mid: [80, 120],
+    premium: [120, 200],
     flexible: [null, null],
   };
 
@@ -418,30 +419,30 @@ const toQuestionnaire = (answers: DiagnosisAnswers): Dict => {
   if (climate === "humid_hot") careGoals.push("volume");
   if (careGoals.length === 0) careGoals.push("oil_control");
 
-  const hairType = treatment === "frequent" ? "straight_fine" : oiliness === "dry" ? "straight_coarse" : "straight_medium";
+
 
   return {
-    age_range: "25_34",
+    age_range: "unknown",
     gender: "prefer_not_to_say",
-    hair_type: hairType,
+    hair_type: "unknown",
     scalp_oiliness: oiliness,
     wash_frequency: wash,
     dandruff,
     scalp_itching: comfort.itching,
     scalp_sensitivity: comfort.sensitivity,
-    hair_loss: "none",
-    hair_loss_duration: "none",
-    thinning_areas: ["none"],
-    chemical_treatment: [treatment],
-    warning_signs: ["none"],
-    sleep_hours: "7_to_8",
+    hair_loss: "unsure",
+    hair_loss_duration: "unknown",
+    thinning_areas: ["unknown"],
+    chemical_treatment: [treatment==="none"?"none":"unknown"],
+    warning_signs: ["unknown"],
+    sleep_hours: "unknown",
     stress_level: stress,
-    diet_pattern: "balanced",
+    diet_pattern: "unknown",
     care_goals: [...new Set(careGoals)].slice(0, 4),
-    routine_preference: "moderate",
-    fragrance_preference: comfort.sensitivity === "high" ? "fragrance_free" : "no_preference",
-    special_conditions: ["none"],
-    notes: "来自发小蜜 H5 八题问卷（含照片流程）",
+    routine_preference: "unknown",
+    fragrance_preference: "unknown",
+    special_conditions: ["unknown"],
+    notes: "八题自述，护理方向按问卷推导，染烫频率："+answers.treatment+"，气候："+climate,
     budget_min_cny: budget[0],
     budget_max_cny: budget[1],
     intolerance_ingredients: [],
@@ -633,6 +634,10 @@ export const httpAdapter: ApiClient = {
 
   async getReport(id?: string): Promise<{ report: AnalysisReport; isDemo: boolean }> {
     const target = id || getRemoteReportId();
+    if(target?.startsWith("analysis:")){
+      const raw=await request<Dict>("GET","/user-center/analyses/"+encodeURIComponent(target.slice(9))+"/report");
+      return {report:{...mapAnalysisReport(dict(dict(raw.report).content),dict(raw.personal_center),dict(raw.projection)),id:target},isDemo:false};
+    }
     if (target) {
       const raw = await request<Dict>("GET", `/user-center/reports/${encodeURIComponent(target)}`).catch((err: unknown) => {
         // 本地记录的查看位置可能已被服务端清理，回退到最新一份而不是直接报错
@@ -662,35 +667,48 @@ export const httpAdapter: ApiClient = {
     // Capture only the explicitly confirmed photo, before the first await.
     const photo = payload.hasPhoto ? store.photo : null;
     if (payload.hasPhoto && !photo?.dataUrl) throw new Error("照片已失效，请重新选择");
-    const snapshot = await request<Dict>("POST", "/user-center/analyses", { body: { nickname: getStoredUser()?.nickname ?? "" } });
+    cancelled=false;
+    active="";
+    await request("PUT","/user-center/privacy/consents/sensitive_personal_info",{body:{granted:true}});
+    checkActive();
+    const snapshot = await request<Dict>("POST", "/user-center/analyses", { body: {} });
     const analysisId = text(snapshot.id);
     if (!analysisId) throw new ApiError(500, "ANALYSIS_CREATE_FAILED", "服务端未返回分析任务 id");
 
-    if (payload.hasPhoto && photo?.dataUrl) {
-      const blob = await (await fetch(photo.dataUrl)).blob();
+    active="/user-center/analyses/"+encodeURIComponent(analysisId);
+    if(cancelled){ await cancelAnalysis(); checkActive(); }
+    const headers:Record<string,string> = photo ? {"X-Photo-Consent":"external-v1"} : {};
+    for(const [i,current] of (photo?[photo,...(photo.extra??[])]:[]).entries()){
+      checkActive();
+      const blob = await (await fetch(current.dataUrl)).blob();
       const form = new FormData();
-      form.append("file", blob, photo.name || "scalp.png");
-      await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/photos`, {
-        query: { view_type: "top" },
+      form.append("file", blob, "photo.jpg");
+      const uploaded=await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/photos`, {
+        query: { view_type: i===0?"top":"other" }, headers,
         formData: form,
       });
+      if(list<Dict>(uploaded.photos).some(p=>p.quality_passed===false)) throw Error("照片未通过质检，请重新选择。已上传照片可在个人中心删除。");
     }
 
     await request<Dict>("PUT", `/user-center/analyses/${encodeURIComponent(analysisId)}/questionnaire`, {
       body: toQuestionnaire(payload.answers),
     });
 
-    const started = await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/start`);
+    checkActive();
+    const started = await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/start`,{headers});
     let state = text(started.state);
 
     // 轮询任务状态（后端异步执行，最长约 90 秒）
     for (let i = 0; i < 60 && !TERMINAL_STATES.has(state); i += 1) {
       await sleep(1500);
+      checkActive();
       const polled = await request<Dict>("GET", `/user-center/analyses/${encodeURIComponent(analysisId)}`);
       state = text(polled.state);
       if (TERMINAL_STATES.has(state)) break;
     }
 
+    checkActive();
+    if(!TERMINAL_STATES.has(state)) throw Error("等待超时，请查看历史任务");
     if (state === "blocked_config") {
       throw new ApiError(503, "MODEL_NOT_CONFIGURED", "AI 模型服务尚未配置，本次分析未生成报告（不会伪造结果）");
     }
@@ -704,7 +722,7 @@ export const httpAdapter: ApiClient = {
     if (Object.keys(content).length === 0) {
       throw new ApiError(500, "REPORT_PAYLOAD_INVALID", "报告内容为空，请稍后重试");
     }
-    setRemoteReportId(text(personal.id));
+    setRemoteReportId("analysis:"+analysisId);
     return mapAnalysisReport(content, personal, dict(raw.projection));
   },
 
@@ -771,7 +789,7 @@ export const httpAdapter: ApiClient = {
     if (checkedIn) checkedDates.add(today);
     const overview = await request<Dict>("GET","/user-center/overview").catch(()=>({} as Dict));
     const totalCheckins = num(dict(overview.stats).checkin_days, Math.max(checkedDates.size, streak));
-    const done = readCareTasks();
+    const done = await readCareTasks();
     const prior = new Date(today+"T12:00:00");
     prior.setDate(prior.getDate()-6);
     if(prior.getMonth()+1!==month) {
@@ -815,12 +833,9 @@ export const httpAdapter: ApiClient = {
   },
 
   async toggleCareTask(key: string) {
-    // 冻结契约里没有「护理任务」后端端点：该清单是前端 21 天计划的展示项，
-    // 因此仅在本机记录，不会伪装成已同步到服务端。
-    let done = readCareTasks();
-    done = done.includes(key) ? done.filter((item) => item !== key) : [...done, key];
-    window.localStorage.setItem(careKey(), JSON.stringify({day:dateKey(new Date().toISOString()),done}));
-    return { done };
+    const previous = await readCareTasks();
+    const done = previous.includes(key) ? previous.filter(item=>item!==key) : [...previous,key];
+    return request<{done:string[]}>("PUT",taskPath,{body:{done}});
   },
 
   async toggleFavorite(productId: string) {
@@ -873,6 +888,11 @@ export const httpAdapter: ApiClient = {
   async sendAdvisorMessage(text2: string): Promise<{ reply: ChatMessage }> {
     const content = text2.trim();
     if (!content) throw new ApiError(422, "EMPTY_MESSAGE", "和小蜜说点什么吧");
+    const access=await request<{items?:{type:string,granted:boolean}[]}>("GET","/user-center/privacy/consents");
+    if(!access.items?.some(c=>c.type==="sensitive_personal_info"&&c.granted)){
+      if(!window.confirm("是否授权处理敏感信息，将本次咨询内容交外部模型分析？可在个人中心撤回。")) throw Error("未授权，消息没有发送");
+      await request("PUT","/user-center/privacy/consents/sensitive_personal_info",{body:{granted:true}});
+    }
     const raw = await request<Dict>("POST", "/advisor/messages", { body: { text: content }, headers: advisorHeaders() });
     return { reply: mapChatMessage(dict(raw.reply)) };
   },
@@ -921,7 +941,7 @@ function mapChatMessage(raw: Dict): ChatMessage {
     id: text(raw.id) || `m-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
     role: text(raw.role) === "user" ? "user" : "assistant",
     text: text(raw.text),
-    createdAt: toIso(raw.created_at),
+    createdAt: toIso(raw.created_at ?? raw.createdAt),
     productIds: list<string>(raw.productIds),
     ingredientIds: list<string>(raw.ingredientIds),
     chips: list<string>(raw.suggestions),
@@ -1060,6 +1080,9 @@ async function fetchFitScores(): Promise<Map<string, { score: number; reasons: s
 }
 
 /** 顾问会话 id：同一标签页复用，避免每次请求都新建上下文 */
+export async function deleteRemoteChat(){
+  await request("DELETE","/advisor/messages",{headers:advisorHeaders()});
+}
 function advisorHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const key = "fxm:advisor:session:" + (getStoredUser()?.id || "guest");

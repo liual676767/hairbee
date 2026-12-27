@@ -20,11 +20,11 @@ class HairProfileAgent(BaseAgent):
 
         def validate(data: Any) -> HairProfileOutput:
             out = HairProfileOutput.model_validate(data)
-            warning = any(w != "none" for w in q.warning_signs)
+            warning = any(w not in ("none", "unknown") for w in q.warning_signs)
             high_volume = q.hair_loss == "over_100" or (
                 q.hair_loss == "50_to_100" and q.hair_loss_duration in ("over_1_year",)
             )
-            special = any(s != "none" for s in q.special_conditions)
+            special = any(s not in ("none", "unknown") for s in q.special_conditions)
             must_escalate = warning or high_volume or q.dandruff == "severe" or special
             if must_escalate and not out.professional_advice_needed:
                 raise ValueError("存在危险信号 / 严重头屑 / 特殊状况时 professional_advice_needed 必须为 true")
@@ -32,7 +32,7 @@ class HairProfileAgent(BaseAgent):
                 raise ValueError("存在 warning_signs 时 hair_loss_risk 不得为 low")
             if high_volume and out.hair_loss_risk == "low":
                 raise ValueError("掉发量高或持续时间长时 hair_loss_risk 不得为 low")
-            if not vision.overall_usable:
+            if vision is None or not vision.overall_usable:
                 if not out.information_gaps:
                     raise ValueError("照片整体不可用时 information_gaps 至少填写 1 条局限说明")
                 if out.confidence > 0.6:

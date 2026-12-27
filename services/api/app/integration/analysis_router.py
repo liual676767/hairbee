@@ -45,7 +45,7 @@ def _engine() -> Engine:
         from app.integration.env import resolve_database_urls
 
         sync_url, _ = resolve_database_urls()
-        _ENGINE = create_engine(sync_url, pool_pre_ping=True, pool_size=3, max_overflow=5, future=True)
+        _ENGINE = create_engine(sync_url, pool_pre_ping=True, pool_size=2, max_overflow=1, future=True)
     return _ENGINE
 
 
@@ -85,7 +85,7 @@ def build_analysis_router() -> APIRouter:
     from app.api.router import create as ai_create
     from app.api.router import get_analysis as ai_get_analysis
     from app.api.router import put_questionnaire as ai_put_questionnaire
-    from app.api.router import remove_photo as ai_remove_photo
+    from app.services.analysis_service import delete_photo as ai_remove_photo
     from app.api.router import start as ai_start
     from app.api.router import upload as ai_upload
     from app.errors import ServiceError
@@ -141,10 +141,12 @@ def build_analysis_router() -> APIRouter:
     @router.delete("/{analysis_id}/photos/{photo_id}", summary="删除照片")
     def delete_photo(analysis_id: str, photo_id: str, request: Request, ctx=Depends(require_auth)):
         _owned(analysis_id, ctx.user.id)
-        return ai_remove_photo(analysis_id, photo_id, request)
+        return ai_remove_photo(request.app.state.runtime, analysis_id, photo_id, owner_verified=True)
 
     @router.put("/{analysis_id}/questionnaire", summary="提交 / 更新问卷")
     def put_questionnaire(analysis_id: str, payload: Questionnaire, request: Request, ctx=Depends(require_auth)):
+        from app.integration.ai_access import assert_sensitive_consent
+        assert_sensitive_consent(ctx.user.id)
         _owned(analysis_id, ctx.user.id)
         return ai_put_questionnaire(analysis_id, payload, request)
 
@@ -156,6 +158,20 @@ def build_analysis_router() -> APIRouter:
         _owned(analysis_id, ctx.user.id)
         return await ai_start(analysis_id, request)
 
+    @router.post("/{analysis_id}/cancel", summary="取消本机排队或执行中的分析")
+    async def cancel(analysis_id: str, request: Request, ctx=Depends(require_auth)):
+        import asyncio
+        from starlette.concurrency import run_in_threadpool
+
+        await run_in_threadpool(_owned, analysis_id, ctx.user.id)
+        engine = request.app.state.runtime.engine
+        task = engine._tasks.get(analysis_id)
+        if task and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            engine._safe_fail(analysis_id, "ANALYSIS_CANCELLED", "用户已取消分析")
+        return await run_in_threadpool(ai_get_analysis, analysis_id, request)
+
     @router.get("/{analysis_id}/report", summary="分析报告（并同步到个人中心历史）")
     def report(analysis_id: str, request: Request, ctx=Depends(require_auth)):
         _owned(analysis_id, ctx.user.id)
@@ -164,6 +180,8 @@ def build_analysis_router() -> APIRouter:
         if not isinstance(content, dict):
             raise ServiceError("REPORT_PAYLOAD_INVALID", "报告内容结构异常，无法同步到个人中心", 500)
 
+        if not content.get("vision") or not content["vision"].get("overall_usable"):
+            return {"report": payload, "personal_center": None, "note": "视觉信息不足，报告已保存在分析历史，不生成综合评分"}
         uc_db = getattr(request.app.state, "db", None)
         if uc_db is None:
             return {"report": payload, "personal_center": None, "note": "个人中心模块未启用，未做历史同步"}

@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,12 +23,15 @@ from . import (
     support_service,
 )
 from .deps import AuthContext, get_session, report_cascade, require_auth
+from .errors import UCError
 from .integrations import integrations_status, raise_unconfigured
 from .models import UCReport
 from .schemas import (
     AccountDeleteIn,
     CheckinCreateIn,
     ConsentUpdateIn,
+    DailyTasksIn,
+    JournalIn,
     DataDeletionIn,
     FavoriteCreateIn,
     FeedbackCreateIn,
@@ -36,6 +40,7 @@ from .schemas import (
     PhoneBindIn,
     PhoneSendIn,
     PlanCreateIn,
+    PlanStatusIn,
     ProfileUpdateIn,
     RegisterIn,
     RewardClaimIn,
@@ -244,6 +249,40 @@ def get_plan(
 
 
 # ============================== 每日打卡 / 日历 / 奖励 ==============================
+@uc_router.patch("/plans/{plan_id}", summary="暂停或恢复计划，原始日期不变")
+def patch_plan(
+    plan_id: str,
+    payload: PlanStatusIn,
+    ctx: AuthContext = Depends(require_auth),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    return care_service.set_plan_status(session, ctx.user_id, plan_id, payload.status)
+
+
+@uc_router.get("/checkins/tasks", summary="读取今日已完成任务")
+def get_daily_tasks(ctx: AuthContext = Depends(require_auth), session: Session = Depends(get_session)) -> dict[str, Any]:
+    return care_service.daily_tasks(session, ctx.user_id)
+
+
+@uc_router.put("/checkins/tasks", summary="替换今日已完成任务，不发放积分")
+def put_daily_tasks(
+    payload: DailyTasksIn,
+    ctx: AuthContext = Depends(require_auth),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    return care_service.daily_tasks(session, ctx.user_id, payload.done)
+
+
+@uc_router.patch("/checkins/{checkin_id}", summary="修改本人打卡备注")
+def patch_checkin(
+    checkin_id: str,
+    payload: CheckinCreateIn,
+    ctx: AuthContext = Depends(require_auth),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    return care_service.edit_checkin(session, ctx.user_id, checkin_id, payload.note)
+
+
 @uc_router.get("/checkins/today", summary="今日打卡状态")
 def get_checkin_today(
     ctx: AuthContext = Depends(require_auth), session: Session = Depends(get_session)
@@ -370,6 +409,20 @@ def put_consent(
     return privacy_service.update_consent(session, ctx.user_id, consent_type, payload.granted)
 
 
+@uc_router.get("/privacy/export", summary="导出本人资料、授权和养护记录")
+async def export_data(
+    request: Request,
+    response: Response,
+    page: int = Query(default=1, ge=1, le=10000),
+    ctx: AuthContext = Depends(require_auth),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    await enforce_rate_limit(request, "uc_export", 5)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Content-Disposition"] = 'attachment; filename="hairbee-personal.json"'
+    return await run_in_threadpool(privacy_service.export_personal_data, session, ctx.user, page)
+
+
 @uc_router.get("/privacy/data-summary", summary="可删除数据统计")
 def get_data_summary(ctx: AuthContext = Depends(require_auth), session: Session = Depends(get_session)) -> dict[str, Any]:
     return privacy_service.data_summary(session, ctx.user_id)
@@ -408,9 +461,12 @@ def delete_data(
         for analysis_id in ai_refs:
             try:
                 counts = report_cascade(ctx.user_id, analysis_id)
-            except Exception:  # noqa: BLE001 - 级联失败不应让隐私删除整体失败
-                logger.warning("隐私删除级联清理失败 analysis_id=%s", analysis_id, exc_info=True)
-                continue
+            except Exception as exc:
+                logger.error("隐私删除级联清理失败 error_type=%s", type(exc).__name__)
+                raise UCError(
+                    "REPORT_PURGE_INCOMPLETE", "个人中心记录已删除，关联分析清理失败，请联系管理员",
+                    500, {"request_id": result["request_id"]},
+                ) from exc
             for key in cascaded:
                 cascaded[key] += int((counts or {}).get(key, 0))
         result["cascade"] = cascaded
@@ -437,3 +493,20 @@ def get_integrations(ctx: AuthContext = Depends(require_auth)) -> dict[str, Any]
 def bind_wechat(ctx: AuthContext = Depends(require_auth)) -> dict[str, Any]:
     raise_unconfigured("wechat")
     raise AssertionError("unreachable")  # pragma: no cover
+
+
+@uc_router.get("/care-journal", summary="本人的洗护记录")
+def journal_list(page: int = Query(1, ge=1, le=10000), ctx: AuthContext = Depends(require_auth),
+                 session: Session = Depends(get_session)):
+    return care_service.journal_page(session, ctx.user_id, page)
+
+
+@uc_router.put("/care-journal", summary="保存今天的洗护记录，不改变打卡奖励")
+def journal_save(payload: JournalIn, ctx: AuthContext = Depends(require_auth),
+                 session: Session = Depends(get_session)):
+    return care_service.update_journal(session, ctx.user_id, payload.day, payload)
+
+
+@uc_router.delete("/care-journal/{day}", summary="仅删除本人指定日期的洗护笔记")
+def journal_delete(day: date, ctx: AuthContext = Depends(require_auth), session: Session = Depends(get_session)):
+    return care_service.update_journal(session, ctx.user_id, day, None)
