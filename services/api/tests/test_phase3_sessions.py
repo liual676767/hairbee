@@ -50,3 +50,38 @@ def test_unified_account_sessions_and_care():
         assert deleted.status_code == 200, deleted.status_code
         assert client.get(root + "/profile", headers=b).status_code == 401
         assert client.post(auth + "/login", json=credentials).status_code == 401
+
+@pytest.mark.skipif(os.environ.get("HB3_SESSION_TEST") != "isolated", reason="isolated PostgreSQL required")
+def test_ownership_and_withdrawal():
+    from app.main import app
+
+    root = "/api/v1/user-center"
+    consent = root + "/privacy/consents/sensitive_personal_info"
+    with TestClient(app) as client:
+        identities = []
+        try:
+            for _ in range(2):
+                password = "Hb3-" + secrets.token_urlsafe(16)
+                response = client.post("/api/v1/auth/register", json={
+                    "account": secrets.token_hex(12) + "@example.invalid",
+                    "password": password, "nickname": "test", "consent_privacy": True,
+                })
+                assert response.status_code == 200
+                token = response.json()["data"]["token"]["access_token"]
+                identities.append(({"Authorization": "Bearer " + token}, password))
+            a, b = (row[0] for row in identities)
+            assert client.put(consent, headers=a, json={"granted": True}).status_code == 200
+            task = client.post(root + "/analyses", headers=a, json={})
+            assert task.status_code == 201
+            url = root + "/analyses/" + task.json()["id"]
+            assert client.get(url, headers=b).status_code == 404
+            assert client.post(url + "/cancel", headers=b).status_code == 404
+            assert client.delete(url + "/photos/unknown", headers=b).status_code == 404
+            assert client.get(url, headers=a).status_code == 200
+            assert client.put(consent, headers=a, json={"granted": False}).status_code == 200
+            assert client.post(root + "/analyses", headers=a, json={}).status_code == 403
+        finally:
+            for headers, password in identities:
+                result = client.post(root + "/account/delete", headers=headers,
+                                     json={"password": password, "confirmation": "确认注销"})
+                assert result.status_code == 200

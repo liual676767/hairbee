@@ -683,10 +683,11 @@ export const httpAdapter: ApiClient = {
       const blob = await (await fetch(current.dataUrl)).blob();
       const form = new FormData();
       form.append("file", blob, "photo.jpg");
-      await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/photos`, {
+      const uploaded=await request<Dict>("POST", `/user-center/analyses/${encodeURIComponent(analysisId)}/photos`, {
         query: { view_type: i===0?"top":"other" }, headers,
         formData: form,
       });
+      if(list<Dict>(uploaded.photos).some(p=>p.quality_passed===false)) throw Error("照片未通过质检，请重新选择。已上传照片可在个人中心删除。");
     }
 
     await request<Dict>("PUT", `/user-center/analyses/${encodeURIComponent(analysisId)}/questionnaire`, {
@@ -887,6 +888,11 @@ export const httpAdapter: ApiClient = {
   async sendAdvisorMessage(text2: string): Promise<{ reply: ChatMessage }> {
     const content = text2.trim();
     if (!content) throw new ApiError(422, "EMPTY_MESSAGE", "和小蜜说点什么吧");
+    const access=await request<{items?:{type:string,granted:boolean}[]}>("GET","/user-center/privacy/consents");
+    if(!access.items?.some(c=>c.type==="sensitive_personal_info"&&c.granted)){
+      if(!window.confirm("是否授权处理敏感信息，将本次咨询内容交外部模型分析？可在个人中心撤回。")) throw Error("未授权，消息没有发送");
+      await request("PUT","/user-center/privacy/consents/sensitive_personal_info",{body:{granted:true}});
+    }
     const raw = await request<Dict>("POST", "/advisor/messages", { body: { text: content }, headers: advisorHeaders() });
     return { reply: mapChatMessage(dict(raw.reply)) };
   },
@@ -1074,6 +1080,9 @@ async function fetchFitScores(): Promise<Map<string, { score: number; reasons: s
 }
 
 /** 顾问会话 id：同一标签页复用，避免每次请求都新建上下文 */
+export async function deleteRemoteChat(){
+  await request("DELETE","/advisor/messages",{headers:advisorHeaders()});
+}
 function advisorHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const key = "fxm:advisor:session:" + (getStoredUser()?.id || "guest");

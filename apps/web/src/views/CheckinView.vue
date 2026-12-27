@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RemotePlan from "@/components/profile/RemotePlan.vue";
 import PersonalPanel from "@/components/personal/PersonalPanel.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
@@ -175,6 +176,7 @@ const careDone = computed(() => overview.value?.tasks.filter((task) => task.done
       </section>
 
       <!-- 本周节奏 -->
+      <RemotePlan v-if="api.mode==='remote'" :checked="status.todayChecked" />
       <section class="page-pad checkin-sec">
         <div class="week">
           <div class="week__head">

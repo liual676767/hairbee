@@ -129,6 +129,16 @@ const send = async (preset?: string) => {
   }
 };
 
+import {deleteRemoteChat} from "@/services/httpAdapter";
+async function removeConversation(){
+  if(typing.value || !confirm("删除当前服务端会话及本页消息？"))return;
+  try {
+    await deleteRemoteChat();
+    localMessages.value=[];
+    lastQuestion.value="";
+    toast("当前会话已删除","success");
+  } catch { toast("删除未确认，请稍后重试","warn"); }
+}
 const clearChat = async () => {
   if (typing.value) return;
   if (localMessages.value.length) sessions.value.unshift(localMessages.value.map(m=>({...m})));
@@ -156,7 +166,7 @@ const goReport = () => router.push("/report");
     </PageHeader>
 
     <section class="bee-assistant" :class="`state-${phase}`" aria-live="polite"><BeeMark /><div><small>HAIR CONCIERGE</small><h1>你好，我是小蜜</h1><p>当前状态：{{ label }}</p></div></section>
-    <div class="advisor-tools"><button @click="historyOpen=!historyOpen">本次会话历史 ({{ sessions.length }})</button><button v-if="typing" @click="stop">停止展示</button><button v-if="lastQuestion && !typing" @click="send(lastQuestion)">重新生成 / 重试</button></div>
+    <div class="advisor-tools"><button v-if="api.mode==='remote'" @click="removeConversation">删除当前对话</button><button @click="historyOpen=!historyOpen">本次会话历史 ({{ sessions.length }})</button><button v-if="typing" @click="stop">停止展示</button><button v-if="lastQuestion && !typing" @click="send(lastQuestion)">重新生成 / 重试</button></div>
     <div v-if="historyOpen" class="advisor-tools"><button v-for="(session,i) in sessions" :key="i"  :disabled="typing" @click="localMessages=session.map(m=>({...m})); lastQuestion=''; historyOpen=false">会话 {{ i+1 }} · {{ session.length }} 条</button><span v-if="!sessions.length">暂无历史会话</span></div>
     <!-- 显式声明：AGENTS.md 硬要求，必须文字说明当前为规则回复 -->
     <section class="advisor-disclosure page-pad" aria-label="服务状态说明">

@@ -76,7 +76,7 @@ def sensitive_consent_revoked(user_id: str) -> bool:
         with _engine().connect() as conn:
             row = conn.execute(
                 text(
-                    "SELECT granted FROM uc_privacy_consents "
+                    "SELECT granted, version FROM uc_privacy_consents "
                     "WHERE user_id = :u AND consent_type = 'sensitive_personal_info'"
                 ),
                 {"u": user_id},
@@ -84,7 +84,10 @@ def sensitive_consent_revoked(user_id: str) -> bool:
     except Exception as exc:  # noqa: BLE001
         logger.warning("敏感授权状态查询失败 %s", type(exc).__name__)
         return production()
-    return production() if row is None else not bool(row[0])
+    from app.user_center.privacy_service import CONSENT_MAP
+    if row is None:
+        return production()
+    return not bool(row[0]) or (production() and row[1] != CONSENT_MAP["sensitive_personal_info"]["version"])
 
 
 def assert_sensitive_consent(user_id: str) -> None:
